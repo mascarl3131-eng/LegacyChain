@@ -1,16 +1,21 @@
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { useStore } from './lib/store';
 import { supabase } from './lib/supabase';
 import { t } from './lib/i18n';
 import OnboardingPage from './pages/OnboardingPage';
 import LandingPage from './pages/LandingPage';
 import ThemeChoicePage from './pages/ThemeChoicePage';
-import AppPage from './pages/AppPage';
-import AdminPage from './pages/AdminPage';
 import Notification from './components/Notification';
 import NebulaBackground from './components/NebulaBackground';
 import UpgradeModal from './components/UpgradeModal';
 import InviteModal from './components/InviteModal';
+
+const AppPage = lazy(() => import('./pages/AppPage'));
+const AdminPage = lazy(() => import('./pages/AdminPage'));
+
+function signedInPage() {
+  return localStorage.getItem('legacychain-theme-confirmed') === '1' ? 'app' : 'theme';
+}
 
 function App() {
   const { page, loading, session, user, setPage, setActiveFamilyId, showNotif, lang } = useStore();
@@ -24,7 +29,6 @@ function App() {
         // Supabase automatically handles the hash
         const { data, error } = await supabase.auth.getSession();
         if (data.session) {
-          console.log('Session récupérée:', data.session.user.email);
           window.location.hash = ''; // Clean the hash
         }
         if (error) {
@@ -39,7 +43,7 @@ function App() {
   useEffect(() => {
     if (!loading) {
       if (session && user && page === 'landing') {
-        setPage('theme');
+        setPage(signedInPage());
       }
     }
   }, [loading, session, user, page, setPage]);
@@ -58,11 +62,13 @@ function App() {
 
   useEffect(() => {
     if (!session) return;
-    const params = new URLSearchParams(window.location.search);
+    const current = new URLSearchParams(window.location.search);
+    const params = current.has('familyInvite') ? current : new URLSearchParams(sessionStorage.getItem('legacychain-pending-invite') || '');
     const token = params.get('familyInvite');
     const joinedFromWhatsApp = params.get('joinSource') === 'whatsapp';
     if (!token || acceptedFamilyInvite.current === token) return;
     acceptedFamilyInvite.current = token;
+    sessionStorage.removeItem('legacychain-pending-invite');
     fetch('/api/families', {
       method: 'POST',
       headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
@@ -71,7 +77,7 @@ function App() {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || t('familyActionError', lang));
       if (data.familyId) setActiveFamilyId(data.familyId);
-      setPage('theme');
+      setPage(signedInPage());
       showNotif(t(joinedFromWhatsApp ? 'familyJoinedWhatsAppSuccess' : 'familyJoinedSuccess', lang), '#00FFD1');
       window.history.replaceState({}, '', window.location.pathname);
     }).catch(reason => {
@@ -90,11 +96,12 @@ function App() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    if (import.meta.env.MODE === 'demo') return;
     const source = params.get('src') || params.get('utm_source') || '';
     const payload = {
       action: 'trackVisit',
-      path: `${window.location.pathname}${window.location.search}`,
-      referrer: document.referrer,
+      path: window.location.pathname,
+      referrer: document.referrer ? new URL(document.referrer).origin : '',
       source,
     };
 
@@ -134,12 +141,14 @@ function App() {
 
   return (
     <div style={{ position: 'fixed', inset: 0, overflow: 'hidden' }}>
-      <NebulaBackground />
+      {page !== 'landing' && <NebulaBackground />}
       {page === 'onboarding' && <OnboardingPage />}
       {page === 'landing' && <LandingPage />}
       {page === 'theme' && <ThemeChoicePage />}
+      <Suspense fallback={<progress aria-label="Loading" />}>
       {page === 'app' && <AppPage />}
       {page === 'admin' && <AdminPage />}
+      </Suspense>
       <UpgradeModal />
       <InviteModal />
       <Notification />

@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY
+const demo = import.meta.env.MODE === 'demo'
+const supabaseUrl = demo ? 'https://preview.invalid' : import.meta.env.VITE_SUPABASE_URL
+const supabaseKey = demo ? 'offline-preview' : import.meta.env.VITE_SUPABASE_ANON_KEY
 
 export const supabase = createClient(supabaseUrl, supabaseKey)

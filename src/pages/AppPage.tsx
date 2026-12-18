@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Bug } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { t } from '@/lib/i18n';
@@ -6,16 +6,17 @@ import { getDemoMsgs, getDemoHumanity } from '@/lib/data';
 import AppNav from '@/components/AppNav';
 import SideMenu from '@/components/SideMenu';
 import BottomTicker from '@/components/BottomTicker';
-import FamilyLegacyTab from '@/tabs/FamilyLegacyTab';
-import TreeTab from '@/tabs/TreeTab';
-import OriginsTab from '@/tabs/OriginsTab';
-import LifeJourneyTab from '@/tabs/LifeJourneyTab';
-import ChallengesTab from '@/tabs/ChallengesTab';
-import BookTab from '@/tabs/BookTab';
-import HumanityTab from '@/tabs/HumanityTab';
 import MobileTabBar from '@/components/MobileTabBar';
 import InstallAppPrompt from '@/components/InstallAppPrompt';
 import BugReportModal from '@/components/BugReportModal';
+
+const FamilyLegacyTab = lazy(() => import('@/tabs/FamilyLegacyTab'));
+const TreeTab = lazy(() => import('@/tabs/TreeTab'));
+const OriginsTab = lazy(() => import('@/tabs/OriginsTab'));
+const LifeJourneyTab = lazy(() => import('@/tabs/LifeJourneyTab'));
+const ChallengesTab = lazy(() => import('@/tabs/ChallengesTab'));
+const BookTab = lazy(() => import('@/tabs/BookTab'));
+const HumanityTab = lazy(() => import('@/tabs/HumanityTab'));
 
 const TABS: Record<string, React.FC> = {
   chain: FamilyLegacyTab,
@@ -110,7 +111,7 @@ export default function AppPage() {
         }}
       >
         <div style={{ maxWidth: 520, margin: '0 auto', padding: '1rem' }}>
-          <TabComponent />
+          <Suspense fallback={<progress aria-label="Loading" />}><TabComponent key={JSON.stringify([session?.user.id, activeFamilyId])} /></Suspense>
         </div>
       </div>
 

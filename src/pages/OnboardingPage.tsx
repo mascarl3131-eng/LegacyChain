@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from '@/lib/store';
 import { OB_WORDS, LANGS, t } from '@/lib/i18n';
 import type { LangCode } from '@/lib/i18n';
@@ -7,6 +7,11 @@ export default function OnboardingPage() {
   const { page, setPage, lang, setLang } = useStore();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [langDropOpen, setLangDropOpen] = useState(false);
+
+  const finish = useCallback(() => {
+    localStorage.setItem('legacychain-onboarding', '1');
+    setPage('landing');
+  }, [setPage]);
 
   useEffect(() => {
     if (page !== 'onboarding') return;
@@ -83,19 +88,19 @@ export default function OnboardingPage() {
       if (fr < 310) {
         animId = requestAnimationFrame(draw);
       } else {
-        setPage('landing');
+        finish();
       }
     }
 
     animId = requestAnimationFrame(draw);
 
-    const timer = setTimeout(() => setPage('landing'), 6000);
+    const timer = setTimeout(finish, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 4000);
 
     return () => {
       cancelAnimationFrame(animId);
       clearTimeout(timer);
     };
-  }, [page, lang, setPage]);
+  }, [page, lang, finish]);
 
   if (page !== 'onboarding') return null;
 
@@ -159,7 +164,7 @@ export default function OnboardingPage() {
 
       {/* Skip Button */}
       <button
-        onClick={() => setPage('landing')}
+        onClick={finish}
         style={{
           position: 'absolute',
           top: '1.2rem',

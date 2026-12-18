@@ -82,6 +82,7 @@ export default function HumanityTab() {
     const loadVoices = async () => {
       setLoading(true);
       try {
+        if (import.meta.env.MODE === 'demo') throw new Error('Sample voices only');
         const params = new URLSearchParams({
           page: String(page),
           perPage: String(PER_PAGE),
@@ -127,7 +128,7 @@ export default function HumanityTab() {
     };
     void loadVoices();
     return () => { active = false; };
-  }, [audience, country, debouncedQuery, emotion, lang, page, session?.access_token, sort, year]);
+  }, [audience, country, debouncedQuery, emotion, lang, page, session, sort, year]);
 
   const filtered = useMemo(() => {
     if (!sampleMode) return voices;
@@ -351,7 +352,7 @@ export default function HumanityTab() {
         )}
         <div style={{ position: 'relative', marginBottom: '.45rem' }}><Search size={14} style={{ position: 'absolute', left: 10, top: 11, color: 'rgba(239,246,255,.3)' }} /><input className="form-input" value={query} onChange={event => setQuery(event.target.value)} placeholder={t('searchVoices', lang)} style={{ paddingLeft: 32 }} /></div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: '.4rem' }}>
-          <select className="form-select" value={country} onChange={event => { setViewMode(event.target.value ? 'country' : viewMode); selectCountry(event.target.value); }}><option value="">{t('allCountries', lang)}</option>{facetCountries.map(item => <option key={item}>{item}</option>)}</select>
+          <select aria-label={t('allCountries', lang)} className="form-select" value={country} onChange={event => { setViewMode(event.target.value ? 'country' : viewMode); selectCountry(event.target.value); }}><option value="">{t('allCountries', lang)}</option>{facetCountries.map(item => <option key={item}>{item}</option>)}</select>
           <select className="form-select" value={year} onChange={event => { setViewMode(event.target.value ? 'year' : viewMode); setYear(event.target.value); setPage(1); }}><option value="">{t('allYears', lang)}</option>{facetYears.map(item => <option key={item}>{item}</option>)}</select>
           <select className="form-select" value={emotion} onChange={event => setEmotion(event.target.value)}><option value="">{t('allEmotions', lang)}</option>{EMOTIONS.map(item => <option key={item} value={item}>{t(`e${item[0].toUpperCase()}${item.slice(1)}`, lang)}</option>)}</select>
           <select className="form-select" value={audience} onChange={event => setAudience(event.target.value)}><option value="">{t('allAudiences', lang)}</option>{AUDIENCES.map(item => <option key={item} value={item}>{t(AUDIENCE_KEYS[item], lang)}</option>)}</select>

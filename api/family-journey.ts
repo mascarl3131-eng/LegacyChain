@@ -36,7 +36,7 @@ function sanitizeCities(value: unknown): CityEntry[] {
     .filter(item => item.city || item.country || item.from || item.to || item.note);
 }
 
-function sanitizeJourneyItems(value: unknown): JourneyItem[] {
+function sanitizeJourneyItems(value: unknown, defaultSection = 'cities'): JourneyItem[] {
   if (!Array.isArray(value)) return [];
   const allowedSections = new Set(['cities', 'cars', 'schools', 'jobs', 'countries', 'stars', 'traditions', 'music']);
   return value
@@ -47,8 +47,8 @@ function sanitizeJourneyItems(value: unknown): JourneyItem[] {
       const title = asText(row.title, 140) || asText(row.city, 120) || asText(row.model, 120);
       const place = asText(row.place, 140) || asText(row.country, 120);
       return {
-        id: asText(row.id, 80) || `journey-${index + 1}`,
-        section: allowedSections.has(section) ? section : 'cities',
+        id: asText(row.id, 80) || `${defaultSection}-${index + 1}`,
+        section: allowedSections.has(section) ? section : defaultSection,
         title,
         place,
         from: asText(row.from, 40),
@@ -76,6 +76,20 @@ function sanitizeCars(value: unknown): CarEntry[] {
     .filter(item => item.model || item.from || item.to || item.note);
 }
 
+function mergeStoredItems(cities: unknown, cars: unknown): JourneyItem[] {
+  const items = sanitizeJourneyItems(cities);
+  const existingCars = new Set(items.filter(item => item.section === 'cars').map(item => item.id));
+  return [...items, ...sanitizeJourneyItems(cars, 'cars').filter(item => !existingCars.has(item.id))];
+}
+
+function legacyCities(items: JourneyItem[]): CityEntry[] {
+  return sanitizeCities(items.filter(item => item.section === 'cities').map(item => ({ ...item, city: item.title, country: item.place })));
+}
+
+function legacyCars(items: JourneyItem[]): CarEntry[] {
+  return sanitizeCars(items.filter(item => item.section === 'cars').map(item => ({ ...item, model: item.title })));
+}
+
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   const user = await getAuthenticatedUser(req);
   if (!user) return res.status(401).json({ error: 'Authentication required' });
@@ -92,10 +106,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       .maybeSingle();
 
     if (error) return res.status(500).json({ error: error.message });
+    const items = mergeStoredItems(data?.cities, data?.cars);
     return res.status(200).json({
-      cities: sanitizeCities(data?.cities),
-      items: sanitizeJourneyItems(data?.cities),
-      cars: sanitizeCars(data?.cars),
+      cities: legacyCities(items),
+      items,
+      cars: legacyCars(items),
       updatedAt: data?.updated_at || null,
     });
   }
@@ -105,9 +120,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const familyId = String(body.familyId || '');
     if (!familyId || !await membership(admin, familyId, user.id)) return res.status(403).json({ error: 'Family access required' });
 
-    const items = sanitizeJourneyItems(body.items || body.cities);
-    const cities = items.length ? items : sanitizeCities(body.cities);
-    const cars = sanitizeCars(body.cars);
+    const items = Array.isArray(body.items) ? sanitizeJourneyItems(body.items) : null;
+    const cities = items ?? sanitizeCities(body.cities);
+    const cars = items ? legacyCars(items) : sanitizeCars(body.cars);
 
     const { error } = await admin
       .from('family_journeys')

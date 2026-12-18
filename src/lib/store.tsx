@@ -3,8 +3,8 @@ import { supabase } from './supabase';
 import type { Session, User as SupabaseUser } from '@supabase/supabase-js';
 import type { LangCode } from './i18n';
 import { t } from './i18n';
-import type { Message, HumanityMessage, Challenge, TreeNode, OriginRow } from './data';
-import { getDemoMsgs, getDemoHumanity, getChallenges, INITIAL_TREE } from './data';
+import type { Message, HumanityMessage, Challenge, OriginRow } from './data';
+import { getDemoMsgs, getDemoHumanity, getChallenges } from './data';
 
 export type TabName = 'chain' | 'tree' | 'origins' | 'journey' | 'mural' | 'challenges' | 'book' | 'humanity';
 export type PageName = 'onboarding' | 'landing' | 'theme' | 'app' | 'admin';
@@ -92,7 +92,6 @@ interface AppState {
   chapter: number;
   pacte: boolean;
   originRows: OriginRow[];
-  treeNodes: TreeNode[];
   sideMenuOpen: boolean;
   inviteOpen: boolean;
   upgradeOpen: boolean;
@@ -124,7 +123,6 @@ interface AppActions {
   setChapter: (c: number) => void;
   setPacte: (p: boolean) => void;
   setOriginRows: (o: OriginRow[]) => void;
-  setTreeNodes: (t: TreeNode[]) => void;
   setSideMenuOpen: (o: boolean) => void;
   setInviteOpen: (o: boolean) => void;
   setUpgradeOpen: (o: boolean) => void;
@@ -138,6 +136,17 @@ interface AppActions {
 }
 
 const StoreContext = createContext<(AppState & AppActions) | null>(null);
+
+// Scope local drafts before rendering, including the first frame after a family switch.
+function useScopedDraft<T>(key: string, fallback: T) {
+  const [draft, setDraft] = useState(() => ({key, value: readLocalJson(key, fallback)}));
+  const value = draft.key === key ? draft.value : readLocalJson(key, fallback);
+  const update = useCallback((next: T) => {
+    writeLocalJson(key, next);
+    setDraft({key, value: next});
+  }, [key]);
+  return [value, update] as const;
+}
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [page, setPage] = useState<PageName>('landing');
@@ -156,22 +165,28 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [activeFamilyId, setActiveFamilyIdState] = useState<string | null>(getInitialActiveFamilyId);
   const [emo, setEmo] = useState('hope');
   const [hEmo, setHEmo] = useState('hope');
-  const [msgs, setMsgs] = useState<Message[]>(() => readLocalJson('legacychain-msgs', [] as Message[]));
+  const messageScope = session ? JSON.stringify([session.user.id, activeFamilyId]) : 'guest';
+  const [messageState, setMessageState] = useState<{scope: string; items: Message[]}>({scope: 'guest', items: []});
+  const msgs = messageState.scope === messageScope ? messageState.items : [];
+  const setMsgs = useCallback((items: Message[]) => {
+    setMessageState({scope: messageScope, items});
+  }, [messageScope]);
   const [hMsgs, setHMsgs] = useState<HumanityMessage[]>(() => readLocalJson('legacychain-humanity-msgs', [] as HumanityMessage[]));
   const [challenges, setChallenges] = useState<Challenge[]>(() => readLocalJson('legacychain-challenges', getChallenges()));
-  const [bookData, setBookData] = useState<Record<string, string>>(() => readLocalJson('legacychain-book', {}));
+  const [bookData, setBookData] = useScopedDraft<Record<string, string>>(`legacychain-book-${messageScope}`, {});
   const [chapter, setChapter] = useState(() => readLocalJson('legacychain-book-chapter', 0));
   const [pacte, setPacte] = useState(() => readLocalJson('legacychain-pacte', false));
-  const [originRows, setOriginRows] = useState<OriginRow[]>(() => readLocalJson('legacychain-origins', [
+  const [originRows, setOriginRows] = useScopedDraft<OriginRow[]>(`legacychain-origins-${messageScope}`, [
     { c: 'France', p: 40 },
     { c: 'Senegal', p: 35 },
     { c: 'Vietnam', p: 25 },
-  ]));
-  const [treeNodes, setTreeNodes] = useState<TreeNode[]>(() => readLocalJson('legacychain-tree-nodes', INITIAL_TREE));
+  ]);
   const [sideMenuOpen, setSideMenuOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
-  const [immersiveMsg, setImmersiveMsg] = useState<Message | null>(null);
+  const [reader, setReader] = useState<{scope: string; message: Message | null} | null>(null);
+  const immersiveMsg = reader?.scope === messageScope ? reader.message : null;
+  const setImmersiveMsg = useCallback((message: Message | null) => setReader({scope: messageScope, message}), [messageScope]);
   const [showSubmitAnim, setShowSubmitAnim] = useState(false);
   const [notif, setNotif] = useState<{ msg: string; color: string } | null>(null);
 
@@ -320,14 +335,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [theme]);
 
   useEffect(() => { writeLocalJson('legacychain-family-name', familyName); }, [familyName]);
-  useEffect(() => { writeLocalJson('legacychain-msgs', msgs); }, [msgs]);
+
   useEffect(() => { writeLocalJson('legacychain-humanity-msgs', hMsgs); }, [hMsgs]);
   useEffect(() => { writeLocalJson('legacychain-challenges', challenges); }, [challenges]);
-  useEffect(() => { writeLocalJson('legacychain-book', bookData); }, [bookData]);
   useEffect(() => { writeLocalJson('legacychain-book-chapter', chapter); }, [chapter]);
   useEffect(() => { writeLocalJson('legacychain-pacte', pacte); }, [pacte]);
-  useEffect(() => { writeLocalJson('legacychain-origins', originRows); }, [originRows]);
-  useEffect(() => { writeLocalJson('legacychain-tree-nodes', treeNodes); }, [treeNodes]);
 
   const showNotif = useCallback((msg: string, color: string = '#00FFD1') => {
     setNotif({ msg, color });
@@ -461,12 +473,31 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setPage('theme');
     setMsgs(getDemoMsgs(lang));
     setHMsgs(getDemoHumanity(lang));
-  }, [lang]);
+  }, [lang, setMsgs]);
 
   const loginWithGoogle = useCallback(async (credential?: string) => {
+    if (import.meta.env.MODE === 'demo') {
+      showNotif(lang === 'fr' ? 'Connexion désactivée dans cette démo.' : 'Sign-in disabled in preview.', '#EDCA87');
+      return;
+    }
     if (!credential) {
-      setPage('landing');
-      showNotif('Utilisez le bouton Google pour vous connecter.', '#00FFD1');
+      try {
+        const params = new URLSearchParams(location.search);
+        const invite = params.get('familyInvite');
+        sessionStorage.removeItem('legacychain-pending-invite');
+        if (invite) {
+          const pending = new URLSearchParams({familyInvite: invite});
+          if (params.get('joinSource') === 'whatsapp') pending.set('joinSource', 'whatsapp');
+          sessionStorage.setItem('legacychain-pending-invite', pending.toString());
+        }
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo: window.location.origin + '/' },
+        });
+        if (error) throw error;
+      } catch {
+        showNotif(lang === 'fr' ? 'Connexion Google indisponible. Réessayez.' : 'Google sign-in unavailable. Try again.', '#FF6666');
+      }
       return;
     }
 
@@ -478,7 +509,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (error) {
       showNotif('Erreur Google : ' + error.message, '#FF4444');
     }
-  }, [showNotif]);
+  }, [lang, showNotif]);
 
   const loginWithFacebook = useCallback(async () => {
     try {
@@ -506,19 +537,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setActiveFamilyId(null);
     setPage('landing');
     showNotif('👋 Déconnecté', '#00FFD1');
-  }, [showNotif]);
+  }, [showNotif, setActiveFamilyId]);
 
   const value: AppState & AppActions = {
     page, tab, lang, theme, user, session, premium: premium || premiumPreview, premiumPreview, premiumLoading, premiumCheckoutLoading,
     premiumCheckoutError, familyName, activeFamilyId, emo, hEmo,
     msgs, hMsgs, challenges, bookData, chapter, pacte, originRows,
-    treeNodes, sideMenuOpen, inviteOpen, upgradeOpen, immersiveMsg,
+    sideMenuOpen, inviteOpen, upgradeOpen, immersiveMsg,
     showSubmitAnim, notif, loading,
     setPage, setTab, setLang, setTheme, setUser, purchasePremium, refreshPremium, setPremiumPreview, setFamilyName, setActiveFamilyId,
-    setEmo, setHEmo, addMsg: (m) => setMsgs(prev => [m, ...prev]),
+    setEmo, setHEmo, addMsg: (m) => setMsgs([m, ...msgs]),
     setMsgs, addHMsg: (m) => setHMsgs(prev => [m, ...prev]), setHMsgs,
     setChallenges, setBookData, setChapter, setPacte, setOriginRows,
-    setTreeNodes, setSideMenuOpen, setInviteOpen, setUpgradeOpen,
+    setSideMenuOpen, setInviteOpen, setUpgradeOpen,
     setImmersiveMsg, setShowSubmitAnim, showNotif, login,
     loginWithGoogle, loginWithFacebook, logout,
   };

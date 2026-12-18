@@ -20,7 +20,7 @@ export default function MobileTabBar() {
         const Icon = item.icon;
         const active = tab === item.id;
         return (
-          <button key={item.id} type="button" onClick={() => setTab(item.id)} className={active ? 'active' : ''}>
+          <button key={item.id} aria-current={active ? 'page' : undefined} type="button" onClick={() => setTab(item.id)} className={active ? 'active' : ''}>
             <Icon size={18} strokeWidth={active ? 2.2 : 1.6} />
             <span>{t(item.label, lang)}</span>
           </button>

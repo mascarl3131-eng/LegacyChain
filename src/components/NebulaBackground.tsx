@@ -9,6 +9,7 @@ export default function NebulaBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -70,9 +71,11 @@ export default function NebulaBackground() {
     resize();
     init();
     draw();
-    window.addEventListener('resize', () => { resize(); init(); });
+    const onResize = () => { resize(); init(); };
+    window.addEventListener('resize', onResize);
 
     return () => {
+      window.removeEventListener('resize', onResize);
       cancelAnimationFrame(animId);
     };
   }, []);

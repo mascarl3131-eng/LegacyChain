@@ -9,13 +9,14 @@ const cases = [
 ];
 
 for (const [locale, expected] of cases) {
-  const context = await browser.newContext({ locale });
+  const context = await browser.newContext({ serviceWorkers: 'block', locale });
   const page = await context.newPage();
   await page.addInitScript(() => {
     localStorage.setItem('legacychain-onboarding', '1');
     localStorage.removeItem('legacychain-language');
   });
-  await page.goto('http://127.0.0.1:3000', { waitUntil: 'networkidle' });
+  await page.route('https://**', route => route.fulfill({ body: '' }));
+await page.goto(process.env.LEGACYCHAIN_URL || 'http://127.0.0.1:3000', { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: expected }).waitFor();
   console.log(`${locale}: ${expected}`);
   await context.close();

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Focus, List, Maximize2, MessageCircle, Network, Plus, Search, UserRound, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { t } from '@/lib/i18n';
@@ -14,12 +14,6 @@ const ROW_GAP = 122;
 const CANVAS_PAD_X = 72;
 const CANVAS_PAD_Y = 54;
 const DEFAULT_ROOT_GEN = 1;
-const normalizeDemoName = (name: string) => name
-  .normalize('NFD')
-  .replace(/[\u0300-\u036f]/g, '')
-  .replace('Ã¨', 'e')
-  .toLocaleLowerCase();
-const DEMO_TREE_NAMES = new Set(INITIAL_TREE.map(node => normalizeDemoName(node.n)));
 const normalizePersonName = (name: string) => name
   .normalize('NFD')
   .replace(/[\u0300-\u036f]/g, '')
@@ -28,28 +22,37 @@ const normalizePersonName = (name: string) => name
   .replace(/\s+/g, ' ')
   .toLocaleLowerCase();
 const firstNameOf = (name: string) => normalizePersonName(name).split(' ')[0] || '';
-const isDemoNode = (node: TreeNode) => DEMO_TREE_NAMES.has(normalizeDemoName(node.n));
 const genColor = (gen: number) => GEN_COLORS[Math.abs(gen) % GEN_COLORS.length];
-const readLocalLinks = () => {
-  try {
-    const saved = localStorage.getItem('legacychain-tree-links');
-    if (!saved) return TREE_LINKS;
-    const parsed = JSON.parse(saved);
-    return Array.isArray(parsed) ? parsed as [number, number][] : TREE_LINKS;
-  } catch {
-    return TREE_LINKS;
-  }
-};
-
 export default function TreeTab() {
-  const { lang, user, msgs, treeNodes, setTreeNodes, session, activeFamilyId, showNotif } = useStore();
+  const {session, activeFamilyId} = useStore();
+  return <FamilyTree key={session ? JSON.stringify([session.user.id, activeFamilyId]) : 'guest'} />;
+}
+
+function FamilyTree() {
+  const { lang, msgs, session, activeFamilyId, showNotif } = useStore();
+  const [loaded, setLoaded] = useState(!session);
+  const [treeNodes, setTreeNodes] = useState<TreeNode[]>(() => {
+    if (session) return [];
+    try {
+      const data = JSON.parse(localStorage.getItem('legacychain-guest-tree') || 'null');
+      if (Array.isArray(data?.nodes) && Array.isArray(data.links)) return data.nodes;
+    } catch { /* Start with the sample tree. */ }
+    return INITIAL_TREE;
+  });
   const viewportRef = useRef<HTMLDivElement>(null);
   const canvasScrollerRef = useRef<HTMLDivElement>(null);
   const panRef = useRef({ active: false, pointerId: -1, x: 0, y: 0, scrollLeft: 0, scrollTop: 0 });
   const touchPanRef = useRef({ active: false, x: 0, y: 0, scrollLeft: 0, scrollTop: 0, moved: false });
   const pinchRef = useRef({ active: false, startDistance: 0, startZoom: 1 });
   const suppressClickRef = useRef(false);
-  const [links, setLinks] = useState<[number, number][]>(readLocalLinks);
+  const [links, setLinks] = useState<[number, number][]>(() => {
+    if (session) return [];
+    try {
+      const data = JSON.parse(localStorage.getItem('legacychain-guest-tree') || 'null');
+      if (Array.isArray(data?.nodes) && Array.isArray(data.links)) return data.links;
+    } catch { /* Start with the sample tree. */ }
+    return TREE_LINKS;
+  });
   const [showAdd, setShowAdd] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [view, setView] = useState<'tree' | 'list'>('tree');
@@ -68,12 +71,10 @@ export default function TreeTab() {
   const [editRel, setEditRel] = useState('child');
   const [editRelativeTo, setEditRelativeTo] = useState(0);
   const [cloudReady, setCloudReady] = useState(false);
-  const demoNodes = treeNodes.filter(isDemoNode);
-  const realNodes = treeNodes.filter(node => !isDemoNode(node));
-  const isDemoTree = treeNodes.length > 0 && realNodes.length === 0 && demoNodes.length === treeNodes.length;
-  const hasDemoNodes = demoNodes.length > 0;
-  const latestTreeRef = useRef({ nodes: treeNodes, links, isDemoTree });
-  const seededCloudTreeRef = useRef<string | null>(null);
+  // Only the untouched in-memory sample may be replaced when starting a tree.
+  const isDemoTree = !session && treeNodes === INITIAL_TREE;
+  const editingId = useRef<number | null>(null);
+
 
   const selectedMem = treeNodes.find(node => node.id === selectedId) || null;
   const editableRelatives = selectedMem ? treeNodes.filter(node => node.id !== selectedMem.id) : [];
@@ -163,34 +164,13 @@ export default function TreeTab() {
 
     return msgs.filter(message => {
       if (node.userId && message.authorId) return message.authorId === node.userId;
+      if (session) return false;
       const authorName = normalizePersonName(message.a);
       const authorFirst = firstNameOf(message.a);
       return authorName === nodeName || (!!nodeFirst && authorFirst === nodeFirst);
     });
   };
 
-  const linkCurrentUserByName = (nodes: TreeNode[]) => {
-    if (!session?.user.id) return nodes;
-    if (nodes.some(node => node.userId === session.user.id)) return nodes;
-
-    const names = [
-      user?.name,
-      [user?.first, user?.last].filter(Boolean).join(' '),
-      session.user.user_metadata?.full_name,
-      session.user.email?.split('@')[0],
-    ].filter(Boolean).map(value => normalizePersonName(String(value)));
-    const firstNames = new Set(names.map(name => name.split(' ')[0]).filter(Boolean));
-    const fullNames = new Set(names.filter(Boolean));
-    const candidates = nodes.filter(node => {
-      if (node.userId || isDemoNode(node)) return false;
-      const nodeName = normalizePersonName(node.n);
-      const nodeFirst = nodeName.split(' ')[0] || '';
-      return fullNames.has(nodeName) || (!!nodeFirst && firstNames.has(nodeFirst));
-    });
-
-    if (candidates.length !== 1) return nodes;
-    return nodes.map(node => node.id === candidates[0].id ? { ...node, userId: session.user.id } : node);
-  };
   const generationLabel = (gen: number) => {
     if (generationValues.length === 3) {
       const sortedIndex = generationValues.indexOf(gen);
@@ -201,7 +181,7 @@ export default function TreeTab() {
     return lang === 'fr' ? `Génération ${index}` : `Generation ${index}`;
   };
 
-  const getRelationMeta = (memberId: number) => {
+  const getRelationMeta = useCallback((memberId: number) => {
     const outgoing = links.find(([from]) => from === memberId);
     const incoming = links.find(([, to]) => to === memberId);
     if (outgoing) {
@@ -229,7 +209,7 @@ export default function TreeTab() {
     }
     const fallback = treeNodes.find(node => node.id !== memberId)?.id || 0;
     return { relation: 'child', referenceId: fallback };
-  };
+  }, [links, treeNodes]);
 
   const buildNodeDraft = (memberId: number, relation: string, referenceId: number, firstName: string, lastName: string, birthYear: string) => {
     const current = treeNodes.find(node => node.id === memberId);
@@ -257,7 +237,15 @@ export default function TreeTab() {
   };
 
   const persistTree = async (nextNodes: TreeNode[], nextLinks: [number, number][]) => {
-    localStorage.setItem('legacychain-tree-links', JSON.stringify(nextLinks));
+    if (!session) {
+      try {
+        localStorage.setItem('legacychain-guest-tree', JSON.stringify({nodes: nextNodes, links: nextLinks}));
+        return true;
+      } catch {
+        showNotif(lang === 'fr' ? 'Enregistrement local impossible' : 'Unable to save locally', '#FF6B6B');
+      }
+      return;
+    }
     if (!session?.access_token || !activeFamilyId) return;
     try {
       const response = await fetch('/api/family-tree', {
@@ -277,15 +265,13 @@ export default function TreeTab() {
         throw new Error(data.error || 'Family tree sync failed');
       }
       setCloudReady(true);
+      return true;
     } catch (error) {
+      setCloudReady(false);
       console.error('Family tree sync:', error);
       showNotif(lang === 'fr' ? "Erreur de synchro de l'arbre familial" : 'Family tree sync error', '#FF6B6B');
     }
   };
-
-  useEffect(() => {
-    latestTreeRef.current = { nodes: treeNodes, links, isDemoTree };
-  }, [isDemoTree, links, treeNodes]);
 
   useEffect(() => {
     if (!session?.access_token || !activeFamilyId) return;
@@ -299,22 +285,11 @@ export default function TreeTab() {
         if (!response.ok || !active) return;
         const remoteNodes = Array.isArray(data.nodes) ? data.nodes as TreeNode[] : [];
         const remoteLinks = Array.isArray(data.links) ? data.links as [number, number][] : [];
-        const localTree = latestTreeRef.current;
-        const localHasRealTree = localTree.nodes.length > 0 && !localTree.isDemoTree;
-        const remoteIsDemoTree = remoteNodes.length > 0 && remoteNodes.every(isDemoNode);
-        const canSeedCloud = ['owner', 'admin'].includes(String(data.role || '')) && localHasRealTree;
-
-        if (remoteNodes.length && !(remoteIsDemoTree && canSeedCloud)) {
-          const linkedNodes = linkCurrentUserByName(remoteNodes);
-          setTreeNodes(linkedNodes);
-          setLinks(remoteLinks);
-          setRelativeTo((current) => current || remoteNodes[0]?.id || 0);
-          seededCloudTreeRef.current = activeFamilyId;
-          if (linkedNodes !== remoteNodes) await persistTree(linkedNodes, remoteLinks);
-        } else if (canSeedCloud && seededCloudTreeRef.current !== activeFamilyId) {
-          seededCloudTreeRef.current = activeFamilyId;
-          await persistTree(localTree.nodes, localTree.links);
-        }
+        if (!Array.isArray(data.nodes) || !Array.isArray(data.links)) return;
+        setTreeNodes(remoteNodes);
+        setLinks(remoteLinks);
+        setRelativeTo(current => current || remoteNodes[0]?.id || 0);
+        setLoaded(true);
         setCloudReady(true);
       } catch {
         if (active) setCloudReady(false);
@@ -335,11 +310,12 @@ export default function TreeTab() {
   }, [relativeTo, selectedId, treeNodes]);
 
   useEffect(() => {
-    localStorage.setItem('legacychain-tree-links', JSON.stringify(links));
-  }, [links]);
-
-  useEffect(() => {
-    if (!selectedMem) return;
+    if (!selectedMem) {
+      editingId.current = null;
+      return;
+    }
+    if (editingId.current === selectedMem.id) return;
+    editingId.current = selectedMem.id;
     const parts = selectedMem.n.split(' ');
     const meta = getRelationMeta(selectedMem.id);
     setEditFn(parts[0] || '');
@@ -347,12 +323,12 @@ export default function TreeTab() {
     setEditBy(String(selectedMem.b || ''));
     setEditRel(meta.relation);
     setEditRelativeTo(meta.referenceId);
-  }, [selectedMem?.id, links, treeNodes]);
+  }, [selectedMem, getRelationMeta]);
 
   const addMember = () => {
     if (!fn.trim()) return;
-    if (hasDemoNodes) {
-      const id = Math.max(0, ...realNodes.map(node => node.id)) + 1;
+    if (isDemoTree) {
+      const id = 1;
       const newNode: TreeNode = {
         id,
         n: `${fn.trim()} ${ln.trim() || ''}`.trim(),
@@ -361,9 +337,8 @@ export default function TreeTab() {
         y: 0,
         gen: DEFAULT_ROOT_GEN,
       };
-      const keptIds = new Set(realNodes.map(node => node.id));
-      const nextNodes = [...realNodes, newNode];
-      const nextLinks = links.filter(([from, to]) => keptIds.has(from) && keptIds.has(to));
+      const nextNodes = [newNode];
+      const nextLinks: [number, number][] = [];
       setTreeNodes(nextNodes);
       setLinks(nextLinks);
       void persistTree(nextNodes, nextLinks);
@@ -409,20 +384,31 @@ export default function TreeTab() {
     setRelativeTo(id);
   };
 
-  const saveMember = () => {
+  const saveMember = async () => {
     if (!selectedMem || !editFn.trim()) return;
     const referenceId = editableRelatives.some(node => node.id === editRelativeTo) ? editRelativeTo : 0;
     const { node, reference } = buildNodeDraft(selectedMem.id, referenceId ? editRel : 'child', referenceId, editFn, editLn, editBy);
-    const nextNodes = treeNodes.map(item => item.id === selectedMem.id ? node : item);
-    const nextLinksBase = links.filter(([from, to]) => from !== selectedMem.id && to !== selectedMem.id);
-    const nextLinks = reference
-      ? [...nextLinksBase, editRel === 'parent' || editRel === 'grandparent' ? [selectedMem.id, reference.id] as [number, number] : [reference.id, selectedMem.id] as [number, number]]
-      : nextLinksBase;
+    const previous = getRelationMeta(selectedMem.id);
+    const relationChanged = previous.referenceId !== referenceId || previous.relation !== editRel;
+    const nextNodes = treeNodes.map(item => item.id === selectedMem.id
+      ? { ...item, ...node, gen: relationChanged ? node.gen : item.gen } : item);
+    let nextLinks = links;
+    if (relationChanged) {
+      const involves = (from: number, to: number, other: number) =>
+        (from === selectedMem.id && to === other) || (to === selectedMem.id && from === other);
+      nextLinks = links.filter(([from, to]) =>
+        !involves(from, to, previous.referenceId) && !involves(from, to, referenceId));
+      if (reference) {
+        nextLinks.push(editRel === 'parent' || editRel === 'grandparent'
+          ? [selectedMem.id, reference.id] : [reference.id, selectedMem.id]);
+      }
+    }
     setTreeNodes(nextNodes);
     setLinks(nextLinks);
     setSelectedId(node.id);
-    void persistTree(nextNodes, nextLinks);
-    showNotif(lang === 'fr' ? 'Membre mis à jour' : 'Member updated', '#00FFD1');
+    if (await persistTree(nextNodes, nextLinks)) {
+      showNotif(lang === 'fr' ? 'Membre mis à jour' : 'Member updated', '#00FFD1');
+    }
   };
 
   const linkSelectedToCurrentUser = () => {
@@ -588,6 +574,8 @@ export default function TreeTab() {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
   };
+
+  if (!loaded) return <p role="status">{lang === 'fr' ? 'Connexion à l’arbre familial… Nouvelle tentative automatique.' : 'Connecting to the family tree… Retrying automatically.'}</p>;
 
   return (
     <div>

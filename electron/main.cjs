@@ -9,7 +9,7 @@ function createWindow() {
     minWidth: 360,
     minHeight: 640,
     title: 'LegacyChain',
-    backgroundColor: '#10130F',
+    backgroundColor: '#091424',
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,
@@ -18,14 +18,28 @@ function createWindow() {
     },
   });
 
-  window.webContents.setWindowOpenHandler(({ url }) => {
-    const appHost = new URL(APP_URL).host;
-    const nextHost = new URL(url).host;
-    if (nextHost === appHost || nextHost.endsWith('supabase.co') || nextHost.includes('google')) {
-      return { action: 'allow' };
+  const trusted = (target) => {
+    if (!URL.canParse(target)) return false;
+    const { origin, hostname, protocol } = new URL(target);
+    return origin === new URL(APP_URL).origin ||
+      (protocol === 'https:' && (hostname === 'accounts.google.com' ||
+        hostname.endsWith('.supabase.co') || hostname === 'checkout.stripe.com' ||
+        hostname === 'www.thechainlegacy.com' || hostname === 'thechainlegacy.com'));
+  };
+  const external = (target) => {
+    if (URL.canParse(target) && new URL(target).protocol === 'https:') {
+      void shell.openExternal(target).catch(() => {});
     }
-    void shell.openExternal(url);
+  };
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    if (trusted(url)) return { action: 'allow' };
+    external(url);
     return { action: 'deny' };
+  });
+  window.webContents.on('will-navigate', (event, url) => {
+    if (trusted(url)) return;
+    event.preventDefault();
+    external(url);
   });
 
   void window.loadURL(APP_URL);
