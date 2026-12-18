@@ -4,7 +4,7 @@ const baseUrl = process.env.LEGACYCHAIN_URL || 'http://127.0.0.1:3003';
 const browserName = process.env.BROWSER || 'chromium';
 const browserType = browserName === 'firefox' ? firefox : chromium;
 const browser = await browserType.launch({ headless: true });
-const page = await browser.newPage({
+const page = await browser.newPage({ serviceWorkers: 'block',
   viewport: { width: 390, height: 844 },
   locale: 'fr-FR',
 });
@@ -64,8 +64,10 @@ await page.addInitScript(() => {
   localStorage.setItem('legacychain-onboarding', '1');
   localStorage.removeItem('legacychain-language');
 });
+await page.route('https://**', route => route.fulfill({ body: '' }));
 await page.goto(baseUrl, { waitUntil: 'networkidle' });
 await page.getByRole('button', { name: /Continuer sans compte/i }).click();
+await page.getByRole("button", { name: /Heritage/i }).first().click();
 await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('button', { name: "Voix de l'humanité" }).click();
 
 await page.getByText("VOIX DE L'HUMANITÉ", { exact: true }).waitFor();
@@ -84,7 +86,7 @@ await page.getByRole('button').filter({ has: page.locator('svg.lucide-chevron-ri
 await page.getByText('2 / 3', { exact: true }).waitFor();
 if (await page.locator('article').count() !== 20) throw new Error('La deuxième page ne contient pas 20 voix.');
 
-await page.locator('select.form-select').nth(0).selectOption({ label: 'France' });
+await page.locator('select.form-select[aria-label]').filter({has: page.locator('option').filter({hasText:/^France$/})}).selectOption({ label: 'France' });
 await page.waitForFunction(() => document.querySelectorAll('article').length === 15);
 if (await page.locator('article').count() !== 15) throw new Error('Le filtre par pays ne retourne pas les 15 voix attendues.');
 await page.locator('input[placeholder*="Rechercher"]').fill('numéro 1');

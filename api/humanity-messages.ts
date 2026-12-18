@@ -17,7 +17,7 @@ function getParams(req: ApiRequest) {
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   const admin = getAdminSupabase();
-  const currentYear = new Date().getFullYear();
+  const currentYear = new Date().getUTCFullYear();
 
   if (req.method === 'GET') {
     const user = await getAuthenticatedUser(req);
@@ -57,9 +57,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       admin.rpc('humanity_country_counts'),
       admin.rpc('humanity_year_counts'),
     ]);
-    const countryCounts = Object.fromEntries((countryRows || []).map(item => [item.country, Number(item.message_count)]));
+    const countryCounts = Object.fromEntries((countryRows || []).map((item: {country: string; message_count: number | string}) => [item.country, Number(item.message_count)]));
     const countries = Object.keys(countryCounts);
-    const yearCounts = Object.fromEntries((yearRows || []).map(item => [String(item.year), Number(item.message_count)]));
+    const yearCounts = Object.fromEntries((yearRows || []).map((item: {year: number; message_count: number | string}) => [String(item.year), Number(item.message_count)]));
     const years = Object.keys(yearCounts).map(Number);
     const messages = (data || []).map(({ author_id, ...message }) => ({
       ...message,

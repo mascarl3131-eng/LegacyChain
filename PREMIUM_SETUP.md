@@ -1,7 +1,6 @@
 # Activation de LegacyChain Premium
 
-Le code du paiement est intégré. Trois secrets doivent encore être ajoutés aux environnements
-`Production` et `Preview` de Vercel :
+Vérifier ces secrets côté serveur dans chaque environnement Vercel. Utiliser des clés de test pour la préproduction et des clés distinctes pour la production.
 
 - `STRIPE_SECRET_KEY`
 - `STRIPE_WEBHOOK_SECRET`
@@ -22,32 +21,32 @@ Ajouter la clé secrète Stripe à Vercel sous le nom `STRIPE_SECRET_KEY`.
 
 Créer un endpoint webhook Stripe :
 
-`https://legacy-chain-mascarl3131-engs-projects.vercel.app/api/stripe-webhook`
+`${APP_URL}/api/stripe-webhook`
 
 Événements à écouter :
 
 - `checkout.session.completed`
 - `checkout.session.async_payment_succeeded`
-- `refund.created` (ou `charge.refunded` si proposé)
+- `charge.refunded`
+- `refund.updated`
 - `charge.dispute.created`
 
 Copier le secret de signature du webhook dans `STRIPE_WEBHOOK_SECRET`.
 
 ## 3. Prix
 
-Le prix est actuellement configuré à **10 USD, paiement unique** :
+Le prix est actuellement configuré à **9,99 EUR, paiement unique** :
 
-- `PREMIUM_PRICE_CENTS=1000`
-- `PREMIUM_CURRENCY=usd`
+- `PREMIUM_PRICE_CENTS=999`
+- `PREMIUM_CURRENCY=eur`
 
-Une modification de ces deux variables change le prix du prochain Checkout sans changement de code.
+En cas de prix ou de devise incompatibles, le serveur bloque le nouveau paiement avec une réponse HTTP 503. Toute évolution tarifaire doit aligner ces variables, le contrôle de l’API, les traductions et les métadonnées du site.
+
+Définir `APP_URL` sur l’origine HTTPS de l’application dans chaque environnement. Les invitations et le retour de paiement dépendent de cette valeur. Autoriser aussi cette origine dans la configuration OAuth de Supabase.
 
 ## 4. Vérification
 
-Après ajout des secrets et exécution de la migration :
-
-1. déployer sur Vercel ;
-2. se connecter avec Google ;
-3. ouvrir Premium et effectuer un paiement Stripe en mode test ;
-4. vérifier que `premium_entitlements.status` vaut `active` ;
-5. se déconnecter puis se reconnecter : Premium doit rester actif.
+1. Lancer `npm test` avec Node 22.23 ou compatible et Chromium installé pour Playwright. Le test Stripe utilise des simulations locales.
+2. Sur une préproduction isolée, confirmer que la migration est appliquée et que les secrets de test correspondent à cet environnement.
+3. Se connecter avec Google, ouvrir Premium et effectuer un paiement de test. Vérifier la réception du webhook et le statut `active` dans `premium_entitlements`.
+4. Vérifier que les droits persistent après reconnexion, puis contrôler le refus de paiement, l’annulation et le remboursement de test.

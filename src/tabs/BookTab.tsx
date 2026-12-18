@@ -41,7 +41,7 @@ export default function BookTab() {
   const fieldsEditable = canEditSelected && editingOwnBook;
   const visibleData = canEditSelected ? bookData : selectedBook?.data || {};
   const totalFields = chs.reduce((sum, item) => sum + item.fields.length, 0);
-  const completedFields = useMemo(() => Object.values(visibleData).filter(value => value.trim().length >= 10).length, [visibleData]);
+  const completedFields = Object.values(visibleData).filter(value => value.trim().length >= 10).length;
   const completion = Math.round((completedFields / totalFields) * 100);
 
   useEffect(() => {
@@ -84,7 +84,6 @@ export default function BookTab() {
 
   const saveBook = async () => {
     setSaving(true);
-    localStorage.setItem('legacychain-book', JSON.stringify(bookData));
 
     if (!cloudEnabled) {
       setSavedAt(new Date());

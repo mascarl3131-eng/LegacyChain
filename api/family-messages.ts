@@ -36,6 +36,11 @@ function isMissingVideoPathError(error: { message?: string; details?: string; hi
   return text.includes('video_path') || error?.code === '42703';
 }
 
+function validMediaPath(path: string, familyId: string, userId: string) {
+  const prefix = `${familyId}/${userId}/`;
+  return path.startsWith(prefix) && /^[a-zA-Z0-9_-]+[.][a-zA-Z0-9]+$/.test(path.slice(prefix.length));
+}
+
 function mediaKind(path: string | null | undefined, videoPath: string | null | undefined) {
   if (!path) return 'none';
   if (videoPath === path) return 'video';
@@ -48,7 +53,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   const user = await getAuthenticatedUser(req);
   if (!user) return res.status(401).json({ error: 'Authentication required' });
   const admin = getAdminSupabase();
-  const currentYear = new Date().getFullYear();
+  const currentYear = new Date().getUTCFullYear();
 
   if (req.method === 'GET') {
     const familyId = String(params(req).get('familyId') || '');
@@ -58,7 +63,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       .from('family_messages')
       .select('id,author_id,author_name,message,emotion,message_type,unlock_year,baby_name,adulthood_year,photo_path,audio_path,video_path,created_at')
       .eq('family_id', familyId)
-      .or(`unlock_year.is.null,unlock_year.lte.${currentYear}`)
+      .or(`unlock_year.is.null,unlock_year.lte.${currentYear},author_id.eq.${user.id}`)
       .order('created_at', { ascending: false })
       .limit(200);
     if (error && isMissingVideoPathError(error)) {
@@ -66,7 +71,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         .from('family_messages')
         .select('id,author_id,author_name,message,emotion,message_type,unlock_year,baby_name,adulthood_year,photo_path,audio_path,created_at')
         .eq('family_id', familyId)
-        .or(`unlock_year.is.null,unlock_year.lte.${currentYear}`)
+        .or(`unlock_year.is.null,unlock_year.lte.${currentYear},author_id.eq.${user.id}`)
         .order('created_at', { ascending: false })
         .limit(200);
       data = fallback.data;
@@ -77,7 +82,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const messages = await Promise.all((data || []).map(async row => {
       const rowVideoPath = 'video_path' in row ? row.video_path : null;
       const rowAudioKind = mediaKind(row.audio_path, rowVideoPath);
-      const paths = [row.photo_path, row.audio_path, rowVideoPath].filter(Boolean) as string[];
+      const paths = [row.photo_path, row.audio_path, rowVideoPath].filter(
+        (path): path is string => Boolean(path && validMediaPath(path, familyId, row.author_id))
+      );
       const signed = paths.length
         ? await admin.storage.from('family-media').createSignedUrls(paths, 60 * 60)
         : { data: [] };
@@ -121,18 +128,14 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const photoPath = String(body.photoPath || '') || null;
     const audioPath = String(body.audioPath || '') || null;
     const videoPath = String(body.videoPath || '') || null;
-    const expectedPrefix = `${familyId}/${user.id}/`;
+
 
     if (!message || message.length > 500 || !EMOTIONS.has(emotion) || !TYPES.has(messageType)) {
       return res.status(400).json({ error: 'Invalid family message' });
     }
     const moderation = moderateText(message);
     if (!moderation.allowed) return res.status(422).json({ error: 'Message rejected by safety moderation', reason: moderation.reason });
-    if (
-      (photoPath && !photoPath.startsWith(expectedPrefix))
-      || (audioPath && !audioPath.startsWith(expectedPrefix))
-      || (videoPath && !videoPath.startsWith(expectedPrefix))
-    ) {
+    if ([photoPath, audioPath, videoPath].some(path => path && !validMediaPath(path, familyId, user.id))) {
       return res.status(400).json({ error: 'Invalid media path' });
     }
 
@@ -148,7 +151,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       adulthood_year: adulthoodYear,
       photo_path: photoPath,
       audio_path: audioPath,
-      video_path: videoPath,
+      ...(videoPath ? { video_path: videoPath } : {}),
     };
     let { data, error } = await admin.from('family_messages').insert(insertPayload).select('id,created_at').single();
     if (error && videoPath && isMissingVideoPathError(error) && !audioPath) {
@@ -169,6 +172,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       error = fallback.error;
     }
     if (error) return res.status(500).json({ error: error.message });
+    if (!data) return res.status(500).json({ error: 'Missing saved message' });
     return res.status(201).json({ id: data.id, createdAt: data.created_at });
   }
 

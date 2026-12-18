@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Briefcase, Car, Globe2, GraduationCap, Landmark, MapPin, Music, Plus, Star, Trash2 } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { t } from '@/lib/i18n';
 
 type JourneySection = 'cities' | 'cars' | 'schools' | 'jobs' | 'countries' | 'stars' | 'traditions' | 'music';
 type JourneyItem = { id: string; section: JourneySection; title: string; place: string; from: string; to: string; note: string };
-type LegacyCityEntry = { id: string; city: string; country: string; from: string; to: string; note: string };
-type LegacyCarEntry = { id: string; model: string; from: string; to: string; note: string };
+type JourneyData = { items?: unknown; cities?: unknown; cars?: unknown; updatedAt?: string | null };
+type JourneyState = { items: JourneyItem[]; canEdit: boolean; edited: boolean };
 
 const makeId = () => crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`;
 
@@ -24,19 +24,19 @@ const SECTION_CONFIG: Record<JourneySection, { icon: typeof MapPin; labelKey: st
 const SECTIONS = Object.keys(SECTION_CONFIG) as JourneySection[];
 
 function isSection(value: unknown): value is JourneySection {
-  return typeof value === 'string' && value in SECTION_CONFIG;
+  return typeof value === 'string' && SECTIONS.includes(value as JourneySection);
 }
 
-function normalizeItems(value: unknown): JourneyItem[] {
+function normalizeItems(value: unknown, fallbackSection: JourneySection = 'cities'): JourneyItem[] {
   if (!Array.isArray(value)) return [];
   return value
     .map((item, index) => {
       const row = item && typeof item === 'object' ? item as Record<string, unknown> : {};
-      const section = isSection(row.section) ? row.section : 'cities';
+      const section = isSection(row.section) ? row.section : fallbackSection;
       return {
         id: typeof row.id === 'string' && row.id ? row.id : `${section}-${index + 1}`,
         section,
-        title: typeof row.title === 'string' ? row.title : typeof row.city === 'string' ? row.city : '',
+        title: typeof row.title === 'string' ? row.title : typeof row.city === 'string' ? row.city : typeof row.model === 'string' ? row.model : '',
         place: typeof row.place === 'string' ? row.place : typeof row.country === 'string' ? row.country : '',
         from: typeof row.from === 'string' ? row.from : '',
         to: typeof row.to === 'string' ? row.to : '',
@@ -46,101 +46,99 @@ function normalizeItems(value: unknown): JourneyItem[] {
     .filter(item => item.title || item.place || item.from || item.to || item.note);
 }
 
-function migrateLegacy(cities: LegacyCityEntry[], cars: LegacyCarEntry[]): JourneyItem[] {
-  return [
-    ...cities.map(item => ({ id: item.id || makeId(), section: 'cities' as const, title: item.city || '', place: item.country || '', from: item.from || '', to: item.to || '', note: item.note || '' })),
-    ...cars.map(item => ({ id: item.id || makeId(), section: 'cars' as const, title: item.model || '', place: '', from: item.from || '', to: item.to || '', note: item.note || '' })),
-  ].filter(item => item.title || item.place || item.from || item.to || item.note);
+function journeyItems(data: JourneyData): JourneyItem[] {
+  const items = normalizeItems(Array.isArray(data.items) ? data.items : data.cities);
+  const existingCars = new Set(items.filter(item => item.section === 'cars').map(item => item.id));
+  return [...items, ...normalizeItems(data.cars, 'cars').filter(item => !existingCars.has(item.id))];
+}
+
+function readLocal(storageKey: string): JourneyItem[] {
+  try {
+    const saved = localStorage.getItem(storageKey);
+    return saved ? journeyItems(JSON.parse(saved)) : [];
+  } catch {
+    return [];
+  }
 }
 
 export default function LifeJourneyTab() {
-  const { lang, user, familyName, session, activeFamilyId, showNotif } = useStore();
-  const storageKey = useMemo(() => `legacychain-life-journey-${user?.email || familyName}`, [familyName, user?.email]);
+  const { familyName, session, activeFamilyId } = useStore();
+  const storageKey = `legacychain-life-journey-${JSON.stringify([session?.user.id || 'guest', activeFamilyId, session ? null : familyName])}`;
+  return <JourneyEditor key={storageKey} storageKey={storageKey} familyId={session ? activeFamilyId : null} />;
+}
+
+function JourneyEditor({ storageKey, familyId }: { storageKey: string; familyId: string | null }) {
+  const { lang, session, showNotif } = useStore();
   const [mode, setMode] = useState<JourneySection>('cities');
-  const [items, setItems] = useState<JourneyItem[]>([]);
-  const [loaded, setLoaded] = useState(false);
-  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const readLocal = () => {
-    const saved = localStorage.getItem(storageKey);
-    if (!saved) return [] as JourneyItem[];
-    try {
-      const parsed = JSON.parse(saved);
-      const normalized = normalizeItems(parsed.items || parsed.cities);
-      if (normalized.length) return normalized;
-      return migrateLegacy(Array.isArray(parsed.cities) ? parsed.cities : [], Array.isArray(parsed.cars) ? parsed.cars : []);
-    } catch {
-      return [] as JourneyItem[];
-    }
-  };
+  const [journey, setJourney] = useState<JourneyState | null>(() => (
+    familyId ? null : { items: readLocal(storageKey), canEdit: true, edited: false }
+  ));
+  const pendingSave = useRef(Promise.resolve());
+  const getToken = useEffectEvent(() => session?.access_token);
+  const notifyCloudError = useEffectEvent(() => showNotif(t('familyCloudError', lang), '#FF6B6B'));
 
   useEffect(() => {
-    let cancelled = false;
-
+    if (!familyId) return;
+    const controller = new AbortController();
     const load = async () => {
-      if (session && activeFamilyId) {
-        try {
-          const response = await fetch(`/api/family-journey?familyId=${encodeURIComponent(activeFamilyId)}`, {
-            headers: { Authorization: `Bearer ${session.access_token}` },
-          });
-          const data = await response.json().catch(() => ({}));
-          if (!response.ok) throw new Error(data.error || 'Journey loading failed');
-          if (cancelled) return;
-
-          const cloudItems = normalizeItems(data.items || data.cities);
-          const legacyItems = migrateLegacy(Array.isArray(data.cities) ? data.cities : [], Array.isArray(data.cars) ? data.cars : []);
-          const nextItems = cloudItems.length ? cloudItems : legacyItems.length ? legacyItems : readLocal();
-          setItems(nextItems);
-        } catch {
-          if (cancelled) return;
-          setItems(readLocal());
-          showNotif(t('familyCloudError', lang), '#FF6B6B');
-        } finally {
-          if (!cancelled) setLoaded(true);
+      try {
+        const response = await fetch(`/api/family-journey?familyId=${encodeURIComponent(familyId)}`, {
+          headers: { Authorization: `Bearer ${getToken()}` },
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error('Journey loading failed');
+        const data: JourneyData = await response.json();
+        if (!Array.isArray(data?.items) && !Array.isArray(data?.cities) && !Array.isArray(data?.cars)) {
+          throw new Error('Invalid journey response');
         }
-        return;
-      }
-
-      if (!cancelled) {
-        setItems(readLocal());
-        setLoaded(true);
+        const cloudItems = journeyItems(data);
+        const items = cloudItems.length || data.updatedAt ? cloudItems : readLocal(storageKey);
+        if (!controller.signal.aborted) setJourney({ items, canEdit: true, edited: false });
+      } catch {
+        if (controller.signal.aborted) return;
+        setJourney({ items: readLocal(storageKey), canEdit: false, edited: false });
+        notifyCloudError();
       }
     };
-
-    setLoaded(false);
-    load();
-
-    return () => {
-      cancelled = true;
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    };
-  }, [activeFamilyId, lang, session, showNotif, storageKey]);
+    void load();
+    return () => controller.abort();
+  }, [familyId, storageKey]);
 
   useEffect(() => {
-    localStorage.setItem(storageKey, JSON.stringify({ items }));
-  }, [items, storageKey]);
+    if (!journey?.canEdit) return;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ items: journey.items }));
+    } catch {
+      // Storage can be disabled or full. The cloud save can still proceed.
+    }
+  }, [journey, storageKey]);
 
   useEffect(() => {
-    if (!loaded || !session || !activeFamilyId) return;
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-
-    saveTimerRef.current = setTimeout(() => {
-      fetch('/api/family-journey', {
-        method: 'PUT',
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ familyId: activeFamilyId, items, cities: items, cars: [] }),
-      }).catch(() => {
-        showNotif(t('familyCloudError', lang), '#FF6B6B');
+    if (!familyId || !journey?.canEdit || !journey.edited) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      pendingSave.current = pendingSave.current.then(async () => {
+        if (cancelled) return;
+        try {
+          const response = await fetch('/api/family-journey', {
+            method: 'PUT',
+            headers: {
+              Authorization: `Bearer ${getToken()}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ familyId, items: journey.items }),
+          });
+          if (!response.ok) throw new Error('Journey saving failed');
+        } catch {
+          if (!cancelled) notifyCloudError();
+        }
       });
     }, 450);
-
     return () => {
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      cancelled = true;
+      clearTimeout(timer);
     };
-  }, [activeFamilyId, items, lang, loaded, session, showNotif]);
+  }, [familyId, journey]);
 
   const inputStyle = {
     width: '100%', padding: '.62rem', borderRadius: 9, border: '1px solid rgba(0,255,209,.14)',
@@ -149,13 +147,17 @@ export default function LifeJourneyTab() {
   const cardStyle = { padding: '.75rem', borderRadius: 8, background: 'rgba(0,255,209,.025)', border: '1px solid rgba(0,255,209,.12)' } as const;
 
   const activeConfig = SECTION_CONFIG[mode];
-  const activeItems = items.filter(item => item.section === mode);
+  const activeItems = journey?.items.filter(item => item.section === mode) ?? [];
 
-  const updateItem = (id: string, patch: Partial<JourneyItem>) => {
-    setItems(prev => prev.map(item => item.id === id ? { ...item, ...patch } : item));
+  const editItems = (edit: (items: JourneyItem[]) => JourneyItem[]) => {
+    setJourney(previous => previous?.canEdit ? { ...previous, items: edit(previous.items), edited: true } : previous);
   };
 
-  if (!loaded) {
+  const updateItem = (id: string, patch: Partial<JourneyItem>) => {
+    editItems(items => items.map(item => item.id === id && item.section === mode ? { ...item, ...patch } : item));
+  };
+
+  if (!journey) {
     return (
       <div>
         <div className="font-display" style={{ fontSize: '.95rem', color: '#00FFD1', letterSpacing: '.15em', marginBottom: '.3rem' }}>{t('lifeJourneyTitle', lang)}</div>
@@ -183,8 +185,11 @@ export default function LifeJourneyTab() {
         })}
       </div>
 
-      <section className="glass-card">
-        <button type="button" className="btn" onClick={() => setItems(prev => [...prev, { id: makeId(), section: mode, title: '', place: '', from: '', to: '', note: '' }])} style={{ width: '100%', marginBottom: '.8rem', borderColor: activeConfig.accent, color: activeConfig.accent }}>
+      <fieldset className="glass-card" disabled={!journey.canEdit}>
+        <button type="button" className="btn" onClick={() => {
+          const entry = { id: makeId(), section: mode, title: '', place: '', from: '', to: '', note: '' };
+          editItems(items => [...items, entry]);
+        }} style={{ width: '100%', marginBottom: '.8rem', borderColor: activeConfig.accent, color: activeConfig.accent }}>
           <Plus size={14} /> {t(activeConfig.addKey, lang)}
         </button>
         {activeItems.length === 0 && <div style={{ textAlign: 'center', color: 'rgba(239,246,255,.28)', fontSize: '.6rem', padding: '1rem' }}>{t(activeConfig.emptyKey, lang)}</div>}
@@ -198,11 +203,11 @@ export default function LifeJourneyTab() {
                 <input style={inputStyle} placeholder={t('dateTo', lang)} value={entry.to} onChange={event => updateItem(entry.id, { to: event.target.value })} />
               </div>
               <input style={inputStyle} placeholder={t('memoryNote', lang)} value={entry.note} onChange={event => updateItem(entry.id, { note: event.target.value })} />
-              <button type="button" className="btn-sec" aria-label={t('delete', lang)} onClick={() => setItems(prev => prev.filter(item => item.id !== entry.id))} style={{ marginTop: '.5rem', color: '#FF6B9D' }}><Trash2 size={13} /></button>
+              <button type="button" className="btn-sec" aria-label={t('delete', lang)} onClick={() => editItems(items => items.filter(item => item.id !== entry.id || item.section !== mode))} style={{ marginTop: '.5rem', color: '#FF6B9D' }}><Trash2 size={13} /></button>
             </article>
           ))}
         </div>
-      </section>
+      </fieldset>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { canReadPublicVoice } from './_lib/visibility.js';
 import type { ApiRequest, ApiResponse } from './_lib/http.js';
 import { getAdminSupabase, getAuthenticatedUser } from './_lib/server.js';
 
@@ -10,6 +11,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (!messageId || reason.length < 3 || (!user && !visitorId)) return res.status(400).json({ error: 'Invalid report' });
 
   const admin = getAdminSupabase();
+  if (!await canReadPublicVoice(admin, messageId, user?.id)) {
+    return res.status(404).json({ error: 'Voice unavailable' });
+  }
   const match = user
     ? { message_id: messageId, reporter_id: user.id }
     : { message_id: messageId, visitor_id: visitorId };

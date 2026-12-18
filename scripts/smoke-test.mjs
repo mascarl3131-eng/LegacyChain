@@ -2,7 +2,7 @@ import { chromium } from 'playwright';
 
 const baseUrl = process.env.LEGACYCHAIN_URL || 'http://127.0.0.1:3000';
 const browser = await chromium.launch({ headless: true });
-const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+const page = await browser.newPage({ serviceWorkers: 'block',  viewport: { width: 390, height: 844 } });
 const errors = [];
 
 page.on('console', message => {
@@ -13,8 +13,10 @@ page.on('console', message => {
 page.on('pageerror', error => errors.push(`page: ${error.message}`));
 
 await page.addInitScript(() => localStorage.setItem('legacychain-onboarding', '1'));
+await page.route('https://**', route => route.fulfill({ body: '' }));
 await page.goto(baseUrl, { waitUntil: 'networkidle' });
 await page.getByRole('button', { name: /Continue without an account/i }).click();
+await page.getByRole("button", { name: /Heritage/i }).first().click();
 await page.getByRole('button', { name: 'Menu' }).waitFor();
 
 const destinations = [
@@ -34,7 +36,7 @@ for (const [menuLabel, heading] of destinations) {
   await page.getByText(heading, { exact: true }).waitFor();
 }
 
-await page.screenshot({ path: 'smoke-test.png', fullPage: true });
+if (process.env.SCREENSHOT) await page.screenshot({ path: process.env.SCREENSHOT, fullPage: true });
 await browser.close();
 
 if (errors.length) {

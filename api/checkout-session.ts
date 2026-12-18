@@ -1,4 +1,4 @@
-import { getAppOrigin, getAuthenticatedUser, grantLifetimePremium, stripe } from './_lib/server.js';
+import { getAppOrigin, getAuthenticatedUser, grantLifetimePremium, lifetimeProduct, getStripe } from './_lib/server.js';
 import type { ApiRequest, ApiResponse } from './_lib/http.js';
 
 function getCheckoutAction(req: ApiRequest) {
@@ -12,11 +12,16 @@ async function createCheckoutSession(req: ApiRequest, res: ApiResponse) {
   const user = await getAuthenticatedUser(req);
   if (!user) return res.status(401).json({ error: 'Authentication required' });
 
-  const origin = getAppOrigin(req);
-  const amount = Number(process.env.PREMIUM_PRICE_CENTS || 1000);
-  const currency = (process.env.PREMIUM_CURRENCY || 'usd').toLowerCase();
-  const session = await stripe.checkout.sessions.create({
+  const origin = getAppOrigin();
+  const amount = Number(process.env.PREMIUM_PRICE_CENTS ?? 999);
+  const currency = (process.env.PREMIUM_CURRENCY ?? 'eur').trim().toLowerCase();
+  if (amount !== 999 || currency !== 'eur') {
+    return res.status(503).json({ error: 'Premium checkout price does not match the advertised price' });
+  }
+  const metadata = { user_id: user.id, product_code: lifetimeProduct };
+  const session = await getStripe().checkout.sessions.create({
     mode: 'payment',
+    adaptive_pricing: { enabled: false },
     client_reference_id: user.id,
     customer_email: user.email,
     line_items: [{
@@ -30,16 +35,8 @@ async function createCheckoutSession(req: ApiRequest, res: ApiResponse) {
         },
       },
     }],
-    metadata: {
-      user_id: user.id,
-      product_code: 'legacychain_lifetime',
-    },
-    payment_intent_data: {
-      metadata: {
-        user_id: user.id,
-        product_code: 'legacychain_lifetime',
-      },
-    },
+    metadata,
+    payment_intent_data: { metadata },
     allow_promotion_codes: true,
     billing_address_collection: 'auto',
     success_url: `${origin}/?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
@@ -54,17 +51,15 @@ async function verifyCheckoutSession(req: ApiRequest, res: ApiResponse) {
   if (!user) return res.status(401).json({ error: 'Authentication required' });
 
   const sessionId = typeof req.body?.sessionId === 'string' ? req.body.sessionId : '';
-  if (!sessionId.startsWith('cs_')) return res.status(400).json({ error: 'Invalid session' });
+  if (!/^cs_[a-zA-Z0-9_]+$/.test(sessionId)) return res.status(400).json({ error: 'Invalid session' });
 
-  const session = await stripe.checkout.sessions.retrieve(sessionId);
+  const session = await getStripe().checkout.sessions.retrieve(sessionId);
   if (session.metadata?.user_id !== user.id) {
     return res.status(403).json({ error: 'Checkout session does not belong to this user' });
   }
-  if (session.payment_status !== 'paid') {
-    return res.status(402).json({ error: 'Payment is not complete' });
+  if (!await grantLifetimePremium(session)) {
+    return res.status(402).json({ error: 'No valid paid Premium purchase for this session' });
   }
-
-  await grantLifetimePremium(session);
   return res.status(200).json({ premium: true });
 }
 

@@ -2,7 +2,7 @@ import { chromium } from 'playwright';
 
 const baseUrl = process.env.LEGACYCHAIN_URL || 'http://127.0.0.1:3010';
 const browser = await chromium.launch({ headless: true });
-const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: 'fr-FR' });
+const page = await browser.newPage({ serviceWorkers: 'block',  viewport: { width: 390, height: 844 }, locale: 'fr-FR' });
 const reports = [];
 
 await page.route('**/api/bug-reports', async route => {
@@ -14,8 +14,10 @@ await page.addInitScript(() => {
   localStorage.setItem('legacychain-onboarding', '1');
   localStorage.removeItem('legacychain-language');
 });
+await page.route('https://**', route => route.fulfill({ body: '' }));
 await page.goto(baseUrl, { waitUntil: 'networkidle' });
 await page.getByRole('button', { name: /Continuer sans compte/i }).click();
+await page.getByRole("button", { name: /Heritage/i }).first().click();
 await page.getByRole('button', { name: 'SIGNALER UN BUG' }).click();
 await page.getByRole('dialog').waitFor();
 await page.getByText('Aidez-nous à améliorer LegacyChain').waitFor();

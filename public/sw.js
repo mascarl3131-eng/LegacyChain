@@ -1,4 +1,4 @@
-const CACHE_NAME = 'legacychain-v2';
+const CACHE_NAME = 'legacychain-v3';
 const APP_SHELL = ['/manifest.webmanifest', '/legacychain-icon.svg'];
 
 self.addEventListener('install', event => {
@@ -8,13 +8,16 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil(
-    caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))),
+    caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('legacychain-') && key !== CACHE_NAME).map(key => caches.delete(key)))),
   );
   self.clients.claim();
 });
 
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET' || !event.request.url.startsWith(self.location.origin)) return;
+  const url = new URL(event.request.url);
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  // Only cache the public shell and fingerprinted assets, never user/API data.
+  if (!APP_SHELL.includes(url.pathname) && !url.pathname.startsWith('/assets/') && event.request.mode !== 'navigate') return;
 
   // The application shell must always come from the current deployment when online.
   if (event.request.mode === 'navigate') {

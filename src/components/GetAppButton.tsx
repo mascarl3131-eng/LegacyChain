@@ -18,7 +18,7 @@ export default function GetAppButton({ variant = 'landing' }: GetAppButtonProps)
   const { lang } = useStore();
   const { isIos, isStandalone, showHelp, install } = useInstallApp();
 
-  if (isStandalone) return null;
+  if (isStandalone || import.meta.env.MODE === 'demo') return null;
 
   const isMenu = variant === 'menu';
 

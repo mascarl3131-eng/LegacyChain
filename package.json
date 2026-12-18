@@ -12,6 +12,9 @@
     "build:exe": "npm run build && electron-builder --win portable",
     "check:i18n": "node scripts/check-i18n.mjs",
     "lint": "eslint .",
+    "check:demo": "vite build --mode demo --outDir dist-demo && node scripts/check-isolated-demo.mjs",
+    "check:api": "tsc -p tsconfig.api.json",
+    "test": "npm run check:api && npm run check:i18n && node scripts/test-premium.mjs && node scripts/test-family-media.mjs && npm run build && node scripts/check-browser.mjs && node scripts/visual-qa.mjs && node scripts/test-family-isolation.mjs && node scripts/test-journey.mjs",
     "preview": "vite preview"
   },
   "build": {
@@ -34,6 +37,8 @@
     }
   },
   "dependencies": {
+    "@fontsource-variable/lora": "^5.3.1",
+    "@fontsource/atkinson-hyperlegible": "^5.3.1",
     "@hookform/resolvers": "^5.2.2",
     "@radix-ui/react-accordion": "^1.2.12",
     "@radix-ui/react-alert-dialog": "^1.1.15",
@@ -77,15 +82,13 @@
     "react-dom": "^19.2.0",
     "react-hook-form": "^7.70.0",
     "react-resizable-panels": "^4.2.2",
-    "react-router": "^7.6.1",
     "recharts": "^2.15.4",
     "sonner": "^2.0.7",
     "stripe": "^22.2.2",
     "tailwind-merge": "^3.4.0",
     "topojson-client": "^3.1.0",
     "vaul": "^1.1.2",
-    "world-atlas": "^2.0.2",
-    "zod": "^4.3.5"
+    "world-atlas": "^2.0.2"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

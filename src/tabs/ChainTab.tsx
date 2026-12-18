@@ -27,13 +27,8 @@ function extensionForMime(type: string) {
 }
 
 async function uploadMedia(path: string, file: Blob | File, contentType: string) {
-  const first = await supabase.storage.from('family-media').upload(path, file, { contentType, upsert: false });
-  if (!first.error) return first;
-  const message = first.error.message.toLowerCase();
-  if (contentType.startsWith('video/webm') && (message.includes('mime') || message.includes('type'))) {
-    return supabase.storage.from('family-media').upload(path, file, { contentType: 'audio/webm', upsert: false });
-  }
-  return first;
+  const mime = contentType.split(';')[0].trim();
+  return supabase.storage.from('family-media').upload(path, file, { contentType: mime, upsert: false });
 }
 
 export default function ChainTab() {
@@ -82,18 +77,25 @@ export default function ChainTab() {
   useEffect(() => () => {
     if (recIntervalRef.current) clearInterval(recIntervalRef.current);
     if (videoIntervalRef.current) clearInterval(videoIntervalRef.current);
-    if (audioPreviewUrl) URL.revokeObjectURL(audioPreviewUrl);
-    if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
     const recorder = mediaRecorderRef.current;
     if (recorder?.state === 'recording') {
       recorder.stream.getTracks().forEach(track => track.stop());
       recorder.stop();
     }
     const videoRecorder = videoRecorderRef.current;
+    videoRecorderRef.current = null;
     if (videoRecorder?.state === 'recording') videoRecorder.stop();
     stopVideoStream();
     void recordingAudioContextRef.current?.close();
-  }, [audioPreviewUrl, videoPreviewUrl]);
+  }, []);
+
+  useEffect(() => () => {
+    if (audioPreviewUrl) URL.revokeObjectURL(audioPreviewUrl);
+  }, [audioPreviewUrl]);
+
+  useEffect(() => () => {
+    if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
+  }, [videoPreviewUrl]);
 
   useEffect(() => {
     const video = liveVideoRef.current;
@@ -147,6 +149,7 @@ export default function ChainTab() {
     if (session && activeFamilyId) {
       setSaving(true);
       const uploadedPaths: string[] = [];
+      let safeToRemove = true;
       try {
         const basePath = `${activeFamilyId}/${session.user.id}`;
         let photoPath: string | null = null;
@@ -176,6 +179,8 @@ export default function ChainTab() {
           uploadedPaths.push(videoPath);
         }
 
+        // A lost response can still mean the server committed the message.
+        safeToRemove = false;
         const response = await fetch('/api/family-messages', {
           method: 'POST',
           headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
@@ -193,17 +198,23 @@ export default function ChainTab() {
             videoPath,
           }),
         });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(result.error || t('familyCloudError', lang));
-
+        if (!response.ok) {
+          safeToRemove = [400, 401, 403, 422].includes(response.status);
+          throw new Error(t('familyCloudError', lang));
+        }
+        // AppPage refreshes the list every five seconds. A read failure must
+        // never delete attachments belonging to a committed message.
         const refresh = await fetch(`/api/family-messages?familyId=${encodeURIComponent(activeFamilyId)}`, {
           headers: { Authorization: `Bearer ${session.access_token}` },
-        });
-        const refreshed = await refresh.json().catch(() => ({}));
-        if (!refresh.ok) throw new Error(refreshed.error || t('familyCloudError', lang));
-        setMsgs(refreshed.messages || []);
+        }).catch(() => null);
+        if (refresh?.ok) {
+          const refreshed = await refresh.json().catch(() => null);
+          if (Array.isArray(refreshed?.messages)) setMsgs(refreshed.messages);
+        }
       } catch (error) {
-        if (uploadedPaths.length) await supabase.storage.from('family-media').remove(uploadedPaths);
+        if (safeToRemove && uploadedPaths.length) {
+          await supabase.storage.from('family-media').remove(uploadedPaths).catch(() => undefined);
+        }
         console.error('Family message save:', error);
         showNotif(t('familyCloudError', lang), '#FF6B6B');
         setSaving(false);
@@ -316,7 +327,6 @@ export default function ChainTab() {
           audio: true,
         });
         videoStreamRef.current = stream;
-        setIsVideoRecording(true);
         const mimeType = getSupportedVideoMimeType();
         const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
         const chunks: Blob[] = [];
@@ -324,6 +334,8 @@ export default function ChainTab() {
           if (event.data.size > 0) chunks.push(event.data);
         };
         recorder.onstop = () => {
+          if (videoRecorderRef.current !== recorder) return;
+          setIsVideoRecording(false);
           const blob = new Blob(chunks, { type: recorder.mimeType || chunks[0]?.type || 'video/webm' });
           if (!blob.size) {
             stopVideoStream();
@@ -341,12 +353,12 @@ export default function ChainTab() {
         };
         recorder.start(250);
         videoRecorderRef.current = recorder;
+        setIsVideoRecording(true);
         setVideoSeconds(0);
         videoIntervalRef.current = setInterval(() => {
           setVideoSeconds(seconds => {
             if (seconds >= 59) {
-              recorder.stop();
-              setIsVideoRecording(false);
+              if (recorder.state === 'recording') recorder.stop();
               if (videoIntervalRef.current) clearInterval(videoIntervalRef.current);
               return 60;
             }
@@ -354,12 +366,12 @@ export default function ChainTab() {
           });
         }, 1000);
       } catch {
+        setIsVideoRecording(false);
         stopVideoStream();
         alert(t('cameraDenied', lang));
       }
     } else {
-      videoRecorderRef.current?.stop();
-      setIsVideoRecording(false);
+      if (videoRecorderRef.current?.state === 'recording') videoRecorderRef.current.stop();
       if (videoIntervalRef.current) clearInterval(videoIntervalRef.current);
     }
   };
@@ -703,7 +715,7 @@ export default function ChainTab() {
           </div>
         )}
 
-        <button className="btn-primary" onClick={() => void handleSubmit()} disabled={saving}>{saving ? t('savingCloud', lang) : t('sealBtn', lang)}</button>
+        <button className="btn-primary" onClick={() => void handleSubmit()} disabled={saving || isRecording || isVideoRecording}>{saving ? t('savingCloud', lang) : t('sealBtn', lang)}</button>
       </div>
 
       {!premium && (

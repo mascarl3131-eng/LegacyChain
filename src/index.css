@@ -4,10 +4,10 @@
 
 @layer base {
   :root {
-    --void: #10130F;
-    --void-light: #171A14;
+    --void: #091424;
+    --void-light: #112238;
     --teal: #8FD6B7;
-    --amber: #E6C36A;
+    --amber: #EDCA87;
     --violet: #B9A7D8;
     --rose: #D98BA3;
     --text: #F7F1DF;
@@ -17,17 +17,17 @@
     --glass: rgba(247,241,223,0.055);
     --glass-border: rgba(230,195,106,0.18);
     --body-font: 'Atkinson Hyperlegible', 'Segoe UI', Arial, sans-serif;
-    --display-font: 'Lora', Georgia, serif;
-    --menu-bg: #171A14;
+    --display-font: 'Lora Variable', Georgia, serif;
+    --menu-bg: #112238;
     --menu-bg-soft: rgba(247,241,223,0.055);
-    --menu-active: #E6C36A;
+    --menu-active: #EDCA87;
     --menu-accent: #8FD6B7;
     --menu-text: rgba(247,241,223,0.9);
     --menu-muted: rgba(247,241,223,0.7);
     --menu-border: rgba(230,195,106,0.22);
     --body-glow-a: rgba(230,195,106,0.08);
     --body-glow-b: rgba(143,214,183,0.06);
-    --nav-bg: rgba(23,26,20,0.97);
+    --nav-bg: rgba(17,34,56,0.97);
     --nav-border: rgba(230,195,106,0.24);
 
     --background: 96 12% 7%;
@@ -371,7 +371,7 @@
     padding: 6px 5px env(safe-area-inset-bottom);
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    background: rgba(23,26,20,.98);
+    background: rgba(17,34,56,.98);
     border-top: 1px solid rgba(230,195,106,.22);
     backdrop-filter: blur(18px);
   }
@@ -382,7 +382,7 @@
     background: transparent;
     color: rgba(247,241,223,.58);
     font-family: var(--body-font);
-    font-size: .48rem;
+    font-size: .61rem;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -394,8 +394,10 @@
   .mobile-tab-bar button span {
     max-width: 100%;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.1;
+    max-height: 2.2em;
   }
 
   .mobile-tab-bar button.active {
@@ -415,7 +417,7 @@
     padding: 10px 12px;
     border-radius: 14px;
     border: 1px solid rgba(230,195,106,.3);
-    background: rgba(23,26,20,.97);
+    background: rgba(17,34,56,.97);
     box-shadow: 0 14px 45px rgba(0,0,0,.45);
   }
 
