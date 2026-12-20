@@ -1,5 +1,5 @@
 import type { ApiRequest, ApiResponse } from './_lib/http.js';
-import { getAdminSupabase, getAuthenticatedUser } from './_lib/server.js';
+import { getAdminSupabase, getAuthenticatedUser, lifetimeProduct } from './_lib/server.js';
 
 type FamilyBookRow = {
   family_id: string;
@@ -18,21 +18,25 @@ async function membership(admin: ReturnType<typeof getAdminSupabase>, familyId: 
   return data;
 }
 
-function sanitizeBookData(value: unknown) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
-  const clean: Record<string, string> = {};
-  Object.entries(value as Record<string, unknown>).slice(0, 200).forEach(([key, raw]) => {
-    if (!/^\d+-\d+$/.test(key) || typeof raw !== 'string') return;
-    const text = raw.trim().slice(0, 3000);
-    if (text) clean[key] = text;
-  });
-  return clean;
+function validBookData(value: unknown): value is Record<string, string> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const fields = Object.entries(value);
+  return fields.length <= 200 && fields.every(([key, raw]) =>
+    /^\d+-\d+$/.test(key) && typeof raw === 'string' && raw.length <= 3000 && !raw.includes('\0'));
 }
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   const user = await getAuthenticatedUser(req);
   if (!user) return res.status(401).json({ error: 'Authentication required' });
   const admin = getAdminSupabase();
+  res.setHeader('Cache-Control', 'private, no-store');
+  const founder = user.email_confirmed_at && user.email?.toLowerCase() === 'mascarl3131@gmail.com';
+  if (!founder) {
+    const { data, error } = await admin.from('premium_entitlements').select('status')
+      .eq('user_id', user.id).eq('product_code', lifetimeProduct).maybeSingle();
+    if (error) return res.status(503).json({ error: 'Premium verification unavailable' });
+    if (data?.status !== 'active') return res.status(403).json({ error: 'Premium required' });
+  }
 
   if (req.method === 'GET') {
     const familyId = String(params(req).get('familyId') || '');
@@ -48,7 +52,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const books = ((data || []) as FamilyBookRow[]).map(row => ({
       authorId: row.author_id,
       authorName: row.author_name,
-      data: sanitizeBookData(row.data),
+      data: row.data ?? {},
       updatedAt: row.updated_at,
       canEdit: row.author_id === user.id,
     }));
@@ -61,26 +65,30 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     if (!familyId || !await membership(admin, familyId, user.id)) return res.status(403).json({ error: 'Family access required' });
 
     const authorName = String(body.authorName || user.user_metadata?.full_name || user.email?.split('@')[0] || 'Member').trim().slice(0, 120);
-    const data = sanitizeBookData(body.data);
+    const { data, expectedUpdatedAt } = body;
+    if (!validBookData(data)) return res.status(422).json({ error: 'Invalid book. Use up to 200 answers of 3000 characters each.' });
+    if (expectedUpdatedAt !== null && (typeof expectedUpdatedAt !== 'string' || !Number.isFinite(Date.parse(expectedUpdatedAt)))) {
+      return res.status(428).json({ error: 'Reload the book before saving.' });
+    }
 
-    const { data: saved, error } = await admin
-      .from('family_books')
-      .upsert({
-        family_id: familyId,
-        author_id: user.id,
-        author_name: authorName || 'Member',
-        data,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'family_id,author_id' })
-      .select('author_id,author_name,data,updated_at')
-      .single();
+    // An insert cannot overwrite another device's new book. Updates must match
+    // the version the editor read, even when two requests arrive together.
+    const next = Math.max(Date.now(), expectedUpdatedAt ? Date.parse(expectedUpdatedAt) + 1 : 0);
+    const changes = { author_name: authorName || 'Member', data, updated_at: new Date(next).toISOString() };
+    const table = admin.from('family_books');
+    const mutation = expectedUpdatedAt === null
+      ? table.insert({ family_id: familyId, author_id: user.id, ...changes })
+      : table.update(changes).eq('family_id', familyId).eq('author_id', user.id).eq('updated_at', expectedUpdatedAt);
+    const { data: saved, error } = await mutation.select('author_id,author_name,data,updated_at').maybeSingle();
 
+    if (error?.code === '23505' || (!saved && !error)) return res.status(409).json({ error: 'Book changed. Review the latest version before saving.' });
     if (error) return res.status(500).json({ error: error.message });
+    if (!saved) return res.status(500).json({ error: 'Unable to save the book.' });
     return res.status(200).json({
       book: {
         authorId: saved.author_id,
         authorName: saved.author_name,
-        data: sanitizeBookData(saved.data),
+        data: saved.data,
         updatedAt: saved.updated_at,
         canEdit: true,
       },

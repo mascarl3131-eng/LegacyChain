@@ -12,6 +12,7 @@ export type ThemeName = 'heritage' | 'paper';
 
 const SUPPORTED_LANGS: LangCode[] = ['en', 'fr', 'es', 'pt', 'de', 'it', 'ar', 'zh', 'ja', 'ko', 'ru', 'hi', 'sw', 'nl'];
 const FOUNDER_PREMIUM_EMAILS = new Set(['mascarl3131@gmail.com']);
+const confirmedEmail = (user: SupabaseUser) => user.email_confirmed_at ? user.email : undefined;
 const SUPPORTED_THEMES: ThemeName[] = ['heritage', 'paper'];
 
 function getInitialLanguage(): LangCode {
@@ -156,8 +157,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
-  const [premium, setPremium] = useState(false);
-  const [premiumPreview, setPremiumPreviewState] = useState(false);
+  const [premiumOwner, setPremiumOwner] = useState<string | null>(null);
+  const premium = !!session && premiumOwner === session.user.id;
+  const premiumRead = React.useRef(0);
+  const [retryPremium, setRetryPremium] = useState(false);
+  const [previewOwner, setPreviewOwner] = useState<string | null>(null);
+  const premiumPreview = !!session && previewOwner === session.user.id;
   const [premiumLoading, setPremiumLoading] = useState(false);
   const [premiumCheckoutLoading, setPremiumCheckoutLoading] = useState(false);
   const [premiumCheckoutError, setPremiumCheckoutError] = useState<string | null>(null);
@@ -204,31 +209,35 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setFamilyName(pts[pts.length - 1] || 'Doe');
   }, []);
 
-  const loadPremium = useCallback(async (userId: string, email?: string | null) => {
-    setPremiumLoading(true);
+  const loadPremium = useCallback(async (userId: string, email?: string | null, background = false) => {
+    const read = ++premiumRead.current;
+    setRetryPremium(false);
+    if (!background) setPremiumLoading(true);
     if (email && FOUNDER_PREMIUM_EMAILS.has(email.toLowerCase())) {
-      setPremium(true);
+      setPremiumOwner(userId);
       setPremiumLoading(false);
-      return;
+      return true;
     }
     try {
       const { data, error } = await supabase
         .from('premium_entitlements')
         .select('status')
         .eq('user_id', userId)
+        .eq('product_code', 'legacychain_lifetime')
         .maybeSingle();
 
-      if (error) {
-        console.error('Premium entitlement error:', error.message);
-        setPremium(false);
-      } else {
-        setPremium(data?.status === 'active');
+      if (error) throw error;
+      const active = data?.status === 'active';
+      if (read === premiumRead.current) setPremiumOwner(active ? userId : null);
+      return active;
+    } catch {
+      if (read === premiumRead.current) {
+        setPremiumOwner(null);
+        setRetryPremium(true);
       }
-    } catch (error) {
-      console.error('Premium entitlement request:', error);
-      setPremium(false);
+      return false;
     } finally {
-      setPremiumLoading(false);
+      if (read === premiumRead.current) setPremiumLoading(false);
     }
   }, []);
 
@@ -252,9 +261,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setSession(session);
         if (session?.user) {
           syncUserFromSupabase(session.user);
-          void loadPremium(session.user.id, session.user.email);
+          void loadPremium(session.user.id, confirmedEmail(session.user));
         } else {
-          setPremium(false);
+          setPremiumOwner(null);
         }
       })
       .catch((error: unknown) => {
@@ -271,10 +280,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setSession(session);
       if (session?.user) {
         syncUserFromSupabase(session.user);
-          void loadPremium(session.user.id, session.user.email);
+        void loadPremium(session.user.id, confirmedEmail(session.user));
       } else {
+        ++premiumRead.current;
+        setPremiumLoading(false);
+        setPreviewOwner(null);
         setUser(null);
-        setPremium(false);
+        setPremiumOwner(null);
       }
     });
 
@@ -354,11 +366,60 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const refreshPremium = useCallback(async () => {
     if (!session?.user.id) {
-      setPremium(false);
+      setPremiumOwner(null);
       return;
     }
-    await loadPremium(session.user.id, session.user.email);
-  }, [loadPremium, session?.user.email, session?.user.id]);
+    await loadPremium(session.user.id, confirmedEmail(session.user));
+  }, [loadPremium, session]);
+
+  const userId = session?.user.id;
+  const email = session && confirmedEmail(session.user);
+  useEffect(() => {
+    if (!userId || (email && FOUNDER_PREMIUM_EMAILS.has(email.toLowerCase()))) return;
+    let disposed = false;
+    let busy = false;
+    let connected = false;
+    let lastRead = 0;
+    const refresh = async () => {
+      if (disposed || document.hidden || busy) return;
+      busy = true;
+      lastRead = Date.now();
+      try { await loadPremium(userId, email, true); }
+      finally { busy = false; }
+    };
+    window.addEventListener('focus', refresh);
+    window.addEventListener('online', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    // Only paying accounts need a live revocation listener. Recheck after
+    // subscribing to cover a refund between the initial read and joining.
+    const channel = premium ? supabase.channel('premium-' + userId)
+      .on('postgres_changes', {
+        event: 'UPDATE', schema: 'public', table: 'premium_entitlements', filter: 'user_id=eq.' + userId,
+      }, ({ new: row }) => {
+        if (disposed || row.user_id !== userId) return;
+        if (row.status !== 'active' || row.product_code !== 'legacychain_lifetime') {
+          ++premiumRead.current;
+          setPremiumLoading(false);
+          setPremiumOwner(null);
+        } else void refresh();
+      })
+      .subscribe(status => {
+        if (disposed) return;
+        connected = status === 'SUBSCRIBED';
+        if (connected) void refresh();
+      }) : null;
+    const timer = premium || retryPremium ? window.setInterval(() => {
+      if (!connected || Date.now() - lastRead >= 60000) void refresh();
+    }, 5000) : undefined;
+    return () => {
+      disposed = true;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('online', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+      if (channel) void supabase.removeChannel(channel);
+    };
+  }, [email, loadPremium, premium, retryPremium, userId]);
 
   const setPremiumPreview = useCallback(async (enabled: boolean) => {
     if (!session?.access_token) return false;
@@ -372,12 +433,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ enabled }),
       });
       if (!response.ok) return false;
-      setPremiumPreviewState(enabled);
+      setPreviewOwner(enabled ? session.user.id : null);
       return true;
     } catch {
       return false;
     }
-  }, [session?.access_token]);
+  }, [session?.access_token, session?.user.id]);
 
   const purchasePremium = useCallback(async () => {
     setPremiumCheckoutError(null);
@@ -408,6 +469,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ accessToken }),
       });
       const data = await response.json().catch(() => ({}));
+      if (response.status === 409 && data.premium) {
+        await refreshPremium();
+        setPremiumCheckoutLoading(false);
+        setUpgradeOpen(false);
+        return;
+      }
       if (!response.ok || !data.url) throw new Error(data.error || `Checkout failed (${response.status})`);
       window.location.assign(data.url);
     } catch (error) {
@@ -419,7 +486,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setPremiumCheckoutLoading(false);
       showNotif(message, '#FF4444');
     }
-  }, [lang, session?.access_token, showNotif]);
+  }, [lang, refreshPremium, session?.access_token, showNotif]);
 
   useEffect(() => {
     if (!session) return;
@@ -434,10 +501,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
     if (checkout !== 'success' || !sessionId) return;
 
-    const verify = async () => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    let timer: number | undefined;
+    // After the initial Stripe checks, watch only the entitlement written by the webhook.
+    const watchEntitlement = async () => {
+      if (signal.aborted) return;
+      const active = !document.hidden && await loadPremium(session.user.id, confirmedEmail(session.user));
+      if (signal.aborted) return;
+      if (!active) {
+        timer = window.setTimeout(() => void watchEntitlement(), 60000);
+        return;
+      }
+      setUpgradeOpen(false);
+      showNotif(t('checkoutVerified', lang), '#FFB347');
+      window.history.replaceState({}, '', window.location.pathname);
+    };
+    const verify = async (attempt = 0) => {
       setPremiumLoading(true);
       try {
         const response = await fetch('/api/verify-checkout-session', {
+          signal,
           method: 'POST',
           headers: {
             Authorization: `Bearer ${session.access_token}`,
@@ -445,19 +529,35 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           },
           body: JSON.stringify({ sessionId }),
         });
-        if (!response.ok) throw new Error('Verification failed');
-         await loadPremium(session.user.id, session.user.email);
+        if (signal.aborted) return;
+        if (response.status === 202 || response.status >= 500) {
+          if (attempt === 0) showNotif(t('checkoutPending', lang), '#FFB347');
+          if (attempt < 4) timer = window.setTimeout(() => void verify(attempt + 1), 2000 * 2 ** attempt);
+          else if (response.status === 202) timer = window.setTimeout(() => void watchEntitlement(), 30000);
+          else showNotif(t('checkoutError', lang), '#FF4444');
+          return;
+        }
+        if (!response.ok || !(await response.json()).premium) throw new Error('Verification failed');
+        const active = await loadPremium(session.user.id, confirmedEmail(session.user));
+        if (signal.aborted) return;
         setUpgradeOpen(false);
-        showNotif(t('checkoutVerified', lang), '#FFB347');
-      } catch (error) {
-        console.error('Premium verification:', error);
-        showNotif(t('checkoutError', lang), '#FF4444');
-      } finally {
-        setPremiumLoading(false);
+        showNotif(t(active ? 'checkoutVerified' : 'checkoutPending', lang), '#FFB347');
+        if (!active) {
+          timer = window.setTimeout(() => void watchEntitlement(), 5000);
+          return;
+        }
         window.history.replaceState({}, '', window.location.pathname);
+      } catch {
+        if (!signal.aborted) showNotif(t('checkoutError', lang), '#FF4444');
+      } finally {
+        if (!signal.aborted) setPremiumLoading(false);
       }
     };
     void verify();
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
   }, [lang, loadPremium, session, showNotif]);
 
   const login = useCallback((name: string, fb: boolean) => {
@@ -531,7 +631,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async () => {
     await supabase.auth.signOut();
-    setPremiumPreviewState(false);
+    setPreviewOwner(null);
     setUser(null);
     setSession(null);
     setActiveFamilyId(null);

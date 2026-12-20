@@ -7,8 +7,7 @@ registerHooks({
   },
 });
 Object.assign(process.env, { SUPABASE_URL: 'https://db.invalid', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'fixture' });
-// The production server initializes its payment client on import, even in family-only tests.
-process.env.STRIPE_SECRET_KEY = 'offline-placeholder';
+delete process.env.STRIPE_SECRET_KEY;
 const inserts = [];
 let modern = false;
 let member = true;

@@ -155,6 +155,10 @@ try {
         await menu.click();
         await drawer.getByRole('button', { name }).click();
         await content.getByText(title, { exact: true }).waitFor();
+        if (name === 'Livre de vie') {
+          await content.getByRole('button', { name: /DÉBLOQUER PREMIUM/ }).waitFor();
+          assert.equal(await content.locator('textarea').count(), 0, 'Guests must not see the book editor');
+        }
       }
       if (layout.mobile) {
         await mobileNav.getByRole('button', { name: 'Arbre généalogique' }).click();

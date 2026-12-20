@@ -53,7 +53,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         role,
       });
       if (error) return res.status(500).json({ error: error.message });
-      return res.status(201).json({ inviteUrl: `${getAppOrigin(req)}/?familyInvite=${token}`, expiresInDays: 7 });
+      return res.status(201).json({ inviteUrl: `${getAppOrigin()}/?familyInvite=${token}`, expiresInDays: 7 });
     }
 
     if (action === 'accept') {
