@@ -32,7 +32,7 @@ for(const filename of migrations) {
   try {await db.exec(migration(filename.slice(0,-4)));console.log('OK',filename);}
   catch(error){console.error('FAILED',filename,error.message);await db.close();process.exit(1);}
 }
-assert.equal((await db.query("select count(*)::int n from pg_tables where schemaname='public' and rowsecurity")).rows[0].n,15);
+assert.equal((await db.query("select count(*)::int n from pg_tables where schemaname='public' and rowsecurity")).rows[0].n,18);
 assert.equal((await db.query("select count(*)::int n from pg_publication_tables where pubname='supabase_realtime' and tablename='premium_entitlements'")).rows[0].n,1);
 await db.exec(`
 insert into families(id,name,owner_id) values('${f}','QA','${a}');

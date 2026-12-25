@@ -22,6 +22,8 @@ export const LANGS: Record<LangCode, { code: LangCode; label: string; flag: stri
 type Dictionary = Readonly<Record<string, string>>;
 const translations = new Map<LangCode, Dictionary>([['en', english]]);
 const pending = new Map<LangCode, Promise<void>>();
+// Optional English strings are registered by the lazy feature module itself.
+export function registerEnglishFeature(dictionary:Dictionary){translations.set('en',{...translations.get('en'),...dictionary});}
 const loaders: Record<Exclude<LangCode,'en'>, () => Promise<{default: Dictionary}>> = {
   fr: () => import('./locales/fr.json'),
   es: () => import('./locales/es.json'),
@@ -79,7 +81,8 @@ export function t(key: string, lang: LangCode): string {
   const lookupKey = Object.hasOwn(TRANSLATION_ALIASES,key) ? TRANSLATION_ALIASES[key] : key;
   const dictionary = translations.get(lang);
   const selected = dictionary && Object.hasOwn(dictionary,lookupKey) ? dictionary[lookupKey] : undefined;
-  const fallback = Object.hasOwn(english,lookupKey) ? (english as Dictionary)[lookupKey] : undefined;
+  const englishFallback=translations.get('en') ?? english;
+  const fallback=Object.hasOwn(englishFallback,lookupKey)?(englishFallback as Dictionary)[lookupKey]:undefined;
   return selected || fallback || key;
 }
 

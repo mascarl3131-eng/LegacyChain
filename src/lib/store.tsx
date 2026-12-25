@@ -176,7 +176,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [bookData, setBookData] = useScopedDraft<Record<string, string>>(`legacychain-book-${messageScope}`, {});
   const [chapter, setChapter] = useState(() => readLocalJson('legacychain-book-chapter', 0));
   const [pacte, setPacte] = useScopedDraft('legacychain-pacte-' + messageScope, false);
-  const [originRows, setOriginRows] = useScopedDraft<OriginRow[]>(`legacychain-origins-${messageScope}`, [
+  const [originRows, setOriginRows] = useScopedDraft<OriginRow[]>(`legacychain-origins-${messageScope}`, session ? [] : [
     { c: 'France', p: 40 },
     { c: 'Senegal', p: 35 },
     { c: 'Vietnam', p: 25 },

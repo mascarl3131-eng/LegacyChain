@@ -12,7 +12,7 @@
     "build:exe": "npm run build && electron-builder --win portable",
     "check:i18n": "node scripts/check-i18n.mjs",
     "lint": "eslint .",
-    "test:schema": "node supabase/tests/fresh-schema.mjs",
+    "test:schema": "node supabase/tests/fresh-schema.mjs && node supabase/tests/connect.mjs",
     "test:launch": "node scripts/test-report-api.mjs && node scripts/test-support-inbox.mjs && node scripts/test-support-ui.mjs && node scripts/test-launch.mjs && node scripts/test-premium-welcome.mjs && node scripts/test-premium-interior.mjs && node scripts/test-i18n-loading.mjs && npm run test:workspace && node scripts/test-tree-generations.mjs && node scripts/test-demo-localization.mjs",
     "test:desktop": "node scripts/test-windows.mjs --source",
     "test:storage": "node scripts/test-storage-recovery.mjs && node scripts/test-storage-recovery.mjs --webkit",
@@ -23,7 +23,8 @@
     "check:api": "tsc -p tsconfig.api.json",
     "test": "npm run check:api && npm run check:i18n && node scripts/test-family-invitations.mjs && node scripts/test-family-media.mjs && npm run build && node scripts/test-offline-shell.mjs && node scripts/test-premium.mjs --browser && node scripts/test-book-drafts.mjs && node scripts/check-browser.mjs && node scripts/visual-qa.mjs && node scripts/test-family-isolation.mjs && node scripts/test-journey.mjs && npm run test:recovery",
     "preview": "vite preview",
-    "test:workspace": "node scripts/test-workspace-visual.mjs && node scripts/test-premium-offer-visual.mjs final && node scripts/test-reader-mural-visual.mjs"
+    "test:workspace": "node scripts/test-workspace-visual.mjs && node scripts/test-premium-offer-visual.mjs final && node scripts/test-reader-mural-visual.mjs",
+    "test:connect": "node scripts/test-origin-import.mjs && node supabase/tests/connect.mjs && node scripts/test-connect-browser.mjs"
   },
   "build": {
     "appId": "com.legacychain.app",
@@ -80,6 +81,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
+    "d3-geo": "3.1.0",
     "date-fns": "^4.1.0",
     "embla-carousel-react": "^8.6.0",
     "input-otp": "^1.4.2",
@@ -117,7 +119,9 @@
     }
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
     "@eslint/js": "^9.39.1",
+    "@types/d3-geo": "3.1.0",
     "@types/node": "^24.10.1",
     "@types/react": "^19.2.5",
     "@types/react-dom": "^19.2.3",

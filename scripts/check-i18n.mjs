@@ -11,6 +11,7 @@ for(const lang of languages){
  try{
   const dictionary=JSON.parse(fs.readFileSync(path.join(filesDir,lang+'.json'),'utf8'));
   if(!dictionary||Array.isArray(dictionary)||typeof dictionary!=='object')throw Error('Invalid dictionary');
+  if(lang==='en')Object.assign(dictionary,JSON.parse(fs.readFileSync(path.join(root,'src','lib','connectEnglish.json'),'utf8')));
   dictionaries.set(lang,dictionary);
  }catch(e){errors.push(lang+': '+e.message)}
 }
