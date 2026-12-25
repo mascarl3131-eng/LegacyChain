@@ -1,8 +1,10 @@
 import { useEffect, useState, useRef } from 'react';
 import { Camera, Check, Edit2, Mic, RotateCcw, Trash2, Video, X } from 'lucide-react';
 import { useStore } from '@/lib/store';
+import { useOnline } from '@/lib/connectivity';
+import { useMessageDraft } from '@/lib/messageSync';
 import { t } from '@/lib/i18n';
-import { supabase } from '@/lib/supabase';
+import { extension, type Kind, MAX_MEDIA_BYTES } from '@/lib/messageMediaDraft';
 import { BANNED_WORDS } from '@/lib/data';
 import UnlockYearPicker from '@/components/UnlockYearPicker';
 import MessageMedia from '@/components/MessageMedia';
@@ -12,7 +14,6 @@ const EMOJIS = ['hope', 'love', 'wisdom', 'memory', 'warning'];
 const EMO_COLORS: Record<string, string> = {
   hope: '#00FFD1', love: '#FF6B9D', wisdom: '#C084FC', memory: '#FFB347', warning: '#FF2D55',
 };
-const MAX_MEDIA_BYTES = 15 * 1024 * 1024;
 const VIDEO_MIME_TYPES = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
 
 function getSupportedVideoMimeType() {
@@ -20,40 +21,56 @@ function getSupportedVideoMimeType() {
   return VIDEO_MIME_TYPES.find(type => MediaRecorder.isTypeSupported(type)) || '';
 }
 
-function extensionForMime(type: string) {
-  if (type.includes('mp4')) return 'mp4';
-  if (type.includes('quicktime')) return 'mov';
-  return 'webm';
-}
-
-async function uploadMedia(path: string, file: Blob | File, contentType: string) {
-  const mime = contentType.split(';')[0].trim();
-  return supabase.storage.from('family-media').upload(path, file, { contentType: mime, upsert: false });
-}
-
 export default function ChainTab() {
-  const { lang, user, session, premium, familyName, activeFamilyId, emo, setEmo, msgs, addMsg, setMsgs, setImmersiveMsg, setUpgradeOpen, setShowSubmitAnim, showNotif } = useStore();
-  const [msgType, setMsgType] = useState('standard');
-  const [msgText, setMsgText] = useState('');
-  const [babyName, setBabyName] = useState('');
-  const [babyDob, setBabyDob] = useState('');
-  const [capName, setCapName] = useState('');
-  const [capDate, setCapDate] = useState('');
-  const [unlockYr, setUnlockYr] = useState('');
-  const [modWarn, setModWarn] = useState('');
-  const [photoData, setPhotoData] = useState<string | null>(null);
-  const [photoFile, setPhotoFile] = useState<File | null>(null);
-  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
-  const [audioPreviewUrl, setAudioPreviewUrl] = useState('');
-  const [videoBlob, setVideoBlob] = useState<Blob | null>(null);
-  const [videoPreviewUrl, setVideoPreviewUrl] = useState('');
+  const { lang, user, session, premium, familyName, activeFamilyId, familyVerified, msgs, addMsg, setMsgs, setImmersiveMsg, setUpgradeOpen, setShowSubmitAnim, showNotif } = useStore();
+  const online = useOnline();
   const [isVideoRecording, setIsVideoRecording] = useState(false);
-  const [videoSeconds, setVideoSeconds] = useState(0);
   const [isRecording, setIsRecording] = useState(false);
+  const [startingCapture, setStartingCapture] = useState(false);
+  const { draft, edit, clear, queue, cancel, pending, local, failed, status, started,
+    attach, photo, audio, video, savingMedia, mediaFailed, retryMedia, discardMedia, missing } =
+    useMessageDraft(isRecording || isVideoRecording || startingCapture);
+  const { msgType, msgText, babyName, babyDob, capName, capDate, unlockYr, emo } = draft;
+  const fr = lang === 'fr';
+  const offline = !!session && !online;
+  const storageWarning = fr ? 'Impossible de sauvegarder ce brouillon sur cet appareil.' : 'Could not save this draft on this device.';
+  const [modWarn, setModWarn] = useState('');
+  const photoData = photo.url;
+  const audioPreviewUrl = audio.url;
+  const videoPreviewUrl = video.url;
+  const [videoSeconds, setVideoSeconds] = useState(0);
   const [recSeconds, setRecSeconds] = useState(0);
   const [saving, setSaving] = useState(false);
+  const mounted = useRef(false);
   const [editingMessageId, setEditingMessageId] = useState('');
   const [editingMessageText, setEditingMessageText] = useState('');
+  const head = JSON.stringify(msgs.map(item => item.id));
+  const [history, setHistory] = useState<{head:string; items:typeof msgs; done:boolean} | null>(null);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  // A new message shifts every offset. Never join pages from different polls.
+  const older = history?.head === head ? history : null;
+  const visibleMessages = older ? [...msgs, ...older.items] : msgs;
+  async function loadOlder() {
+    if (!session || !activeFamilyId || !familyVerified || loadingOlder) return;
+    setLoadingOlder(true);
+    try {
+      const query = new URLSearchParams({ familyId: activeFamilyId, offset: String(visibleMessages.length) });
+      const response = await fetch('/api/family-messages?' + query, {
+        headers: { Authorization: 'Bearer ' + session.access_token }, cache: 'no-store',
+      });
+      if (!response.ok) throw new Error();
+      const page = await response.json();
+      if (!Array.isArray(page.messages)) throw new Error();
+      if (!mounted.current) return;
+      const known = new Set(visibleMessages.map(item => item.id));
+      const additions = (page.messages as typeof msgs).filter(item => !known.has(item.id));
+      setHistory({head, items: [...(older?.items ?? []), ...additions], done: page.nextOffset == null || !additions.length});
+    } catch {
+      if (mounted.current) showNotif(t('familyCloudError', lang), '#FF6B6B');
+    } finally {
+      if (mounted.current) setLoadingOlder(false);
+    }
+  }
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const videoRecorderRef = useRef<MediaRecorder | null>(null);
   const recordingAudioContextRef = useRef<AudioContext | null>(null);
@@ -65,6 +82,16 @@ export default function ChainTab() {
   const videoStreamRef = useRef<MediaStream | null>(null);
 
   const charMax = premium ? 500 : 300;
+  const unavailable = !!session && (!activeFamilyId || (online && !familyVerified) || savingMedia || missing || mediaFailed || failed);
+
+  const saveMedia = (kind: Kind, blob: Blob | null) => {
+    if (blob && !extension(kind, blob)) {
+      const invalid = fr ? 'Format non pris en charge ou fichier vide.' : 'Unsupported format or empty file.';
+      showNotif(blob.size > MAX_MEDIA_BYTES ? t('mediaTooLarge', lang) : invalid, '#FF6B6B');
+      return;
+    }
+    void attach(kind, blob).then(ok => { if (!ok) showNotif(storageWarning, '#FFB347'); });
+  };
 
   const stopVideoStream = () => {
     if (liveVideoRef.current) liveVideoRef.current.srcObject = null;
@@ -74,28 +101,22 @@ export default function ChainTab() {
     }
   };
 
-  useEffect(() => () => {
-    if (recIntervalRef.current) clearInterval(recIntervalRef.current);
-    if (videoIntervalRef.current) clearInterval(videoIntervalRef.current);
-    const recorder = mediaRecorderRef.current;
-    if (recorder?.state === 'recording') {
-      recorder.stream.getTracks().forEach(track => track.stop());
-      recorder.stop();
-    }
-    const videoRecorder = videoRecorderRef.current;
-    videoRecorderRef.current = null;
-    if (videoRecorder?.state === 'recording') videoRecorder.stop();
-    stopVideoStream();
-    void recordingAudioContextRef.current?.close();
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      if (recIntervalRef.current) clearInterval(recIntervalRef.current);
+      if (videoIntervalRef.current) clearInterval(videoIntervalRef.current);
+      const recorder = mediaRecorderRef.current;
+      mediaRecorderRef.current = null;
+      if (recorder?.state === 'recording') recorder.stop();
+      const videoRecorder = videoRecorderRef.current;
+      videoRecorderRef.current = null;
+      if (videoRecorder?.state === 'recording') videoRecorder.stop();
+      stopVideoStream();
+      if (!recorder) void recordingAudioContextRef.current?.close();
+    };
   }, []);
-
-  useEffect(() => () => {
-    if (audioPreviewUrl) URL.revokeObjectURL(audioPreviewUrl);
-  }, [audioPreviewUrl]);
-
-  useEffect(() => () => {
-    if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
-  }, [videoPreviewUrl]);
 
   useEffect(() => {
     const video = liveVideoRef.current;
@@ -114,24 +135,36 @@ export default function ChainTab() {
 
   const isBanned = (txt: string) => BANNED_WORDS.some((w: string) => txt.toLowerCase().includes(w));
 
-  const handleSubmit = async () => {
+  const handleSubmit = () => {
     const txt = msgText.trim();
-    if (!txt || saving) return;
+    if (!txt || saving || pending || unavailable) return;
 
+    if (msgType === 'capsule' && (capDate || Number(unlockYr) <= new Date().getUTCFullYear())) {
+      setModWarn(fr ? 'Choisissez une année future pour ouvrir la capsule le 1er janvier.' : 'Select a future year to open the capsule on January 1.');
+      return;
+    }
+    if (msgType === 'capsule' && capName.trim() && capName.trim().length + 1 + txt.length > charMax) {
+      setModWarn(fr ? 'Le titre et le texte dépassent la limite.' : 'The title and message exceed the character limit.');
+      return;
+    }
     if (isBanned(txt)) {
       setModWarn(t('modBanned', lang));
-      setMsgText('');
       return;
     }
 
-    if (msgs.length >= 10 && !premium) {
+    if ((msgs.length >= 10 || txt.length > charMax) && !premium) {
       setUpgradeOpen(true);
+      return;
+    }
+
+    if (session) {
+      setModWarn('');
+      if (!queue(user?.first || t('anonymous', lang))) showNotif(storageWarning, '#FFB347');
       return;
     }
 
     const newMsg = {
       id: Date.now().toString(),
-      authorId: session?.user.id,
       a: user?.first || t('anonymous', lang),
       y: new Date().getFullYear(),
       text: txt,
@@ -140,106 +173,15 @@ export default function ChainTab() {
       lock: unlockYr ? parseInt(unlockYr) : null,
       baby: msgType === 'birth' ? babyName || null : null,
       dy: msgType === 'birth' && babyDob ? new Date(babyDob).getFullYear() + 18 : null,
-      audioUrl: audioBlob ? audioPreviewUrl || URL.createObjectURL(audioBlob) : null,
-      photo: photoData,
-      videoUrl: videoBlob ? videoPreviewUrl || URL.createObjectURL(videoBlob) : null,
+      audioUrl: null, photo: null, videoUrl: null,
       canEdit: true,
     };
 
-    if (session && activeFamilyId) {
-      setSaving(true);
-      const uploadedPaths: string[] = [];
-      let safeToRemove = true;
-      try {
-        const basePath = `${activeFamilyId}/${session.user.id}`;
-        let photoPath: string | null = null;
-        let audioPath: string | null = null;
-        let videoPath: string | null = null;
-
-        if (photoFile) {
-          const extension = photoFile.name.split('.').pop()?.toLowerCase() || 'jpg';
-          photoPath = `${basePath}/${crypto.randomUUID()}.${extension}`;
-          const { error } = await uploadMedia(photoPath, photoFile, photoFile.type);
-          if (error) throw error;
-          uploadedPaths.push(photoPath);
-        }
-        if (audioBlob) {
-          const extension = audioBlob.type.includes('mp4') ? 'm4a' : audioBlob.type.includes('ogg') ? 'ogg' : 'webm';
-          audioPath = `${basePath}/${crypto.randomUUID()}.${extension}`;
-          const { error } = await uploadMedia(audioPath, audioBlob, audioBlob.type || 'audio/webm');
-          if (error) throw error;
-          uploadedPaths.push(audioPath);
-        }
-        if (videoBlob) {
-          if (videoBlob.size > MAX_MEDIA_BYTES) throw new Error('Video too large');
-          const extension = extensionForMime(videoBlob.type);
-          videoPath = `${basePath}/video-${crypto.randomUUID()}.${extension}`;
-          const { error } = await uploadMedia(videoPath, videoBlob, videoBlob.type || 'video/webm');
-          if (error) throw error;
-          uploadedPaths.push(videoPath);
-        }
-
-        // A lost response can still mean the server committed the message.
-        safeToRemove = false;
-        const response = await fetch('/api/family-messages', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            familyId: activeFamilyId,
-            authorName: newMsg.a,
-            message: newMsg.text,
-            emotion: newMsg.e,
-            messageType: newMsg.type,
-            unlockYear: newMsg.lock,
-            babyName: newMsg.baby,
-            adulthoodYear: newMsg.dy,
-            photoPath,
-            audioPath,
-            videoPath,
-          }),
-        });
-        if (!response.ok) {
-          safeToRemove = [400, 401, 403, 422].includes(response.status);
-          throw new Error(t('familyCloudError', lang));
-        }
-        // AppPage refreshes the list every five seconds. A read failure must
-        // never delete attachments belonging to a committed message.
-        const refresh = await fetch(`/api/family-messages?familyId=${encodeURIComponent(activeFamilyId)}`, {
-          headers: { Authorization: `Bearer ${session.access_token}` },
-        }).catch(() => null);
-        if (refresh?.ok) {
-          const refreshed = await refresh.json().catch(() => null);
-          if (Array.isArray(refreshed?.messages)) setMsgs(refreshed.messages);
-        }
-      } catch (error) {
-        if (safeToRemove && uploadedPaths.length) {
-          await supabase.storage.from('family-media').remove(uploadedPaths).catch(() => undefined);
-        }
-        console.error('Family message save:', error);
-        showNotif(t('familyCloudError', lang), '#FF6B6B');
-        setSaving(false);
-        return;
-      }
-    }
-
+    setSaving(true);
     setShowSubmitAnim(true);
     setTimeout(() => {
-      if (!session || !activeFamilyId) addMsg(newMsg);
-      setMsgText('');
-      setBabyName('');
-      setBabyDob('');
-      setCapName('');
-      setCapDate('');
-      setUnlockYr('');
-      setPhotoData(null);
-      setPhotoFile(null);
-      setAudioBlob(null);
-      if (audioPreviewUrl) URL.revokeObjectURL(audioPreviewUrl);
-      setAudioPreviewUrl('');
-      setVideoBlob(null);
-      if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
-      setVideoPreviewUrl('');
-      setVideoSeconds(0);
+      clear();
+      addMsg(newMsg);
       setModWarn('');
       setSaving(false);
       showNotif(t('messageSealed', lang), '#00FFD1');
@@ -247,10 +189,11 @@ export default function ChainTab() {
   };
 
   const toggleRecording = async () => {
-    if (!premium) { setUpgradeOpen(true); return; }
+    if (!isRecording && !premium) { setUpgradeOpen(true); return; }
     if (!isRecording) {
+      setStartingCapture(true);
+      let input: MediaStream | undefined;
       try {
-        setAudioBlob(null);
         const isDesktop = window.matchMedia('(pointer: fine)').matches;
         const stream = await navigator.mediaDevices.getUserMedia({
           audio: {
@@ -263,6 +206,8 @@ export default function ChainTab() {
             channelCount: 1,
           },
         });
+        input = stream;
+        if (!mounted.current) { stream.getTracks().forEach(track => track.stop()); return; }
         const AudioContextClass = window.AudioContext;
         const audioContext = new AudioContextClass();
         if (audioContext.state === 'suspended') await audioContext.resume();
@@ -277,13 +222,16 @@ export default function ChainTab() {
         // Pull one frame through the graph before starting MediaRecorder so the
         // beginning of the user's voice is not lost.
         await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        if (!mounted.current) { stream.getTracks().forEach(track => track.stop()); return; }
         const recorder = new MediaRecorder(destination.stream);
         const chunks: Blob[] = [];
         recorder.ondataavailable = e => chunks.push(e.data);
         recorder.onstop = () => {
-          const blob = new Blob(chunks, { type: 'audio/webm' });
-          setAudioBlob(blob);
-          setAudioPreviewUrl(URL.createObjectURL(blob));
+          if (mediaRecorderRef.current === recorder) {
+            mediaRecorderRef.current = null;
+            setIsRecording(false);
+            saveMedia('audio', new Blob(chunks, { type: recorder.mimeType || chunks[0]?.type || 'audio/webm' }));
+          }
           stream.getTracks().forEach(t => t.stop());
           destination.stream.getTracks().forEach(t => t.stop());
           void audioContext.close();
@@ -295,37 +243,38 @@ export default function ChainTab() {
         setRecSeconds(0);
         recIntervalRef.current = setInterval(() => {
           setRecSeconds(s => {
-            if (s >= 179) { recorder.stop(); setIsRecording(false); if (recIntervalRef.current) clearInterval(recIntervalRef.current); return 180; }
+            if (s >= 179) { recorder.stop(); if (recIntervalRef.current) clearInterval(recIntervalRef.current); return 180; }
             return s + 1;
           });
         }, 1000);
-      } catch { alert(t('microphoneDenied', lang)); }
+      } catch {
+        input?.getTracks().forEach(track => track.stop());
+        void recordingAudioContextRef.current?.close();
+        recordingAudioContextRef.current = null;
+        if (mounted.current) alert(t('microphoneDenied', lang));
+      } finally { setStartingCapture(false); }
     } else {
-      mediaRecorderRef.current?.stop();
-      setIsRecording(false);
+      if (mediaRecorderRef.current?.state === 'recording') mediaRecorderRef.current.stop();
       if (recIntervalRef.current) clearInterval(recIntervalRef.current);
     }
   };
 
   const deleteRecording = () => {
-    if (audioPreviewUrl) URL.revokeObjectURL(audioPreviewUrl);
-    setAudioPreviewUrl('');
-    setAudioBlob(null);
+    saveMedia('audio', null);
     setRecSeconds(0);
   };
 
   const toggleVideoRecording = async () => {
-    if (!premium) { setUpgradeOpen(true); return; }
+    if (!isVideoRecording && !premium) { setUpgradeOpen(true); return; }
     if (!isVideoRecording) {
+      setStartingCapture(true);
       try {
-        if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
-        setVideoPreviewUrl('');
-        setVideoBlob(null);
         stopVideoStream();
         const stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
           audio: true,
         });
+        if (!mounted.current) { stream.getTracks().forEach(track => track.stop()); return; }
         videoStreamRef.current = stream;
         const mimeType = getSupportedVideoMimeType();
         const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
@@ -337,18 +286,7 @@ export default function ChainTab() {
           if (videoRecorderRef.current !== recorder) return;
           setIsVideoRecording(false);
           const blob = new Blob(chunks, { type: recorder.mimeType || chunks[0]?.type || 'video/webm' });
-          if (!blob.size) {
-            stopVideoStream();
-            return;
-          }
-          if (blob.size > MAX_MEDIA_BYTES) {
-            showNotif(t('mediaTooLarge', lang), '#FF6B6B');
-            stopVideoStream();
-            return;
-          }
-          const previewUrl = URL.createObjectURL(blob);
-          setVideoBlob(blob);
-          setVideoPreviewUrl(previewUrl);
+          saveMedia('video', blob);
           stopVideoStream();
         };
         recorder.start(250);
@@ -368,8 +306,8 @@ export default function ChainTab() {
       } catch {
         setIsVideoRecording(false);
         stopVideoStream();
-        alert(t('cameraDenied', lang));
-      }
+        if (mounted.current) alert(t('cameraDenied', lang));
+      } finally { setStartingCapture(false); }
     } else {
       if (videoRecorderRef.current?.state === 'recording') videoRecorderRef.current.stop();
       if (videoIntervalRef.current) clearInterval(videoIntervalRef.current);
@@ -377,9 +315,7 @@ export default function ChainTab() {
   };
 
   const deleteVideoRecording = () => {
-    if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
-    setVideoPreviewUrl('');
-    setVideoBlob(null);
+    saveMedia('video', null);
     setVideoSeconds(0);
     stopVideoStream();
     setIsVideoRecording(false);
@@ -388,18 +324,12 @@ export default function ChainTab() {
   const handlePhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 15 * 1024 * 1024) {
-      showNotif(t('mediaTooLarge', lang), '#FF6B6B');
-      return;
-    }
-    setPhotoFile(file);
-    const reader = new FileReader();
-    reader.onload = ev => setPhotoData(ev.target?.result as string);
-    reader.readAsDataURL(file);
+    e.target.value = '';
+    saveMedia('photo', file);
   };
 
   const replyTo = (msg: typeof msgs[0]) => {
-    setMsgText(`[↩ ${msg.a}, ${new Date().getFullYear() - msg.y}y later] `);
+    if (!saving && !pending) edit({ msgText: `[↩ ${msg.a}, ${new Date().getFullYear() - msg.y}y later] ` });
   };
 
   const startEditMessage = (message: typeof msgs[0]) => {
@@ -440,7 +370,10 @@ export default function ChainTab() {
         showNotif(refreshed.error || t('familyCloudError', lang), '#FF6B6B');
         return;
       }
+      if (!mounted.current) return;
       setMsgs(refreshed.messages || []);
+      setHistory(previous => previous && { ...previous,
+        items: previous.items.map(item => item.id === message.id ? { ...item, text } : item) });
     } else if (message.canEdit) {
       setMsgs(msgs.map(item => item.id === message.id ? { ...item, text } : item));
     }
@@ -451,22 +384,29 @@ export default function ChainTab() {
 
   return (
     <div>
-      <div className="font-display" style={{ fontSize: '0.95rem', color: '#00FFD1', letterSpacing: '0.15em', marginBottom: '0.3rem' }}>
+      <h2 className="font-display interior-title">
         {t('chainTitle', lang)}
-      </div>
-      <div style={{ fontSize: '0.68rem', color: 'rgba(239,246,255,0.35)', letterSpacing: '0.1em', marginBottom: '1.5rem' }}>
+      </h2>
+      <div style={{ fontSize: '.78rem', color: 'var(--text-muted)', letterSpacing: '0.1em', marginBottom: '1.5rem' }}>
         {familyName.toUpperCase()} · {new Date().getFullYear()}
       </div>
 
+            <div className="family-compose-shortcut">
+        <button type="button" className="family-premium-action" onClick={() => {
+          const editor=document.getElementById('family-compose');
+          editor?.scrollIntoView({block:'start'});
+          editor?.querySelector<HTMLElement>('select')?.focus({preventScroll:true});
+        }}>{t('sealMsg',lang)}</button>
+      </div>
       {/* Timeline */}
       <div>
-        {msgs.map((m, i) => (
-          <div key={m.id} style={{ position: 'relative', marginBottom: '1.4rem', paddingLeft: '2.2rem' }}>
-            {i < msgs.length - 1 && (
+        {visibleMessages.map((m, i) => (
+          <div key={m.id} style={{ position: 'relative', marginBottom: '1.4rem', paddingInlineStart: '2.2rem' }}>
+            {i < visibleMessages.length - 1 && (
               <div style={{
                 content: '""',
                 position: 'absolute',
-                left: 9,
+                insetInlineStart: 9,
                 top: 26,
                 bottom: '-1.4rem',
                 width: 1,
@@ -474,29 +414,29 @@ export default function ChainTab() {
               }} />
             )}
             <div style={{
-              position: 'absolute', left: 4, top: 14, width: 11, height: 11, borderRadius: '50%',
+              position: 'absolute', insetInlineStart: 4, top: 14, width: 11, height: 11, borderRadius: '50%',
               border: `2px solid ${EMO_COLORS[m.e] || '#00FFD1'}`, background: '#04030A',
               boxShadow: `0 0 7px ${EMO_COLORS[m.e] || '#00FFD1'}66`,
             }} />
             <div className="glass-card">
               {m.type === 'birth' && m.baby && (
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', background: 'rgba(255,179,71,0.08)', border: '1px solid rgba(255,179,71,0.28)', color: '#FFB347', fontSize: '0.63rem', padding: '0.22rem 0.6rem', borderRadius: 20, marginBottom: '0.6rem' }}>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', background: 'rgba(255,179,71,0.08)', border: '1px solid rgba(255,179,71,0.28)', color: '#FFB347', fontSize: '.78rem', padding: '0.22rem 0.6rem', borderRadius: 20, marginBottom: '0.6rem' }}>
                   👶 {m.baby} · {m.dy || '—'} · {t('inYears', lang).replace('{count}', String((m.dy || new Date().getFullYear()) - new Date().getFullYear()))}
                 </div>
               )}
               {m.type === 'capsule' && (
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', background: 'rgba(255,179,71,0.07)', border: '1px solid rgba(255,179,71,0.26)', color: '#FFB347', fontSize: '0.63rem', padding: '0.22rem 0.6rem', borderRadius: 20, marginBottom: '0.6rem' }}>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', background: 'rgba(255,179,71,0.07)', border: '1px solid rgba(255,179,71,0.26)', color: '#FFB347', fontSize: '.78rem', padding: '0.22rem 0.6rem', borderRadius: 20, marginBottom: '0.6rem' }}>
                   ⊙ {t('capsule', lang)}
                 </div>
               )}
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.55rem' }}>
-                <span style={{ fontSize: '0.7rem', color: '#00FFD1', letterSpacing: '0.08em' }}>{m.a}</span>
-                <span style={{ fontSize: '0.62rem', color: 'rgba(239,246,255,0.28)' }}>{m.y}</span>
+                <span style={{ fontSize: '.78rem', color: '#00FFD1', letterSpacing: '0.08em' }}>{m.a}</span>
+                <span style={{ fontSize: '.78rem', color: 'var(--text-muted)' }}>{m.y}</span>
               </div>
               {editingMessageId === m.id ? (
                 <div style={{ margin: '.65rem 0' }}>
-                  <textarea className="form-textarea" value={editingMessageText} onChange={event => setEditingMessageText(event.target.value)} maxLength={500} rows={4} />
-                  <div style={{ textAlign: 'right', fontSize: '0.6rem', color: 'rgba(239,246,255,0.25)', marginTop: '0.2rem' }}>
+                  <textarea aria-label={t('editMessage',lang)} className="form-textarea" value={editingMessageText} onChange={event => setEditingMessageText(event.target.value)} maxLength={500} rows={4} />
+                  <div style={{ textAlign: 'right', fontSize: '.78rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
                     {editingMessageText.length}/500
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.45rem', marginTop: '.45rem' }}>
@@ -509,28 +449,43 @@ export default function ChainTab() {
                   </div>
                 </div>
               ) : (
-                <div style={{ fontSize: '0.82rem', lineHeight: 1.75, color: 'rgba(239,246,255,0.8)' }}>{m.text}</div>
+                <div style={{ fontSize: '1rem', lineHeight: 1.7, color: 'var(--text)' }}>{m.text}</div>
               )}
               <MessageMedia message={m} lang={lang} compact />
-              {m.lock && <div style={{ fontSize: '0.6rem', color: 'rgba(239,246,255,0.25)', marginTop: '0.28rem' }}>🔒 {t('sealedUntil', lang)} {m.lock}</div>}
+              {m.lock && <div style={{ fontSize: '.78rem', color: 'var(--text-muted)', marginTop: '0.28rem' }}>🔒 {t('sealedUntil', lang)} {m.lock}</div>}
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.65rem', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '0.57rem', letterSpacing: '0.1em', padding: '0.15rem 0.5rem', borderRadius: 3, background: 'rgba(0,255,209,0.05)', border: '1px solid rgba(0,255,209,0.13)', color: 'rgba(239,246,255,0.38)', textTransform: 'uppercase' }}>{t(`e${m.e.charAt(0).toUpperCase() + m.e.slice(1)}`, lang)}</span>
-                {m.canEdit && editingMessageId !== m.id && <button className="btn-sec" style={{ fontSize: '0.58rem', padding: '0.22rem 0.5rem', color: '#00FFD1' }} onClick={() => startEditMessage(m)}><Edit2 size={12} /> {t('editMessage', lang)}</button>}
-                <button className="btn-sec" style={{ fontSize: '0.58rem', padding: '0.22rem 0.5rem' }} onClick={() => setImmersiveMsg(m)}>👁 {t('read', lang)}</button>
-                <button className="btn-sec" style={{ fontSize: '0.58rem', padding: '0.22rem 0.5rem' }} onClick={() => replyTo(m)}>↩ {t('reply', lang)}</button>
+                <span style={{ fontSize: '.78rem', letterSpacing: '0.1em', padding: '0.15rem 0.5rem', borderRadius: 3, background: 'rgba(0,255,209,0.05)', border: '1px solid rgba(0,255,209,0.13)', color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t(`e${m.e.charAt(0).toUpperCase() + m.e.slice(1)}`, lang)}</span>
+                {m.canEdit && editingMessageId !== m.id && <button className="btn-sec" style={{ fontSize: '.78rem', padding: '0.22rem 0.5rem', color: '#00FFD1' }} onClick={() => startEditMessage(m)}><Edit2 size={12} /> {t('editMessage', lang)}</button>}
+                <button className="btn-sec" style={{ fontSize: '.78rem', padding: '0.22rem 0.5rem' }} onClick={() => setImmersiveMsg(m)}>👁 {t('read', lang)}</button>
+                <button className="btn-sec" style={{ fontSize: '.78rem', padding: '0.22rem 0.5rem' }} onClick={() => replyTo(m)}>↩ {t('reply', lang)}</button>
               </div>
             </div>
           </div>
         ))}
       </div>
 
+      {session && msgs.length >= 200 && !older?.done && (
+        <button type="button" className="btn-sec" disabled={loadingOlder || !familyVerified} onClick={() => void loadOlder()}>
+          {loadingOlder ? t('loading', lang) : fr ? 'Afficher les souvenirs plus anciens' : 'Load older memories'}
+        </button>
+      )}
+
       {/* Seal Form */}
-      <div className="glass-card" style={{ marginTop: '1rem' }}>
-        <div style={{ fontSize: '0.7rem', letterSpacing: '0.16em', color: '#00FFD1', marginBottom: '1rem' }}>{t('sealMsg', lang)}</div>
+      {mediaFailed && <div role="alert" className="glass-card">
+        <p>{fr ? 'Pièce jointe non enregistrée. Restez sur cet écran et libérez de l’espace.' : 'Attachment not saved. Stay on this screen and free up storage.'}</p>
+        <button type="button" className="btn-primary" disabled={savingMedia} onClick={() => void retryMedia()}>
+          {fr ? 'Réessayer la sauvegarde' : 'Retry attachment'}
+        </button>
+        <button type="button" className="btn-sec" disabled={savingMedia} onClick={discardMedia}>
+          {fr ? 'Abandonner cette pièce jointe' : 'Discard unsaved attachment'}
+        </button>
+      </div>}
+      <fieldset id="family-compose" className="glass-card" disabled={pending || saving || savingMedia || startingCapture || mediaFailed} style={{ margin: '1rem 0 0', minWidth: 0 }}>
+        <div style={{ fontSize: '.78rem', letterSpacing: '0.16em', color: '#00FFD1', marginBottom: '1rem' }}>{t('sealMsg', lang)}</div>
 
         <div style={{ marginBottom: '0.85rem' }}>
-          <label style={{ display: 'block', fontSize: '0.62rem', color: 'rgba(239,246,255,0.42)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>{t('msgType', lang)}</label>
-          <select className="form-select" value={msgType} onChange={e => setMsgType(e.target.value)}>
+          <label style={{ display: 'block', fontSize: '.78rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>{t('msgType', lang)}</label>
+          <select aria-label={t('msgType',lang)} className="form-select" value={msgType} onChange={e => edit({ msgType: e.target.value })}>
             <option value="standard">{t('standard', lang)}</option>
             <option value="birth">{t('birth', lang)}</option>
             <option value="capsule">{t('capsule', lang)}</option>
@@ -540,12 +495,12 @@ export default function ChainTab() {
         {msgType === 'birth' && (
           <div>
             <div style={{ marginBottom: '0.85rem' }}>
-              <label style={{ display: 'block', fontSize: '0.62rem', color: 'rgba(239,246,255,0.42)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>{t('babyName', lang)}</label>
-              <input type="text" className="form-input" value={babyName} onChange={e => setBabyName(e.target.value)} placeholder="Lucas..." />
+              <label style={{ display: 'block', fontSize: '.78rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>{t('babyName', lang)}</label>
+              <input aria-label={t('babyName',lang)} type="text" className="form-input" value={babyName} onChange={e => edit({ babyName: e.target.value })} placeholder="Lucas..." />
             </div>
             <div style={{ marginBottom: '0.85rem' }}>
-              <label style={{ display: 'block', fontSize: '0.62rem', color: 'rgba(239,246,255,0.42)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>{t('babyDob', lang)}</label>
-              <input type="date" className="form-input" value={babyDob} onChange={e => setBabyDob(e.target.value)} />
+              <label style={{ display: 'block', fontSize: '.78rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>{t('babyDob', lang)}</label>
+              <input aria-label={t('babyDob',lang)} type="date" className="form-input" value={babyDob} onChange={e => edit({ babyDob: e.target.value })} />
             </div>
           </div>
         )}
@@ -553,53 +508,61 @@ export default function ChainTab() {
         {msgType === 'capsule' && (
           <div>
             <div style={{ marginBottom: '0.85rem' }}>
-              <label style={{ display: 'block', fontSize: '0.62rem', color: 'rgba(239,246,255,0.42)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>{t('capName', lang)}</label>
-              <input type="text" className="form-input" value={capName} onChange={e => setCapName(e.target.value)} />
+              <label style={{ display: 'block', fontSize: '.78rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>{t('capName', lang)}</label>
+              <input aria-label={t('capName',lang)} type="text" className="form-input" value={capName} onChange={e => edit({ capName: e.target.value })} />
             </div>
             <div style={{ marginBottom: '0.85rem' }}>
-              <label style={{ display: 'block', fontSize: '0.62rem', color: 'rgba(239,246,255,0.42)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>{t('capDate', lang)}</label>
-              <input type="date" className="form-input" value={capDate} onChange={e => setCapDate(e.target.value)} />
+              <p>{fr ? 'Ouverture le 1er janvier de l’année choisie ci-dessous.' : 'Opens on January 1 of the year selected below.'}</p>
+              {capDate && <p>{fr ? 'Ancienne date à reconfirmer' : 'Previous date to confirm'} · {capDate}</p>}
             </div>
           </div>
         )}
 
         <div style={{ marginBottom: '0.85rem' }}>
-          <label style={{ display: 'block', fontSize: '0.62rem', color: 'rgba(239,246,255,0.42)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>{t('yourMsg', lang)}</label>
-          <textarea className="form-textarea" value={msgText} onChange={e => setMsgText(e.target.value)} maxLength={charMax} rows={4} />
-          <div style={{ textAlign: 'right', fontSize: '0.6rem', color: 'rgba(239,246,255,0.25)', marginTop: '0.2rem' }}>
+          <label style={{ display: 'block', fontSize: '.78rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>{t('yourMsg', lang)}</label>
+          <textarea aria-label={t('yourMsg',lang)} className="form-textarea" value={msgText} onChange={e => edit({ msgText: e.target.value })} maxLength={charMax} rows={4} />
+          <div style={{ textAlign: 'right', fontSize: '.78rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
             {msgText.length}/{charMax}
           </div>
         </div>
 
         {/* Photo Upload */}
         <div style={{ marginBottom: '0.85rem' }}>
-          <label style={{ display: 'block', fontSize: '0.62rem', color: 'rgba(239,246,255,0.42)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>
-            {t('photo', lang)} {!premium && <span style={{ color: '#FFB347', fontSize: '0.56rem' }}>✦ PREMIUM</span>}
+          <label style={{ display: 'block', fontSize: '.78rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>
+            {t('photo', lang)} {!premium && <span style={{ color: '#FFB347', fontSize: '.78rem' }}>✦ PREMIUM</span>}
           </label>
           <div
-            onClick={() => premium ? photoInputRef.current?.click() : setUpgradeOpen(true)}
+            onClick={() => {
+              if (pending || savingMedia || saving || startingCapture || isRecording || isVideoRecording) return;
+              if (premium) photoInputRef.current?.click();
+              else setUpgradeOpen(true);
+            }}
             style={{ border: '1px dashed rgba(0,255,209,0.22)', borderRadius: 10, padding: '1rem', textAlign: 'center', cursor: 'pointer' }}
           >
             <input ref={photoInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handlePhoto} />
             {photoData ? (
               <img src={photoData} alt="" style={{ width: 72, height: 72, borderRadius: '50%', objectFit: 'cover', border: '2px solid #00FFD1', margin: '0.5rem auto 0', display: 'block' }} />
             ) : (
-              <div style={{ fontSize: '0.62rem', color: 'rgba(239,246,255,0.28)' }}>📸 {t('tapPhoto', lang)}</div>
+              <div style={{ fontSize: '.78rem', color: 'var(--text-muted)' }}>📸 {t('tapPhoto', lang)}</div>
             )}
           </div>
+          {draft.photo && <button type="button" className="btn-sec" onClick={() => saveMedia('photo', null)}>
+            {fr ? 'Supprimer la photo' : 'Remove photo'}
+          </button>}
         </div>
 
         {/* Audio Recorder */}
         <div style={{ marginBottom: '0.85rem' }}>
-          <label style={{ display: 'block', fontSize: '0.62rem', color: 'rgba(239,246,255,0.42)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>
-            {t('audio', lang)} {!premium && <span style={{ color: '#FFB347', fontSize: '0.56rem' }}>✦ PREMIUM · 3 MIN</span>}
+          <label style={{ display: 'block', fontSize: '.78rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>
+            {t('audio', lang)} {!premium && <span style={{ color: '#FFB347', fontSize: '.78rem' }}>✦ PREMIUM · 3 MIN</span>}
           </label>
-          <p style={{ margin: '0 0 .55rem', color: 'rgba(239,246,255,.38)', fontSize: '.54rem', lineHeight: 1.6 }}>{t('voiceLegacyPhrase', lang)}</p>
+          <p style={{ margin: '0 0 .55rem', color: 'var(--text-muted)', fontSize: '.78rem', lineHeight: 1.6 }}>{t('voiceLegacyPhrase', lang)}</p>
           <div style={{ background: 'rgba(0,255,209,0.04)', border: '1px solid rgba(0,255,209,0.2)', borderRadius: 12, padding: '1rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
               <button
                 type="button"
                 aria-label={isRecording ? t('recording', lang) : t('tapRecord', lang)}
+                disabled={isVideoRecording}
                 onClick={toggleRecording}
                 style={{
                   width: 46, height: 46, borderRadius: '50%', border: `2px solid ${isRecording ? '#FF2D55' : '#00FFD1'}`,
@@ -613,13 +576,13 @@ export default function ChainTab() {
               <div style={{ height: 36, background: 'rgba(0,255,209,0.05)', borderRadius: 6, overflow: 'hidden', flex: 1 }}>
                 <canvas ref={waveCanvasRef} style={{ width: '100%', height: '100%' }} />
               </div>
-              <span style={{ fontSize: '0.75rem', color: isRecording ? '#FF2D55' : '#00FFD1', letterSpacing: '0.1em', flexShrink: 0 }}>
+              <span style={{ fontSize: '.78rem', color: isRecording ? '#FF2D55' : '#00FFD1', letterSpacing: '0.1em', flexShrink: 0 }}>
                 {Math.floor(recSeconds / 60)}:{(recSeconds % 60).toString().padStart(2, '0')}
               </span>
             </div>
-            {audioBlob && audioPreviewUrl ? (
+            {draft.audio && !isRecording ? (
               <div style={{ display: 'grid', gap: '.55rem' }}>
-                <AudioPlayer src={audioPreviewUrl} />
+                {audioPreviewUrl && <AudioPlayer src={audioPreviewUrl} />}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.45rem' }}>
                   <button type="button" className="btn-sec" onClick={() => void toggleRecording()} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '.35rem' }}>
                     <RotateCcw size={13} /> {t('recordAgain', lang)}
@@ -628,10 +591,10 @@ export default function ChainTab() {
                     <Trash2 size={13} /> {t('deleteRecording', lang)}
                   </button>
                 </div>
-                <div style={{ fontSize: '0.58rem', color: '#00FFD1', textAlign: 'center' }}>{t('audioReadyReview', lang)}</div>
+                <div style={{ fontSize: '.78rem', color: '#00FFD1', textAlign: 'center' }}>{t('audioReadyReview', lang)}</div>
               </div>
             ) : (
-              <div style={{ fontSize: '0.6rem', color: 'rgba(239,246,255,0.28)', textAlign: 'center' }}>
+              <div style={{ fontSize: '.78rem', color: 'var(--text-muted)', textAlign: 'center' }}>
                 {isRecording ? t('recording', lang) : <><Mic size={12} style={{ display: 'inline', marginRight: 5 }} />{t('tapRecord', lang)}</>}
               </div>
             )}
@@ -639,17 +602,17 @@ export default function ChainTab() {
         </div>
 
         <div style={{ marginBottom: '0.85rem' }}>
-          <label style={{ display: 'block', fontSize: '0.62rem', color: 'rgba(239,246,255,0.42)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>
-            {t('video', lang)} {!premium && <span style={{ color: '#FFB347', fontSize: '0.56rem' }}>✦ PREMIUM · 60 SEC</span>}
+          <label style={{ display: 'block', fontSize: '.78rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>
+            {t('video', lang)} {!premium && <span style={{ color: '#FFB347', fontSize: '.78rem' }}>✦ PREMIUM · 60 SEC</span>}
           </label>
-          <p style={{ margin: '0 0 .55rem', color: 'rgba(239,246,255,.38)', fontSize: '.54rem', lineHeight: 1.6 }}>{t('videoLegacyPhrase', lang)}</p>
+          <p style={{ margin: '0 0 .55rem', color: 'var(--text-muted)', fontSize: '.78rem', lineHeight: 1.6 }}>{t('videoLegacyPhrase', lang)}</p>
           <div style={{ background: 'rgba(255,179,71,0.04)', border: '1px solid rgba(255,179,71,0.18)', borderRadius: 12, padding: '1rem' }}>
             {isVideoRecording ? (
               <video ref={liveVideoRef} muted playsInline autoPlay style={{ width: '100%', maxHeight: 220, borderRadius: 10, background: '#020207', objectFit: 'cover', marginBottom: '.65rem' }} />
             ) : videoPreviewUrl ? (
               <video src={videoPreviewUrl} controls playsInline style={{ width: '100%', maxHeight: 220, borderRadius: 10, background: '#020207', objectFit: 'cover', marginBottom: '.65rem' }} />
             ) : (
-              <div style={{ border: '1px dashed rgba(255,179,71,.2)', borderRadius: 10, minHeight: 140, display: 'grid', placeItems: 'center', marginBottom: '.65rem', color: 'rgba(239,246,255,.28)', fontSize: '.62rem', textAlign: 'center', padding: '1rem' }}>
+              <div style={{ border: '1px dashed rgba(255,179,71,.2)', borderRadius: 10, minHeight: 140, display: 'grid', placeItems: 'center', marginBottom: '.65rem', color: 'var(--text-muted)', fontSize: '.78rem', textAlign: 'center', padding: '1rem' }}>
                 <div><Camera size={18} style={{ display: 'block', margin: '0 auto .45rem' }} />{t('tapVideo', lang)}</div>
               </div>
             )}
@@ -657,6 +620,7 @@ export default function ChainTab() {
               <button
                 type="button"
                 aria-label={isVideoRecording ? t('recording', lang) : t('tapVideo', lang)}
+                disabled={isRecording}
                 onClick={() => void toggleVideoRecording()}
                 style={{
                   width: 46, height: 46, borderRadius: '50%', border: `2px solid ${isVideoRecording ? '#FF6B6B' : '#FFB347'}`,
@@ -666,14 +630,14 @@ export default function ChainTab() {
               >
                 {isVideoRecording ? '⏹' : <Video size={18} />}
               </button>
-              <div style={{ flex: 1, color: isVideoRecording ? '#FFB347' : 'rgba(239,246,255,.42)', fontSize: '.6rem', lineHeight: 1.55 }}>
+              <div style={{ flex: 1, color: isVideoRecording ? '#FFB347' : 'rgba(239,246,255,.42)', fontSize: '.78rem', lineHeight: 1.55 }}>
                 {isVideoRecording ? t('recording', lang) : t('recordVideo', lang)}
               </div>
-              <span style={{ fontSize: '0.75rem', color: isVideoRecording ? '#FFB347' : 'rgba(239,246,255,.55)', letterSpacing: '0.1em', flexShrink: 0 }}>
+              <span style={{ fontSize: '.78rem', color: isVideoRecording ? '#FFB347' : 'rgba(239,246,255,.55)', letterSpacing: '0.1em', flexShrink: 0 }}>
                 {Math.floor(videoSeconds / 60)}:{(videoSeconds % 60).toString().padStart(2, '0')}
               </span>
             </div>
-            {videoBlob && videoPreviewUrl && (
+            {draft.video && !isVideoRecording && (
               <div style={{ display: 'grid', gap: '.55rem' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.45rem' }}>
                   <button type="button" className="btn-sec" onClick={() => void toggleVideoRecording()} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '.35rem' }}>
@@ -683,7 +647,7 @@ export default function ChainTab() {
                     <Trash2 size={13} /> {t('deleteRecording', lang)}
                   </button>
                 </div>
-                <div style={{ fontSize: '0.58rem', color: '#FFB347', textAlign: 'center' }}>{t('videoReadyReview', lang)}</div>
+                <div style={{ fontSize: '.78rem', color: '#FFB347', textAlign: 'center' }}>{t('videoReadyReview', lang)}</div>
               </div>
             )}
           </div>
@@ -691,10 +655,10 @@ export default function ChainTab() {
 
         {/* Emotion */}
         <div style={{ marginBottom: '0.85rem' }}>
-          <label style={{ display: 'block', fontSize: '0.62rem', color: 'rgba(239,246,255,0.42)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>{t('emotion', lang)}</label>
+          <label style={{ display: 'block', fontSize: '.78rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>{t('emotion', lang)}</label>
           <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
             {EMOJIS.map(e => (
-              <button key={e} className={`emo-btn sel-${e === emo ? e : ''}`} onClick={() => setEmo(e)}>
+              <button key={e} className={`emo-btn sel-${e === emo ? e : ''}`} onClick={() => edit({ emo: e })}>
                 {t(`e${e.charAt(0).toUpperCase() + e.slice(1)}`, lang)}
               </button>
             ))}
@@ -703,20 +667,41 @@ export default function ChainTab() {
 
         {/* Unlock Year */}
         <div style={{ marginBottom: '0.85rem' }}>
-          <label style={{ display: 'block', fontSize: '0.62rem', color: 'rgba(239,246,255,0.42)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>
-            {t('unlockYr', lang)} <span style={{ opacity: 0.4 }}>({t('optional', lang)})</span>
+          <label style={{ display: 'block', fontSize: '.78rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>
+            {t('unlockYr', lang)} {msgType !== 'capsule' && <span style={{ opacity: 0.4 }}>({t('optional', lang)})</span>}
           </label>
-          <UnlockYearPicker lang={lang} value={unlockYr} onChange={setUnlockYr} />
+          <UnlockYearPicker lang={lang} value={unlockYr} onChange={unlockYr => edit({ unlockYr, capDate: msgType === 'capsule' ? '' : capDate })} />
         </div>
 
         {modWarn && (
-          <div style={{ background: 'rgba(255,45,85,0.07)', border: '1px solid rgba(255,45,85,0.28)', color: '#FF2D55', fontSize: '0.7rem', padding: '0.85rem', borderRadius: 8, marginTop: '0.65rem', lineHeight: 1.65, textAlign: 'center' }}>
+          <div style={{ background: 'rgba(255,45,85,0.07)', border: '1px solid rgba(255,45,85,0.28)', color: '#FF2D55', fontSize: '.78rem', padding: '0.85rem', borderRadius: 8, marginTop: '0.65rem', lineHeight: 1.65, textAlign: 'center' }}>
             {modWarn}
           </div>
         )}
 
-        <button className="btn-primary" onClick={() => void handleSubmit()} disabled={saving || isRecording || isVideoRecording}>{saving ? t('savingCloud', lang) : t('sealBtn', lang)}</button>
-      </div>
+        {session && !pending && (
+          <p role="status" style={{ fontSize: '.78rem', margin: '.75rem 0', color: failed || mediaFailed || unavailable ? '#FFB347' : '#00FFD1' }}>
+            {failed || mediaFailed ? storageWarning : !activeFamilyId ? t('familyCloudError', lang)
+              : missing ? (fr ? 'Pièce jointe illisible. Remplacez-la ou supprimez-la.' : 'Unreadable attachment. Replace or remove it.')
+              : savingMedia ? (fr ? 'Traitement des pièces jointes…' : 'Processing attachments…')
+              : local ? (fr ? 'Brouillon chiffré sur cet appareil' : 'Encrypted draft on this device') : ''}
+          </p>
+        )}
+        {!pending && <button className="btn-primary" onClick={() => void handleSubmit()} disabled={unavailable || saving || isRecording || isVideoRecording}>
+          {saving ? t('savingCloud', lang) : offline ? (fr ? 'Envoyer au retour du réseau' : 'Send when back online') : t('sealBtn', lang)}
+        </button>}
+      </fieldset>
+      {pending && (
+        <div role="status" style={{ fontSize: '.8rem', margin: '.75rem 0', color: '#FFB347' }}>
+          {status === 'retry' ? (fr ? 'Échec temporaire. Nouvel essai dans 15 s.' : 'Temporary failure. Retrying in 15 s.')
+            : status === 'sending' ? t('savingCloud', lang)
+            : status ? (fr ? 'Transfert des pièces jointes ' : 'Uploading attachments ') + status
+            : fr ? 'Envoi en attente de connexion et de vérification de la famille.' : 'Waiting for a connection and family verification.'}
+          {!started && <button className="btn-sec" onClick={() => { if (!cancel()) showNotif(storageWarning, '#FFB347'); }}>
+            {fr ? 'Annuler l’envoi et garder le brouillon' : 'Cancel sending and keep draft'}
+          </button>}
+        </div>
+      )}
 
       {!premium && (
         <button className="btn-amber" onClick={() => setUpgradeOpen(true)}>{t('premiumBtn', lang)}</button>

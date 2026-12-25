@@ -1,9 +1,11 @@
 import { useRef, useCallback } from 'react';
 import { useStore } from '@/lib/store';
 import { t } from '@/lib/i18n';
+import { Menu, Diamond } from 'lucide-react';
+import { workspaceItems } from '@/lib/workspaceNavigation';
 
 export default function AppNav() {
-  const { user, session, premium, setSideMenuOpen, setPage, lang } = useStore();
+  const { user, session, premium, setSideMenuOpen, setPage, lang, tab } = useStore();
   const longPressRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleLogoDown = useCallback(() => {
@@ -40,15 +42,13 @@ export default function AppNav() {
       <button
         onClick={() => setSideMenuOpen(true)}
         style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: '0.4rem 0.3rem', display: 'flex', flexDirection: 'column', gap: 5 }}
-        aria-label="Menu"
+        className="workspace-menu-toggle" aria-label="Menu"
       >
-        <div style={{ width: 20, height: 2, background: 'var(--menu-active)', borderRadius: 1 }} />
-        <div style={{ width: 20, height: 2, background: 'var(--menu-active)', borderRadius: 1 }} />
-        <div style={{ width: 20, height: 2, background: 'var(--menu-active)', borderRadius: 1 }} />
+        <Menu aria-hidden="true" size={23} strokeWidth={1.8} />
       </button>
 
       <div
-        className="font-display"
+        className="font-display workspace-brand"
         style={{ fontSize: '0.88rem', color: 'var(--menu-active)', letterSpacing: '0.05em', cursor: 'pointer', userSelect: 'none', fontWeight: 700 }}
         onMouseDown={handleLogoDown}
         onMouseUp={handleLogoUp}
@@ -56,10 +56,11 @@ export default function AppNav() {
         onTouchStart={handleLogoDown}
         onTouchEnd={handleLogoUp}
       >
-        ⬡ LEGACYCHAIN
+        <Diamond aria-hidden="true" size={21} strokeWidth={1.6} /> LEGACYCHAIN
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+      <span className="workspace-page-label">{t(workspaceItems.find(item => item.id === tab)?.label || 'navFamilyLegacy',lang)}</span>
+      <div className="workspace-account" style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
         <button
           type="button"
           onClick={() => setSideMenuOpen(true)}
@@ -67,22 +68,23 @@ export default function AppNav() {
           style={{
             border: 'none',
             padding: 0,
-            width: 28,
-            height: 28,
+            width: 44,
+            height: 44,
             borderRadius: '50%',
             background: session ? 'linear-gradient(135deg,var(--menu-active),var(--menu-accent))' : 'rgba(230,195,106,0.14)',
             outline: session ? 'none' : '1px solid rgba(230,195,106,0.5)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: '0.68rem',
+            fontSize: '1rem',
             fontWeight: 700,
             color: session ? '#10130F' : 'var(--menu-active)',
             cursor: 'pointer',
           }}
         >
-          {user.first[0].toUpperCase()}
+          {user.first?.[0]?.toUpperCase() || 'L'}
         </button>
+        <span className="workspace-account-name">{user.first}</span>
         {premium && (
           <span
             title="Premium"

@@ -36,16 +36,15 @@ function asUuid(value: unknown) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(text) ? text : undefined;
 }
 
-function sanitizeNodes(value: unknown, allowedUserIds?: Set<string>): TreeNodeRow[] {
+function sanitizeNodes(value: unknown): TreeNodeRow[] {
   if (!Array.isArray(value)) return [];
   return value
     .slice(0, 500)
     .map((item, index) => {
       const row = item && typeof item === 'object' ? item as Record<string, unknown> : {};
-      const userId = asUuid(row.userId);
       return {
         id: Math.max(1, asInt(row.id, index + 1)),
-        userId: userId && (!allowedUserIds || allowedUserIds.has(userId)) ? userId : undefined,
+        userId: asUuid(row.userId),
         n: asText(row.n, 120),
         b: asInt(row.b, new Date().getFullYear()),
         x: asInt(row.x, 0),
@@ -66,59 +65,66 @@ function sanitizeLinks(value: unknown, nodes: TreeNodeRow[]): TreeLinkRow[] {
 }
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
+  res.setHeader('Cache-Control', 'private, no-store');
   const user = await getAuthenticatedUser(req);
   if (!user) return res.status(401).json({ error: 'Authentication required' });
   const admin = getAdminSupabase();
+  if (req.method !== 'GET' && req.method !== 'PUT') return res.status(405).json({ error: 'Method not allowed' });
 
-  if (req.method === 'GET') {
-    const familyId = String(params(req).get('familyId') || '');
-    const member = familyId ? await membership(admin, familyId, user.id) : null;
-    if (!familyId || !member) return res.status(403).json({ error: 'Family access required' });
-
-    const { data, error } = await admin
-      .from('family_trees')
-      .select('nodes,links,updated_at')
-      .eq('family_id', familyId)
-      .maybeSingle();
-
-    if (error) return res.status(500).json({ error: error.message });
-    const nodes = sanitizeNodes(data?.nodes);
-    const links = sanitizeLinks(data?.links, nodes);
-    return res.status(200).json({
-      nodes,
-      links,
-      role: member.role,
-      updatedAt: data?.updated_at || null,
-    });
-  }
-
-  if (req.method === 'PUT') {
-    const body = req.body || {};
-    const familyId = String(body.familyId || '');
-    if (!familyId || !await membership(admin, familyId, user.id)) return res.status(403).json({ error: 'Family access required' });
-
+  const body = req.body || {};
+  const familyId = String((req.method === 'GET' ? params(req).get('familyId') : body.familyId) || '');
+  const member = familyId ? await membership(admin, familyId, user.id) : null;
+  if (!member) return res.status(403).json({ error: 'Family access required' });
+  const { data: tree, error: readError } = await admin.from('family_trees')
+    .select('nodes,links,updated_at').eq('family_id', familyId).maybeSingle();
+  if (readError) return res.status(500).json({ error: 'Unable to load family tree' });
+  const previous = sanitizeNodes(tree?.nodes);
+  if (previous.some(node => node.userId)) {
     const { data: familyMembers, error: membersError } = await admin
       .from('family_members')
       .select('user_id')
       .eq('family_id', familyId);
-    if (membersError) return res.status(500).json({ error: membersError.message });
+    if (membersError) return res.status(500).json({ error: 'Unable to verify family members' });
     const allowedUserIds = new Set((familyMembers || []).map(row => String(row.user_id)));
-    const nodes = sanitizeNodes(body.nodes, allowedUserIds);
-    const links = sanitizeLinks(body.links, nodes);
-
-    const { error } = await admin
-      .from('family_trees')
-      .upsert({
-        family_id: familyId,
-        nodes,
-        links,
-        updated_by: user.id,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'family_id' });
-
-    if (error) return res.status(500).json({ error: error.message });
-    return res.status(200).json({ ok: true });
+    for (const node of previous) {
+      if (node.userId && !allowedUserIds.has(node.userId)) delete node.userId;
+    }
+  }
+  if (req.method === 'GET') {
+    return res.status(200).json({
+      nodes: previous, links: sanitizeLinks(tree?.links, previous),
+      role: member.role, updatedAt: tree?.updated_at || null,
+    });
   }
 
-  return res.status(405).json({ error: 'Method not allowed' });
+  if (!Array.isArray(body.nodes) || body.nodes.length > 500 || !Array.isArray(body.links) || body.links.length > 1000) {
+    return res.status(400).json({ error: 'Invalid family tree' });
+  }
+  const revision = 'expectedUpdatedAt' in body ? body.expectedUpdatedAt : tree?.updated_at ?? null;
+  if (revision !== null && (typeof revision !== 'string' || !Number.isFinite(Date.parse(revision)))) {
+    return res.status(400).json({ error: 'Invalid revision' });
+  }
+  if (revision !== (tree?.updated_at ?? null)) return res.status(409).json({ error: 'Version conflict' });
+  const nodes = sanitizeNodes(body.nodes);
+  if (nodes.length !== body.nodes.length || new Set(nodes.map(node => node.id)).size !== nodes.length ||
+    nodes.filter(node => node.userId === user.id).length > 1) {
+    return res.status(400).json({ error: 'Invalid family tree' });
+  }
+  // Nodes are collaborative, but account links can only be set or changed by their owner.
+  const others = new Map(previous.filter(node => node.userId && node.userId !== user.id).map(node => [node.id, node.userId]));
+  if (nodes.some(node => others.get(node.id) !== (node.userId === user.id ? undefined : node.userId))) {
+    return res.status(403).json({ error: 'Cannot change another member’s account link' });
+  }
+  const row = {
+    family_id: familyId, nodes, links: sanitizeLinks(body.links, nodes), updated_by: user.id,
+    updated_at: new Date(Math.max(Date.now(), revision ? Date.parse(revision) + 1 : 0)).toISOString(),
+  };
+  // Even legacy clients may only write the version whose links we just checked.
+  const table = admin.from('family_trees');
+  const write = revision === null ? table.insert(row)
+    : table.update(row).eq('family_id', familyId).eq('updated_at', revision);
+  const { data, error } = await write.select('updated_at').maybeSingle();
+  if (error?.code === '23505' || (!error && !data)) return res.status(409).json({ error: 'Version conflict' });
+  if (error) return res.status(500).json({ error: 'Unable to save family tree' });
+  return res.status(200).json({ ok: true, updatedAt: data?.updated_at });
 }

@@ -12,7 +12,6 @@ export default function ThemeChoicePage() {
 
   const choose = (nextTheme: ThemeName) => {
     setTheme(nextTheme);
-    localStorage.setItem('legacychain-theme-confirmed', '1');
     setPage('app');
   };
 

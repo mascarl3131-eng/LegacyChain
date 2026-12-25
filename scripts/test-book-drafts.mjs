@@ -58,6 +58,8 @@ try {
 
   browser = await chromium.launch({ args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
   const page = await browser.newPage({ locale: 'en-US', serviceWorkers: 'block' });
+  let writes = 0;
+  let denied = false;
   page.setDefaultTimeout(10000);
   await page.route('**/*', async route => {
     const req = route.request();
@@ -66,7 +68,15 @@ try {
     if (url.pathname === '/rest/v1/premium_entitlements') return route.fulfill({ json: [{ status: 'active', product_code: 'legacychain_lifetime' }] });
     if (url.origin !== origin) return route.fulfill({ status: 204 });
     if (url.pathname === '/api/families') return route.fulfill({ json: { families: [{ family: { id: 'family', name: 'Test' } }] } });
-    if (url.pathname === '/api/family-books') return route.fulfill(await request(req.method(), req.postDataJSON()));
+    if (url.pathname === '/api/family-books') {
+      if (req.method() === 'PUT') writes++;
+      if (denied) return route.fulfill({ status: 403, json: { error: 'Family access required' } });
+      const result = await request(req.method(), req.postDataJSON());
+      if (req.method() === 'GET') result.json.books.push({
+        authorId: 'sibling', authorName: 'Sibling', data: { '0-0': 'private sibling text' }, canEdit: false,
+      });
+      return route.fulfill(result);
+    }
     if (url.pathname.startsWith('/api/')) return route.fulfill({ json: { messages: [] } });
     return route.continue();
   });
@@ -87,7 +97,41 @@ try {
     refresh_token: 'offline', expires_at: exp, token_type: 'bearer',
     user: { id: 'buyer', email: 'test@example.invalid', aud: 'authenticated', app_metadata: {}, user_metadata: { full_name: 'Test Buyer' } },
   };
-  await page.addInitScript(({ key, fixture }) => localStorage.setItem(key, JSON.stringify(fixture)), { key, fixture });
+  const scope = JSON.stringify(['buyer', 'family']);
+  const bookKey = 'legacychain-book-' + scope;
+  const pendingKey = 'legacychain-book-send-' + scope;
+  await page.addInitScript(({ key, fixture, bookKey }) => {
+    localStorage.setItem(key, JSON.stringify(fixture));
+    if (!sessionStorage.getItem('seeded')) {
+      localStorage.setItem(bookKey, JSON.stringify({ '0-0': 'legacy draft' }));
+      sessionStorage.setItem('seeded', '1');
+    }
+  }, { key, fixture, bookKey });
+  async function checkRecord(key, text) {
+    const handle = await page.waitForFunction(async ({ key, text }) => {
+      const result = request => new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const db = await result(indexedDB.open('legacychain-vault'));
+      try {
+        const record = await result(db.transaction('records').objectStore('records').get(key));
+        if (localStorage.getItem(key) !== null) return false;
+        if (!text) return record === undefined;
+        if (!record || JSON.stringify(localStorage).includes(text)) return false;
+        const { iv, cipher, type } = record;
+        const decoder = new TextDecoder();
+        if (iv.byteLength !== 12 || cipher.byteLength <= 16 || decoder.decode(cipher).includes(text)) return false;
+        const device = await result(db.transaction('keys').objectStore('keys').get('device'));
+        if (device.extractable) throw new Error('Expected a non-exportable vault key');
+        const additionalData = new TextEncoder().encode(JSON.stringify([1, key, type]));
+        const bytes = await crypto.subtle.decrypt({ name: 'AES-GCM', iv, additionalData }, device, cipher);
+        const data = JSON.parse(decoder.decode(bytes));
+        return (data.save?.data ?? data)['0-0'] === text && data;
+      } finally { db.close(); }
+    }, { key, text });
+    return handle.jsonValue();
+  }
   const button = name => page.getByRole('button', { name, exact: true });
   async function open() {
     await page.goto(origin);
@@ -99,6 +143,12 @@ try {
   const field = content.locator('textarea').first();
   const save = content.locator('button.btn-amber:visible').last();
   await open();
+  await button('View family copy').waitFor();
+  assert.equal(await field.inputValue(), 'legacy draft');
+  await checkRecord(bookKey, 'legacy draft');
+  await button('View family copy').click();
+  page.once('dialog', dialog => dialog.accept());
+  await button('Replace draft').click();
   await page.getByText('Family saved').waitFor();
   assert.equal(await field.inputValue(), ' cloud ');
   await button('Edit').click();
@@ -106,6 +156,7 @@ try {
   assert.equal(await save.isDisabled(), true);
   assert.equal((await field.inputValue()).length, 3010);
   await field.fill('my draft');
+  await checkRecord(bookKey, 'my draft');
   await open();
   await button('View family copy').click();
   assert.equal(await field.inputValue(), ' cloud ');
@@ -121,7 +172,51 @@ try {
   await save.click();
   await page.getByText('Family saved').waitFor();
   assert.equal(row.data['0-0'], 'my draft');
-  console.log('Book API and Chromium passed offline: length, drafts, cloud comparison and stale writes.');
+  console.log('Book API and Chromium passed: length, drafts, cloud comparison and stale writes.');
+
+  const offline = async text => {
+    await page.context().setOffline(true);
+    await field.fill(text);
+    assert.equal(await button('Sibling').count(), 0);
+    await save.click();
+    await button('Cancel sync').waitFor();
+    const queued = await checkRecord(pendingKey, text);
+    assert.equal(queued.save.expectedUpdatedAt, row.updated_at);
+    assert.ok(!JSON.stringify(queued).includes(fixture.access_token));
+    assert.ok(!JSON.stringify(queued).includes('private sibling text'));
+    assert.equal(await field.inputValue(), text);
+    assert.ok(!await page.evaluate(() => JSON.stringify(localStorage).includes('private sibling text')));
+  };
+  const baseline = writes;
+  await offline('cancelled');
+  await button('Cancel sync').click();
+  await checkRecord(pendingKey, null);
+  assert.equal(await field.inputValue(), 'cancelled');
+  await offline('approved while offline');
+  assert.equal(writes, baseline);
+  await page.context().setOffline(false);
+  await page.getByText('Family saved').waitFor();
+  assert.equal(row.data['0-0'], 'approved while offline');
+  await checkRecord(pendingKey, null);
+  assert.equal(writes, baseline + 1);
+  console.log('Book passed: offline cancellation, local privacy and automatic reconnect.');
+
+  await offline('keep this draft');
+  await put('new cloud revision', row.updated_at);
+  await page.context().setOffline(false);
+  await button('Keep draft').waitFor();
+  assert.equal(row.data['0-0'], 'new cloud revision');
+  assert.equal(await field.inputValue(), 'keep this draft');
+  assert.equal(writes, baseline + 1);
+  await button('Keep draft').click();
+  await offline('never send after revocation');
+  denied = true;
+  await page.context().setOffline(false);
+  await button('Retry loading').waitFor();
+  await checkRecord(pendingKey, null);
+  assert.equal(await field.inputValue(), 'never send after revocation');
+  assert.equal(writes, baseline + 1);
+  console.log('Book passed: offline conflict and access revocation block transmission.');
 } finally {
   globalThis.fetch = nativeFetch;
   await browser?.close();

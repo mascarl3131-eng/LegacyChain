@@ -311,6 +311,20 @@ if (process.argv.includes('--browser')) {
     await openBook();
     await assertLocked();
     assert.equal(bookReads, 0);
+    await unlock.click();
+    const offer = page.locator('dialog[aria-labelledby="upgrade-title"]');
+    await offer.waitFor();
+    assert.equal(await offer.locator('bdi').textContent(),'€9.99');
+    for (const doc of ['terms','refund']) {
+      const link = offer.locator('a[href="/legal/'+doc+'.html"]');
+      assert.equal(await link.getAttribute('target'),'_blank');
+      assert.match(await link.getAttribute('rel'),/noopener/);
+    }
+    assert.equal(await offer.getByText('Priority support',{exact:true}).count(),0);
+    await page.keyboard.press('Escape');
+    await offer.waitFor({state:'hidden'});
+    assert.equal(checks,0);
+    console.log('Premium terms, price, refund link and keyboard dismissal passed.');
     session.payment_status = 'unpaid';
     await page.goto(origin+'/?checkout=success&session_id=cs_old');
     await page.getByText(/Payment processing/).first().waitFor();

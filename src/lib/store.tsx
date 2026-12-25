@@ -1,8 +1,11 @@
-import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
-import { supabase } from './supabase';
+import { rememberPreference } from './preferences';
+import { draftStorage } from './vault';
+import React, { createContext, useContext, useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { useOnline } from './connectivity';
+import { sessionKey, supabase } from './supabase';
 import type { Session, User as SupabaseUser } from '@supabase/supabase-js';
 import type { LangCode } from './i18n';
-import { t } from './i18n';
+import { t, getPreferredLanguage, isLanguageReady, loadLanguage } from './i18n';
 import type { Message, HumanityMessage, Challenge, OriginRow } from './data';
 import { getDemoMsgs, getDemoHumanity, getChallenges } from './data';
 
@@ -10,42 +13,28 @@ export type TabName = 'chain' | 'tree' | 'origins' | 'journey' | 'mural' | 'chal
 export type PageName = 'onboarding' | 'landing' | 'theme' | 'app' | 'admin';
 export type ThemeName = 'heritage' | 'paper';
 
-const SUPPORTED_LANGS: LangCode[] = ['en', 'fr', 'es', 'pt', 'de', 'it', 'ar', 'zh', 'ja', 'ko', 'ru', 'hi', 'sw', 'nl'];
 const FOUNDER_PREMIUM_EMAILS = new Set(['mascarl3131@gmail.com']);
 const confirmedEmail = (user: SupabaseUser) => user.email_confirmed_at ? user.email : undefined;
 const SUPPORTED_THEMES: ThemeName[] = ['heritage', 'paper'];
 
 function getInitialLanguage(): LangCode {
-  const saved = localStorage.getItem('legacychain-language');
-  if (saved && SUPPORTED_LANGS.includes(saved as LangCode)) return saved as LangCode;
-
-  const candidates = navigator.languages?.length ? navigator.languages : [navigator.language];
-  for (const locale of candidates) {
-    const normalized = locale.toLowerCase();
-    const exact = normalized.split('-')[0] as LangCode;
-    if (SUPPORTED_LANGS.includes(exact)) return exact;
-  }
-  return 'en';
+  const preferred = getPreferredLanguage();
+  return isLanguageReady(preferred) ? preferred : 'en';
 }
 
 function getInitialTheme(): ThemeName {
   const saved = localStorage.getItem('legacychain-theme');
   const confirmed = localStorage.getItem('legacychain-theme-confirmed') === '1';
   if (saved === 'paper' && !confirmed) {
-    localStorage.setItem('legacychain-theme', 'heritage');
+    rememberPreference('legacychain-theme', 'heritage');
     return 'heritage';
   }
   return saved && SUPPORTED_THEMES.includes(saved as ThemeName) ? saved as ThemeName : 'heritage';
 }
 
-function getInitialActiveFamilyId() {
-  const saved = localStorage.getItem('legacychain-active-family-id');
-  return saved && /^[0-9a-f-]{20,}$/i.test(saved) ? saved : null;
-}
-
 function readLocalJson<T>(key: string, fallback: T): T {
   try {
-    const saved = localStorage.getItem(key);
+    const saved = draftStorage.getItem(key);
     if (!saved) return fallback;
     return JSON.parse(saved) as T;
   } catch {
@@ -55,7 +44,7 @@ function readLocalJson<T>(key: string, fallback: T): T {
 
 function writeLocalJson(key: string, value: unknown) {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    draftStorage.setItem(key, JSON.stringify(value));
   } catch {
     // Local storage can fail in private browsing or full storage; cloud sync still works when signed in.
   }
@@ -84,6 +73,7 @@ interface AppState {
   premiumCheckoutError: string | null;
   familyName: string;
   activeFamilyId: string | null;
+  familyVerified: boolean;
   emo: string;
   hEmo: string;
   msgs: Message[];
@@ -120,7 +110,7 @@ interface AppActions {
   addHMsg: (m: HumanityMessage) => void;
   setHMsgs: (m: HumanityMessage[]) => void;
   setChallenges: (c: Challenge[]) => void;
-  setBookData: (d: Record<string, string>) => void;
+  setBookData: (d: Record<string, string>, persist?: boolean) => void;
   setChapter: (c: number) => void;
   setPacte: (p: boolean) => void;
   setOriginRows: (o: OriginRow[]) => void;
@@ -142,8 +132,8 @@ const StoreContext = createContext<(AppState & AppActions) | null>(null);
 function useScopedDraft<T>(key: string, fallback: T) {
   const [draft, setDraft] = useState(() => ({key, value: readLocalJson(key, fallback)}));
   const value = draft.key === key ? draft.value : readLocalJson(key, fallback);
-  const update = useCallback((next: T) => {
-    writeLocalJson(key, next);
+  const update = useCallback((next: T, persist = true) => {
+    if (persist) writeLocalJson(key, next);
     setDraft({key, value: next});
   }, [key]);
   return [value, update] as const;
@@ -153,6 +143,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [page, setPage] = useState<PageName>('landing');
   const [tab, setTab] = useState<TabName>('humanity');
   const [lang, setLangState] = useState<LangCode>(getInitialLanguage);
+  const languageRequest = useRef(0);
   const [theme, setThemeState] = useState<ThemeName>(getInitialTheme);
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -166,21 +157,25 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [premiumLoading, setPremiumLoading] = useState(false);
   const [premiumCheckoutLoading, setPremiumCheckoutLoading] = useState(false);
   const [premiumCheckoutError, setPremiumCheckoutError] = useState<string | null>(null);
-  const [familyName, setFamilyName] = useState(() => readLocalJson('legacychain-family-name', 'Doe'));
-  const [activeFamilyId, setActiveFamilyIdState] = useState<string | null>(getInitialActiveFamilyId);
+  const online = useOnline();
+  const [familyName, setFamilyName] = useState('Doe');
+  const [selected, setSelected] = useScopedDraft<string | null>('legacychain-active-family-' + (session?.user.id ?? 'guest'), null);
+  const activeFamilyId = session ? selected : null;
+  const [verified, setVerified] = useState<{scope:string; session:Session} | null>(null);
   const [emo, setEmo] = useState('hope');
   const [hEmo, setHEmo] = useState('hope');
   const messageScope = session ? JSON.stringify([session.user.id, activeFamilyId]) : 'guest';
+  const familyVerified = online && !!activeFamilyId && verified?.session === session && verified?.scope === messageScope;
   const [messageState, setMessageState] = useState<{scope: string; items: Message[]}>({scope: 'guest', items: []});
   const msgs = messageState.scope === messageScope ? messageState.items : [];
   const setMsgs = useCallback((items: Message[]) => {
     setMessageState({scope: messageScope, items});
   }, [messageScope]);
   const [hMsgs, setHMsgs] = useState<HumanityMessage[]>(() => readLocalJson('legacychain-humanity-msgs', [] as HumanityMessage[]));
-  const [challenges, setChallenges] = useState<Challenge[]>(() => readLocalJson('legacychain-challenges', getChallenges()));
+  const [challenges, setChallenges] = useScopedDraft<Challenge[]>('legacychain-challenges-' + messageScope, getChallenges());
   const [bookData, setBookData] = useScopedDraft<Record<string, string>>(`legacychain-book-${messageScope}`, {});
   const [chapter, setChapter] = useState(() => readLocalJson('legacychain-book-chapter', 0));
-  const [pacte, setPacte] = useState(() => readLocalJson('legacychain-pacte', false));
+  const [pacte, setPacte] = useScopedDraft('legacychain-pacte-' + messageScope, false);
   const [originRows, setOriginRows] = useScopedDraft<OriginRow[]>(`legacychain-origins-${messageScope}`, [
     { c: 'France', p: 40 },
     { c: 'Senegal', p: 35 },
@@ -194,6 +189,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const setImmersiveMsg = useCallback((message: Message | null) => setReader({scope: messageScope, message}), [messageScope]);
   const [showSubmitAnim, setShowSubmitAnim] = useState(false);
   const [notif, setNotif] = useState<{ msg: string; color: string } | null>(null);
+  useEffect(() => {
+    const preferred = getPreferredLanguage();
+    if (!isLanguageReady(preferred)) {
+      const message = { msg: t('languageLoadError', 'en'), color: '#FF6B6B' };
+      setNotif(message);
+      const timer = window.setTimeout(() => setNotif(current => current === message ? null : current), 5000);
+      return () => window.clearTimeout(timer);
+    }
+  }, []);
 
   const syncUserFromSupabase = useCallback((sbUser: SupabaseUser) => {
     const name = sbUser.user_metadata?.full_name || sbUser.email?.split('@')[0] || 'User';
@@ -210,6 +214,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const loadPremium = useCallback(async (userId: string, email?: string | null, background = false) => {
+    if (!navigator.onLine) return false;
     const read = ++premiumRead.current;
     setRetryPremium(false);
     if (!background) setPremiumLoading(true);
@@ -232,7 +237,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       return active;
     } catch {
       if (read === premiumRead.current) {
-        setPremiumOwner(null);
+        if (navigator.onLine) setPremiumOwner(null);
         setRetryPremium(true);
       }
       return false;
@@ -298,46 +303,58 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [loadPremium, syncUserFromSupabase]);
 
   useEffect(() => {
-    if (!session?.access_token) {
-      setActiveFamilyIdState(null);
-      localStorage.removeItem('legacychain-active-family-id');
-      return;
+    setVerified(null);
+    if (!online || !session?.access_token) return;
+    const controller = new AbortController();
+    let timer: number | undefined;
+    async function verify(current: Session) {
+      try {
+        const response = await fetch('/api/families', {
+          headers: { Authorization: 'Bearer ' + current.access_token },
+          signal: controller.signal, cache: 'no-store',
+        });
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        if (!Array.isArray(data.families)) throw new Error();
+        if (controller.signal.aborted) return;
+        const family = data.families.find((entry: {family?: {id: string}}) =>
+          entry.family?.id === activeFamilyId)?.family ?? data.families[0]?.family;
+        const id = family?.id ?? null;
+        if (id !== activeFamilyId) setSelected(id);
+        if (family?.name) setFamilyName(family.name);
+        if (id && id === activeFamilyId) setVerified({scope: messageScope, session: current});
+      } catch {
+        if (!controller.signal.aborted) timer = window.setTimeout(() => void verify(current), 5000);
+      }
     }
-    let active = true;
-    fetch('/api/families', { headers: { Authorization: `Bearer ${session.access_token}` } })
-      .then(async response => {
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok || !active) return;
-        const families = Array.isArray(data.families) ? data.families : [];
-        const preferred = activeFamilyId && families.some((item: { family?: { id?: string } }) => item.family?.id === activeFamilyId)
-          ? activeFamilyId
-          : families[0]?.family?.id || null;
-        if (preferred) {
-          setActiveFamilyIdState(preferred);
-          localStorage.setItem('legacychain-active-family-id', preferred);
-          const family = families.find((item: { family?: { id?: string; name?: string } }) => item.family?.id === preferred)?.family;
-          if (family?.name) setFamilyName(family.name);
-        }
-      })
-      .catch(() => {});
-    return () => { active = false; };
-  }, [activeFamilyId, session?.access_token]);
+    void verify(session);
+    return () => { controller.abort(); window.clearTimeout(timer); };
+  }, [activeFamilyId, online, session, messageScope, setSelected]);
 
   const setLang = useCallback((l: LangCode) => {
-    setLangState(l);
-    localStorage.setItem('legacychain-language', l);
-    document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
-    document.documentElement.lang = l;
-  }, []);
+    const request = ++languageRequest.current;
+    // Do not change the active locale until its strings are ready. A slower,
+    // earlier selection must never overwrite a newer choice.
+    void loadLanguage(l).then(() => {
+      if (request !== languageRequest.current) return;
+      setLangState(l);
+      rememberPreference('legacychain-language', l);
+    }).catch(() => {
+      if (request !== languageRequest.current) return;
+      const message = { msg: t('languageLoadError', lang), color: '#FF6B6B' };
+      setNotif(message);
+      window.setTimeout(() => setNotif(current => current === message ? null : current), 5000);
+    });
+  }, [lang]);
 
   const setTheme = useCallback((nextTheme: ThemeName) => {
     setThemeState(nextTheme);
-    localStorage.setItem('legacychain-theme', nextTheme);
-    localStorage.setItem('legacychain-theme-confirmed', '1');
+    rememberPreference('legacychain-theme', nextTheme);
+    rememberPreference('legacychain-theme-confirmed', '1');
     document.documentElement.dataset.theme = nextTheme;
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
     document.documentElement.lang = lang;
   }, [lang]);
@@ -346,12 +363,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
 
-  useEffect(() => { writeLocalJson('legacychain-family-name', familyName); }, [familyName]);
 
   useEffect(() => { writeLocalJson('legacychain-humanity-msgs', hMsgs); }, [hMsgs]);
-  useEffect(() => { writeLocalJson('legacychain-challenges', challenges); }, [challenges]);
   useEffect(() => { writeLocalJson('legacychain-book-chapter', chapter); }, [chapter]);
-  useEffect(() => { writeLocalJson('legacychain-pacte', pacte); }, [pacte]);
 
   const showNotif = useCallback((msg: string, color: string = '#00FFD1') => {
     setNotif({ msg, color });
@@ -359,10 +373,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setActiveFamilyId = useCallback((id: string | null) => {
-    setActiveFamilyIdState(id);
-    if (id) localStorage.setItem('legacychain-active-family-id', id);
-    else localStorage.removeItem('legacychain-active-family-id');
-  }, []);
+    if (id !== activeFamilyId) setSelected(id);
+  }, [activeFamilyId, setSelected]);
 
   const refreshPremium = useCallback(async () => {
     if (!session?.user.id) {
@@ -381,7 +393,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     let connected = false;
     let lastRead = 0;
     const refresh = async () => {
-      if (disposed || document.hidden || busy) return;
+      if (disposed || !navigator.onLine || document.hidden || busy) return;
       busy = true;
       lastRead = Date.now();
       try { await loadPremium(userId, email, true); }
@@ -441,6 +453,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [session?.access_token, session?.user.id]);
 
   const purchasePremium = useCallback(async () => {
+    if (!navigator.onLine) return showNotif('Connexion Internet requise / Internet required', '#FFBB66');
     setPremiumCheckoutError(null);
     setPremiumCheckoutLoading(true);
 
@@ -576,20 +589,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [lang, setMsgs]);
 
   const loginWithGoogle = useCallback(async (credential?: string) => {
+    if (!navigator.onLine) return showNotif('Connexion Internet requise / Internet required', '#FFBB66');
     if (import.meta.env.MODE === 'demo') {
       showNotif(lang === 'fr' ? 'Connexion désactivée dans cette démo.' : 'Sign-in disabled in preview.', '#EDCA87');
       return;
     }
     if (!credential) {
       try {
-        const params = new URLSearchParams(location.search);
-        const invite = params.get('familyInvite');
-        sessionStorage.removeItem('legacychain-pending-invite');
-        if (invite) {
-          const pending = new URLSearchParams({familyInvite: invite});
-          if (params.get('joinSource') === 'whatsapp') pending.set('joinSource', 'whatsapp');
-          sessionStorage.setItem('legacychain-pending-invite', pending.toString());
-        }
         const { error } = await supabase.auth.signInWithOAuth({
           provider: 'google',
           options: { redirectTo: window.location.origin + '/' },
@@ -612,6 +618,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [lang, showNotif]);
 
   const loginWithFacebook = useCallback(async () => {
+    if (!navigator.onLine) return showNotif('Connexion Internet requise / Internet required', '#FFBB66');
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'facebook',
@@ -629,19 +636,44 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
   }, [showNotif]);
 
-  const logout = useCallback(async () => {
-    await supabase.auth.signOut();
+  const clearLocalSession = useCallback(() => {
+    sessionStorage.removeItem('legacychain-pending-invite');
+    ++premiumRead.current;
+    setPremiumOwner(null);
     setPreviewOwner(null);
+    setVerified(null);
+    setFamilyName('Doe');
     setUser(null);
     setSession(null);
-    setActiveFamilyId(null);
+    setSideMenuOpen(false);
+    setInviteOpen(false);
+    setUpgradeOpen(false);
+    setReader(null);
     setPage('landing');
+  }, []);
+
+  useEffect(() => {
+    const invalidate = (event: StorageEvent) => {
+      if (event.storageArea === localStorage && (event.key === null || event.key === sessionKey) && !event.newValue) {
+        clearLocalSession();
+      }
+    };
+    window.addEventListener('storage', invalidate);
+    return () => window.removeEventListener('storage', invalidate);
+  }, [clearLocalSession]);
+
+  const logout = useCallback(async () => {
+    const result = navigator.onLine ? await supabase.auth.signOut().catch(() => null) : null;
+    if (!result || result.error) {
+      for (const suffix of ['', '-user', '-code-verifier']) localStorage.removeItem(sessionKey + suffix);
+    }
+    clearLocalSession();
     showNotif('👋 Déconnecté', '#00FFD1');
-  }, [showNotif, setActiveFamilyId]);
+  }, [clearLocalSession, showNotif]);
 
   const value: AppState & AppActions = {
     page, tab, lang, theme, user, session, premium: premium || premiumPreview, premiumPreview, premiumLoading, premiumCheckoutLoading,
-    premiumCheckoutError, familyName, activeFamilyId, emo, hEmo,
+    premiumCheckoutError, familyName, activeFamilyId, familyVerified, emo, hEmo,
     msgs, hMsgs, challenges, bookData, chapter, pacte, originRows,
     sideMenuOpen, inviteOpen, upgradeOpen, immersiveMsg,
     showSubmitAnim, notif, loading,

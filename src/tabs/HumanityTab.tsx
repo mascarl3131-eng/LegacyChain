@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Edit2, ExternalLink, Flag, HandHeart, Heart, Languages, Search, Share2, Sparkles, Trash2, X } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { t } from '@/lib/i18n';
-import { FLAGS, BANNED_WORDS, getDemoHumanity } from '@/lib/data';
+import { BANNED_WORDS, getDemoHumanity } from '@/lib/data';
+import { FLAGS } from '@/lib/geoData';
 import { countryFlag, getCountryOptions } from '@/lib/countries';
 import HumanityWorldMap from '@/components/HumanityWorldMap';
 import UnlockYearPicker from '@/components/UnlockYearPicker';
@@ -27,7 +28,8 @@ function getVisitorId() {
   const current = localStorage.getItem('legacychain-visitor-id');
   if (current) return current;
   const id = crypto.randomUUID();
-  localStorage.setItem('legacychain-visitor-id', id);
+  try { localStorage.setItem('legacychain-visitor-id', id); }
+  catch { return id; }
   return id;
 }
 
@@ -289,41 +291,43 @@ export default function HumanityTab() {
   };
 
   return (
-    <div>
-      <header style={{ textAlign: 'center', padding: '1.4rem .5rem 1.1rem' }}>
-        <div className="font-display" style={{ fontSize: 'clamp(1.25rem,6vw,2.2rem)', color: 'var(--text)', letterSpacing: '.12em' }}>{t('hvTitle', lang)}</div>
-        <p style={{ fontSize: '.7rem', color: 'var(--text-soft)', lineHeight: 1.7 }}>{t('hvSub', lang)}</p>
-        <div style={{ fontSize: '.62rem', color: 'var(--text-soft)' }}><strong style={{ color: 'var(--teal)' }}>{total}</strong> {t('recentVoices', lang)} · <strong style={{ color: 'var(--teal)' }}>{facetCountries.length}</strong> {t('countries', lang)}</div>
+    <div className="humanity-workspace">
+      <header className="humanity-heading">
+        <h1 className="font-display">{t('hvTitle', lang)}</h1>
+        <p>{t('hvSub', lang)}</p>
+        <div className="humanity-stats"><strong>{total}</strong> {t('recentVoices', lang)} · <strong style={{ color: 'var(--teal)' }}>{facetCountries.length}</strong> {t('countries', lang)}</div>
         {sampleMode && <div style={{ color: 'var(--amber)', fontSize: '.52rem', marginTop: '.45rem' }}>{t('sampleVoicesNotice', lang)}</div>}
       </header>
 
-      <section className="glass-card">
-        <div style={{ color: '#00FFD1', fontSize: '.7rem', letterSpacing: '.15em', marginBottom: '.8rem' }}>{t('leaveVoice', lang)}</div>
-        <select className="form-select" value={hCountryCode} onChange={event => setHCountryCode(event.target.value)} style={{ marginBottom: '.55rem' }}>
+      <div className="humanity-columns">
+      <section className="glass-card humanity-compose" aria-label={t('leaveVoice',lang)}>
+        <h2 className="humanity-compose-title">{t('leaveVoice', lang)}</h2>
+        <select aria-label={t('selectCountry',lang)} className="form-select" value={hCountryCode} onChange={event => setHCountryCode(event.target.value)} style={{ marginBottom: '.55rem' }}>
           <option value="">{t('selectCountry', lang)}</option>
           {countryOptions.map(item => <option key={item.code} value={item.code}>{item.flag} {item.name}</option>)}
         </select>
-        <input className="form-input" value={hName} onChange={event => setHName(event.target.value)} placeholder={`${t('yourName', lang)} (${t('optional', lang)})`} style={{ marginBottom: '.55rem' }} />
-        <select className="form-select" value={hAudience} onChange={event => setHAudience(event.target.value)} style={{ marginBottom: '.55rem' }}>{AUDIENCES.map(item => <option key={item} value={item}>{t(AUDIENCE_KEYS[item], lang)}</option>)}</select>
-        <textarea className="form-textarea" value={hMsg} onChange={event => setHMsg(event.target.value)} maxLength={500} placeholder={t('yourMsg', lang)} />
-        <div style={{ textAlign: 'right', color: 'rgba(239,246,255,.25)', fontSize: '.52rem' }}>{hMsg.length}/500</div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.3rem', margin: '.55rem 0' }}>{EMOTIONS.map(item => <button key={item} className={`emo-btn sel-${item === hEmo ? item : ''}`} onClick={() => setHEmo(item)}>{t(`e${item[0].toUpperCase()}${item.slice(1)}`, lang)}</button>)}</div>
+        <input aria-label={t('yourName',lang)} className="form-input" value={hName} onChange={event => setHName(event.target.value)} placeholder={`${t('yourName', lang)} (${t('optional', lang)})`} style={{ marginBottom: '.55rem' }} />
+        <select aria-label={t('allAudiences',lang)} className="form-select" value={hAudience} onChange={event => setHAudience(event.target.value)} style={{ marginBottom: '.55rem' }}>{AUDIENCES.map(item => <option key={item} value={item}>{t(AUDIENCE_KEYS[item], lang)}</option>)}</select>
+        <textarea aria-label={t('yourMsg',lang)} className="form-textarea" value={hMsg} onChange={event => setHMsg(event.target.value)} maxLength={500} placeholder={t('yourMsg', lang)} />
+        <div className="humanity-counter">{hMsg.length}/500</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.3rem', margin: '.55rem 0' }}>{EMOTIONS.map(item => <button key={item} aria-pressed={item === hEmo} className={`emo-btn sel-${item === hEmo ? item : ''}`} onClick={() => setHEmo(item)}>{t(`e${item[0].toUpperCase()}${item.slice(1)}`, lang)}</button>)}</div>
         <div style={{ marginBottom: '.55rem' }}>
-          <label style={{ display: 'block', fontSize: '.62rem', color: 'rgba(239,246,255,.42)', letterSpacing: '.12em', marginBottom: '.32rem' }}>
-            {t('unlockYr', lang)} <span style={{ opacity: 0.4 }}>({t('optional', lang)})</span>
+          <label style={{ display: 'block', fontSize: '.8rem', color: 'var(--text-muted)', letterSpacing: '.05em', marginBottom: '.32rem' }}>
+            {t('unlockYr', lang)} <span>({t('optional', lang)})</span>
           </label>
           <UnlockYearPicker lang={lang} value={hUnlockYr} onChange={setHUnlockYr} />
         </div>
         <div className="glass-card" style={{ padding: '.65rem .75rem', marginBottom: '.55rem', borderColor: 'rgba(0,255,209,.16)', background: 'rgba(0,255,209,.04)' }}>
-          <div style={{ color: '#00FFD1', fontSize: '.58rem', letterSpacing: '.1em', marginBottom: '.2rem' }}>{t('publicVoice', lang)}</div>
-          <div style={{ color: 'rgba(239,246,255,.42)', fontSize: '.56rem', lineHeight: 1.55 }}>{t('featureHumanityDesc', lang)}</div>
+          <div style={{ color: 'var(--menu-active)', fontSize: '.77rem', letterSpacing: '.05em', marginBottom: '.2rem' }}>{t('publicVoice', lang)}</div>
+          <div style={{ color: 'var(--text-muted)', fontSize: '.83rem', lineHeight: 1.55 }}>{t('featureHumanityDesc', lang)}</div>
         </div>
-        {session && <label style={{ display: 'flex', alignItems: 'center', gap: '.45rem', color: 'rgba(239,246,255,.45)', fontSize: '.58rem', marginBottom: '.6rem' }}><input type="checkbox" checked={showProfile} onChange={event => setShowProfile(event.target.checked)} /> {t('showPublicProfile', lang)} ({user?.first})</label>}
-        {formError && <div style={{ color: '#FF6B6B', fontSize: '.58rem', marginBottom: '.5rem' }}>{formError}</div>}
+        {session && <label style={{ display: 'flex', alignItems: 'center', gap: '.45rem', color: 'var(--text-muted)', fontSize: '.82rem', marginBottom: '.6rem' }}><input type="checkbox" checked={showProfile} onChange={event => setShowProfile(event.target.checked)} /> {t('showPublicProfile', lang)} ({user?.first})</label>}
+        {formError && <div role="alert" style={{ color: 'var(--danger)', fontSize: '.85rem', marginBottom: '.5rem' }}>{formError}</div>}
         <button className="btn-primary" onClick={() => void submit()} disabled={sampleMode}>{sampleMode ? t('databaseSetupRequired', lang) : t('sealVoice', lang)}</button>
-        <div style={{ color: 'rgba(239,246,255,.2)', textAlign: 'center', fontSize: '.5rem', marginTop: '.45rem' }}>{t('aiReview', lang)} <ExternalLink size={9} style={{ display: 'inline' }} /></div>
+        <div style={{ color: 'var(--text-muted)', textAlign: 'center', fontSize: '.75rem', marginTop: '.45rem' }}>{t('aiReview', lang)} <ExternalLink size={9} style={{ display: 'inline' }} /></div>
       </section>
 
+      <div className="humanity-explore">
       <HumanityWorldMap counts={facetCountryCounts} selectedCountry={country} onSelect={value => { setViewMode('country'); selectCountry(value); }} />
 
       <div className="glass-card" style={{ marginTop: '.75rem', padding: '.8rem' }}>
@@ -333,7 +337,7 @@ export default function HumanityTab() {
             ['country', 'viewByCountry'],
             ['year', 'viewByYear'],
           ] as const).map(([mode, label]) => (
-            <button key={mode} className="btn-sec" onClick={() => selectView(mode)} style={{
+            <button key={mode} aria-pressed={viewMode===mode} className="btn-sec" onClick={() => selectView(mode)} style={{
               borderColor: viewMode === mode ? '#00FFD1' : undefined,
               color: viewMode === mode ? '#00FFD1' : undefined,
               background: viewMode === mode ? 'rgba(0,255,209,.06)' : undefined,
@@ -350,13 +354,13 @@ export default function HumanityTab() {
             {facetYears.map(item => <button key={item} className="btn-sec" onClick={() => { setYear(String(item)); setPage(1); }} style={{ whiteSpace: 'nowrap', borderColor: year === String(item) ? '#FFB347' : undefined, color: year === String(item) ? '#FFB347' : undefined }}>{item}</button>)}
           </div>
         )}
-        <div style={{ position: 'relative', marginBottom: '.45rem' }}><Search size={14} style={{ position: 'absolute', left: 10, top: 11, color: 'rgba(239,246,255,.3)' }} /><input className="form-input" value={query} onChange={event => setQuery(event.target.value)} placeholder={t('searchVoices', lang)} style={{ paddingLeft: 32 }} /></div>
+        <div style={{ position: 'relative', marginBottom: '.45rem' }}><Search size={14} style={{ position: 'absolute', left: 10, top: 11, color: 'rgba(239,246,255,.3)' }} /><input aria-label={t('searchVoices',lang)} className="form-input" value={query} onChange={event => setQuery(event.target.value)} placeholder={t('searchVoices', lang)} style={{ paddingLeft: 32 }} /></div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: '.4rem' }}>
           <select aria-label={t('allCountries', lang)} className="form-select" value={country} onChange={event => { setViewMode(event.target.value ? 'country' : viewMode); selectCountry(event.target.value); }}><option value="">{t('allCountries', lang)}</option>{facetCountries.map(item => <option key={item}>{item}</option>)}</select>
-          <select className="form-select" value={year} onChange={event => { setViewMode(event.target.value ? 'year' : viewMode); setYear(event.target.value); setPage(1); }}><option value="">{t('allYears', lang)}</option>{facetYears.map(item => <option key={item}>{item}</option>)}</select>
-          <select className="form-select" value={emotion} onChange={event => setEmotion(event.target.value)}><option value="">{t('allEmotions', lang)}</option>{EMOTIONS.map(item => <option key={item} value={item}>{t(`e${item[0].toUpperCase()}${item.slice(1)}`, lang)}</option>)}</select>
-          <select className="form-select" value={audience} onChange={event => setAudience(event.target.value)}><option value="">{t('allAudiences', lang)}</option>{AUDIENCES.map(item => <option key={item} value={item}>{t(AUDIENCE_KEYS[item], lang)}</option>)}</select>
-          <select className="form-select" value={sort} onChange={event => setSort(event.target.value)} style={{ gridColumn: '1 / -1' }}><option value="newest">{t('newestFirst', lang)}</option><option value="oldest">{t('oldestFirst', lang)}</option><option value="popular">{t('mostSupported', lang)}</option></select>
+          <select aria-label={t('allYears',lang)} className="form-select" value={year} onChange={event => { setViewMode(event.target.value ? 'year' : viewMode); setYear(event.target.value); setPage(1); }}><option value="">{t('allYears', lang)}</option>{facetYears.map(item => <option key={item}>{item}</option>)}</select>
+          <select aria-label={t('allEmotions',lang)} className="form-select" value={emotion} onChange={event => setEmotion(event.target.value)}><option value="">{t('allEmotions', lang)}</option>{EMOTIONS.map(item => <option key={item} value={item}>{t(`e${item[0].toUpperCase()}${item.slice(1)}`, lang)}</option>)}</select>
+          <select aria-label={t('allAudiences',lang)} className="form-select" value={audience} onChange={event => setAudience(event.target.value)}><option value="">{t('allAudiences', lang)}</option>{AUDIENCES.map(item => <option key={item} value={item}>{t(AUDIENCE_KEYS[item], lang)}</option>)}</select>
+          <select aria-label={t('sortVoices',lang)} className="form-select" value={sort} onChange={event => setSort(event.target.value)} style={{ gridColumn: '1 / -1' }}><option value="newest">{t('newestFirst', lang)}</option><option value="oldest">{t('oldestFirst', lang)}</option><option value="popular">{t('mostSupported', lang)}</option></select>
         </div>
       </div>
 
@@ -412,11 +416,13 @@ export default function HumanityTab() {
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '.55rem', margin: '1rem 0' }}>
-        <button className="btn-sec" disabled={page <= 1} onClick={() => setPage(value => value - 1)}><ChevronLeft size={14} /></button>
+        <button aria-label={t('previousPage',lang)} className="btn-sec" disabled={page <= 1} onClick={() => setPage(value => value - 1)}><ChevronLeft size={14} /></button>
         <span style={{ color: 'rgba(239,246,255,.45)', fontSize: '.6rem' }}>{page} / {pageCount}</span>
-        <button className="btn-sec" disabled={page >= pageCount} onClick={() => setPage(value => value + 1)}><ChevronRight size={14} /></button>
+        <button aria-label={t('nextPage',lang)} className="btn-sec" disabled={page >= pageCount} onClick={() => setPage(value => value + 1)}><ChevronRight size={14} /></button>
       </div>
 
+      </div>
+      </div>
     </div>
   );
 }

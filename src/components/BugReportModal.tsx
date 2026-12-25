@@ -7,26 +7,20 @@ const CATEGORIES = ['display', 'login', 'payment', 'data', 'performance', 'other
 const SEVERITIES = ['low', 'medium', 'high', 'blocking'];
 
 export default function BugReportModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { lang, tab, session, user } = useStore();
+  const { lang, tab, session } = useStore();
   const [category, setCategory] = useState('display');
   const [severity, setSeverity] = useState('medium');
   const [description, setDescription] = useState('');
-  const [contactEmail, setContactEmail] = useState(user?.email || '');
+  const [contactEmail, setContactEmail] = useState('');
   const [website, setWebsite] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
+  const [reference, setReference] = useState('');
 
   if (!open) return null;
 
-  const close = () => {
-    onClose();
-    window.setTimeout(() => {
-      setError('');
-      setSent(false);
-      setDescription('');
-    }, 200);
-  };
+  const close = onClose;
 
   const submit = async () => {
     setError('');
@@ -52,7 +46,8 @@ export default function BugReportModal({ open, onClose }: { open: boolean; onClo
         }),
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || t('bugReportError', lang));
+      if (!response.ok) throw new Error(response.status === 400 && data.error || t('bugReportError', lang));
+      setReference(typeof data.reference === 'string' ? data.reference : '');
       setSent(true);
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : t('bugReportError', lang));
@@ -72,6 +67,13 @@ export default function BugReportModal({ open, onClose }: { open: boolean; onClo
             <CheckCircle2 size={42} color="#00FFD1" style={{ margin: '0 auto .9rem' }} />
             <div className="font-display" style={{ color: '#00FFD1', letterSpacing: '.13em', fontSize: '.9rem' }}>{t('bugReportSent', lang)}</div>
             <p style={{ color: 'rgba(239,246,255,.48)', fontSize: '.65rem', lineHeight: 1.7 }}>{t('bugReportThanks', lang)}</p>
+            {reference && <p style={{margin:'1rem 0',fontSize:'.85rem'}}>
+              {lang === 'fr' ? 'Conservez cette référence pour le suivi' : 'Keep this reference for follow-up'}
+              <code dir="ltr" style={{display:'block',userSelect:'text',overflowWrap:'anywhere',marginTop:'.4rem'}}>{reference}</code>
+            </p>}
+            <a href="/support.html" target="_blank" rel="noopener noreferrer" style={{textDecoration:'underline'}}>
+              {lang === 'fr' ? 'Contacter l’assistance' : 'Contact support'}
+            </a>
             <button className="btn-primary" onClick={close}>{t('close', lang)}</button>
           </div>
         ) : (
@@ -103,8 +105,12 @@ export default function BugReportModal({ open, onClose }: { open: boolean; onClo
             <div style={{ textAlign: 'right', color: 'rgba(239,246,255,.24)', fontSize: '.5rem' }}>{description.length}/2000</div>
 
             <label style={{ display: 'block', fontSize: '.55rem', color: 'rgba(239,246,255,.42)', marginTop: '.5rem' }}>{t('bugContactEmail', lang)}
-              <input className="form-input" type="email" value={contactEmail} onChange={event => setContactEmail(event.target.value)} placeholder={t('optional', lang)} style={{ marginTop: '.3rem' }} />
+              <input className="form-input" type="email" maxLength={254} value={contactEmail} onChange={event => setContactEmail(event.target.value)} placeholder={t('optional', lang)} style={{ marginTop: '.3rem' }} />
             </label>
+            <p style={{fontSize:'.76rem', lineHeight:1.5, marginTop:'.4rem'}}>
+              {lang === 'fr' ? 'Indiquez une adresse pour recevoir une réponse. Ne communiquez ni mot de passe, ni données bancaires, ni souvenirs privés.' : 'Enter an email for a reply. Do not share passwords, card details or private memories.'}
+              {' '}<a href="/legal/privacy.html" target="_blank" rel="noopener noreferrer" style={{textDecoration:'underline'}}>{t('privacyPolicy',lang)}</a>
+            </p>
             <input tabIndex={-1} autoComplete="off" value={website} onChange={event => setWebsite(event.target.value)} aria-hidden="true" style={{ position: 'absolute', left: '-9999px' }} />
 
             <div style={{ display: 'flex', gap: '.45rem', alignItems: 'flex-start', margin: '.75rem 0', padding: '.65rem', borderRadius: 8, background: 'rgba(255,179,71,.05)', border: '1px solid rgba(255,179,71,.16)' }}>

@@ -26,3 +26,4 @@ dist-demo
 *.env
 .vercel
 .env*
+supabase/.temp/

@@ -39,7 +39,23 @@ await page.getByText(/Robert/, { exact: false }).last().waitFor();
 
 await page.getByLabel('FIRST NAME', { exact: true }).fill('Robin');
 await page.getByRole('button', {name: 'SAVE MEMBER'}).click();
-const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('legacychain-guest-tree')));
+const saved = await (await page.waitForFunction(async () => {
+  const id = 'legacychain-guest-tree';
+  if (localStorage.getItem(id)) throw new Error('Tree in plaintext');
+  const get = req => new Promise((resolve,reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  const db = await get(indexedDB.open('legacychain-vault'));
+  try {
+    const record = await get(db.transaction('records').objectStore('records').get(id));
+    if (!record) return false;
+    const key = await get(db.transaction('keys').objectStore('keys').get('device'));
+    const additionalData = new TextEncoder().encode(JSON.stringify([1,id,'']));
+    const bytes = await crypto.subtle.decrypt({name:'AES-GCM',iv:record.iv,additionalData},key,record.cipher);
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } finally { db.close(); }
+})).jsonValue();
 if (saved.nodes.length !== 6 || saved.nodes[0].n !== 'Robin Doe' || saved.links.length !== 8) {
   throw new Error('Renaming a member must keep all eight family relationships.');
 }

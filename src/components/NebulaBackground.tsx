@@ -16,6 +16,8 @@ export default function NebulaBackground() {
     if (!ctx) return;
 
     let animId: number;
+    let lastFrame = 0;
+    const mobile = window.matchMedia('(pointer: coarse)');
     const particles: Particle[] = [];
 
     function resize() {
@@ -25,7 +27,8 @@ export default function NebulaBackground() {
 
     function init() {
       particles.length = 0;
-      for (let i = 0; i < 65; i++) {
+      const count = mobile.matches ? 32 : 65;
+      for (let i = 0; i < count; i++) {
         particles.push({
           x: Math.random() * canvas!.width,
           y: Math.random() * canvas!.height,
@@ -38,7 +41,12 @@ export default function NebulaBackground() {
       }
     }
 
-    function draw() {
+    function draw(now: number) {
+      animId = requestAnimationFrame(draw);
+      const elapsed = now - lastFrame;
+      if (mobile.matches && elapsed < 32) return;
+      lastFrame = now;
+      const step = Math.min(elapsed, 50) / (1000 / 60);
       ctx!.clearRect(0, 0, canvas!.width, canvas!.height);
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
@@ -49,8 +57,11 @@ export default function NebulaBackground() {
 
         for (let j = i + 1; j < particles.length; j++) {
           const q = particles[j];
-          const d = Math.hypot(p.x - q.x, p.y - q.y);
-          if (d < 80) {
+          const dx = p.x - q.x;
+          const dy = p.y - q.y;
+          const squared = dx * dx + dy * dy;
+          if (squared < 6400) {
+            const d = Math.sqrt(squared);
             ctx!.beginPath();
             ctx!.moveTo(p.x, p.y);
             ctx!.lineTo(q.x, q.y);
@@ -60,17 +71,16 @@ export default function NebulaBackground() {
           }
         }
 
-        p.x += p.vx;
-        p.y += p.vy;
+        p.x += p.vx * step;
+        p.y += p.vy * step;
         if (p.x < 0 || p.x > canvas!.width) p.vx *= -1;
         if (p.y < 0 || p.y > canvas!.height) p.vy *= -1;
       }
-      animId = requestAnimationFrame(draw);
     }
 
     resize();
     init();
-    draw();
+    animId = requestAnimationFrame(draw);
     const onResize = () => { resize(); init(); };
     window.addEventListener('resize', onResize);
 

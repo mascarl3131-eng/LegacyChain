@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { Search, UsersRound } from 'lucide-react';
+import { Search, UsersRound, Dna, FileUp, Globe2 } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { t } from '@/lib/i18n';
-import { CHART_COLORS, DNA_SERVICES } from '@/lib/data';
+import { CHART_COLORS, DNA_SERVICES } from '@/lib/geoData';
 import DnaImportPanel from '@/components/DnaImportPanel';
 import DnaWorldMap from '@/components/DnaWorldMap';
 import DnaQuickGuide from '@/components/DnaQuickGuide';
@@ -41,22 +41,28 @@ export default function OriginsTab() {
   if (!premium) {
     return (
       <div>
-        <div className="font-display" style={{ fontSize: '0.95rem', color: '#00FFD1', letterSpacing: '0.15em', marginBottom: '0.3rem' }}>{t('originsTitle', lang)}</div>
-        <div style={{ fontSize: '0.68rem', color: 'rgba(239,246,255,0.35)', letterSpacing: '0.1em', marginBottom: '1.5rem' }}>{t('originsSub', lang)}</div>
-        <div className="glass-card" style={{ textAlign: 'center' }}>
-          <p style={{ fontSize: '0.72rem', color: 'rgba(255,179,71,0.7)', marginBottom: '0.75rem', lineHeight: 1.65 }}>🧬 {t('dnaPremiumDesc', lang)}</p>
-          <button className="btn-amber" style={{ marginTop: 0 }} onClick={() => setUpgradeOpen(true)}>✦ {t('unlockBtn', lang)}</button>
-        </div>
+        <h2 className="font-display interior-title">{t('originsTitle', lang)}</h2>
+        <div style={{ fontSize: '.78rem', color: 'var(--text-muted)', letterSpacing: '0.1em', marginBottom: '1.5rem' }}>{t('originsSub', lang)}</div>
+                <section className="glass-card feature-preview">
+          <div className="feature-preview-mark"><Dna size={34} strokeWidth={1.55} aria-hidden="true"/></div>
+          <p>{t('dnaPremiumDesc',lang)}</p>
+          <div className="feature-preview-grid">
+            <div><FileUp size={25} aria-hidden="true"/><strong>{t('dnaAssistantTitle',lang)}</strong><p>{t('dnaAssistantDesc',lang)}</p></div>
+            <div><Globe2 size={25} aria-hidden="true"/><strong>{t('dnaMapTitle',lang)}</strong><p>{t('originsSub',lang)}</p></div>
+            <div><UsersRound size={25} aria-hidden="true"/><strong>{t('dnaMatchesTitle',lang)}</strong><p>{t('dnaAutoMatchesDesc',lang)}</p></div>
+          </div>
+          <button type="button" className="family-premium-action" onClick={() => setUpgradeOpen(true)}>{t('unlockBtn',lang)}</button>
+        </section>
       </div>
     );
   }
 
   return (
     <div>
-      <div className="font-display" style={{ fontSize: '0.95rem', color: '#00FFD1', letterSpacing: '0.15em', marginBottom: '0.3rem' }}>{t('originsTitle', lang)}</div>
-      <div style={{ fontSize: '0.68rem', color: 'rgba(239,246,255,0.35)', letterSpacing: '0.1em', marginBottom: '1.5rem' }}>{t('originsSub', lang)}</div>
+      <h2 className="font-display interior-title">{t('originsTitle', lang)}</h2>
+      <div style={{ fontSize: '.78rem', color: 'var(--text-muted)', letterSpacing: '0.1em', marginBottom: '1.5rem' }}>{t('originsSub', lang)}</div>
 
-      <div style={{ border: '1px solid rgba(255,179,71,0.32)', background: 'rgba(255,179,71,0.05)', borderRadius: 8, padding: '0.9rem', marginBottom: '1.3rem', fontSize: '0.7rem', lineHeight: 1.7, color: 'rgba(255,179,71,0.72)' }}>
+      <div style={{ border: '1px solid rgba(255,179,71,0.32)', background: 'rgba(255,179,71,0.05)', borderRadius: 8, padding: '0.9rem', marginBottom: '1.3rem', fontSize: '.78rem', lineHeight: 1.7, color: 'rgba(255,179,71,0.72)' }}>
         <strong style={{ color: '#FFB347', display: 'block', marginBottom: '0.22rem' }}>{t('dnaWarnTitle', lang)}</strong>
         <span>{t('dnaWarnText', lang)}</span>
       </div>
@@ -72,12 +78,12 @@ export default function OriginsTab() {
       />
 
       <section style={{ background: 'rgba(0,255,209,0.03)', border: '1px solid rgba(0,255,209,0.12)', borderRadius: 10, padding: '1rem', marginBottom: '1.2rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '.45rem', color: '#00FFD1', fontSize: '.66rem', letterSpacing: '.12em', marginBottom: '.35rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '.45rem', color: '#00FFD1', fontSize: '.78rem', letterSpacing: '.12em', marginBottom: '.35rem' }}>
           <UsersRound size={16} /> {t('dnaMatchesTitle', lang)}
         </div>
-        <div style={{ color: 'rgba(239,246,255,.38)', fontSize: '.55rem', lineHeight: 1.55, marginBottom: '.75rem' }}>{t('dnaAutoMatchesDesc', lang)}</div>
+        <div style={{ color: 'var(--text-muted)', fontSize: '.78rem', lineHeight: 1.55, marginBottom: '.75rem' }}>{t('dnaAutoMatchesDesc', lang)}</div>
         {dnaMatchInsights.length === 0 ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', color: 'rgba(239,246,255,.34)', fontSize: '.6rem', padding: '.45rem 0' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', color: 'var(--text-muted)', fontSize: '.78rem', padding: '.45rem 0' }}>
             <Search size={14} /> {t('dnaAutoMatchesEmpty', lang)}
           </div>
         ) : (
@@ -85,10 +91,10 @@ export default function OriginsTab() {
             {dnaMatchInsights.map((item, index) => (
               <div key={`${item.country}-${index}`} style={{ border: '1px solid rgba(239,246,255,.08)', borderRadius: 8, padding: '.7rem', background: 'rgba(239,246,255,.025)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.8rem', marginBottom: '.3rem' }}>
-                  <strong style={{ color: CHART_COLORS[index % CHART_COLORS.length], fontSize: '.72rem' }}>{item.country}</strong>
-                  <span style={{ color: '#00FFD1', fontSize: '.68rem' }}>{item.percent}%</span>
+                  <strong style={{ color: CHART_COLORS[index % CHART_COLORS.length], fontSize: '.78rem' }}>{item.country}</strong>
+                  <span style={{ color: '#00FFD1', fontSize: '.78rem' }}>{item.percent}%</span>
                 </div>
-                <div style={{ color: 'rgba(239,246,255,.5)', fontSize: '.56rem', lineHeight: 1.55 }}>{t(`dnaAuto_${item.strength}`, lang)}</div>
+                <div style={{ color: 'var(--text-muted)', fontSize: '.78rem', lineHeight: 1.55 }}>{t(`dnaAuto_${item.strength}`, lang)}</div>
               </div>
             ))}
           </div>
@@ -109,10 +115,10 @@ export default function OriginsTab() {
         </div>
       ))}
 
-      <button className="btn-sec" style={{ marginTop: '0.4rem', fontSize: '0.62rem' }} onClick={addRow}>{t('addOrigin', lang)}</button>
+      <button className="btn-sec" style={{ marginTop: '0.4rem', fontSize: '.78rem' }} onClick={addRow}>{t('addOrigin', lang)}</button>
 
       <div className={`t-${totalStatus}`} style={{
-        marginTop: '0.8rem', padding: '0.6rem', borderRadius: 6, fontSize: '0.7rem', textAlign: 'center',
+        marginTop: '0.8rem', padding: '0.6rem', borderRadius: 6, fontSize: '.78rem', textAlign: 'center',
         background: totalStatus === 'ok' ? 'rgba(0,255,209,0.07)' : totalStatus === 'low' ? 'rgba(255,179,71,0.07)' : 'rgba(255,45,85,0.07)',
         border: `1px solid ${totalStatus === 'ok' ? 'rgba(0,255,209,0.18)' : totalStatus === 'low' ? 'rgba(255,179,71,0.18)' : 'rgba(255,45,85,0.18)'}`,
         color: totalStatus === 'ok' ? '#00FFD1' : totalStatus === 'low' ? '#FFB347' : '#FF2D55',
@@ -123,10 +129,10 @@ export default function OriginsTab() {
       <div style={{ marginTop: '1.5rem' }}>
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '1rem', marginBottom: '0.6rem' }}>
           <div>
-            <div style={{ color: '#00FFD1', fontSize: '0.66rem', letterSpacing: '0.12em' }}>{t('dnaMapTitle', lang)}</div>
-            <div style={{ color: 'rgba(239,246,255,0.3)', fontSize: '0.54rem', marginTop: '0.2rem' }}>{t('dnaMapHint', lang)}</div>
+            <div style={{ color: '#00FFD1', fontSize: '.78rem', letterSpacing: '0.12em' }}>{t('dnaMapTitle', lang)}</div>
+            <div style={{ color: 'var(--text-muted)', fontSize: '.78rem', marginTop: '0.2rem' }}>{t('dnaMapHint', lang)}</div>
           </div>
-          <span style={{ color: 'rgba(255,179,71,0.5)', fontSize: '0.5rem', textAlign: 'right' }}>{t('notCertified', lang)}</span>
+          <span style={{ color: 'rgba(255,179,71,0.5)', fontSize: '.78rem', textAlign: 'right' }}>{t('notCertified', lang)}</span>
         </div>
         <DnaWorldMap origins={originRows} />
       </div>
@@ -135,36 +141,36 @@ export default function OriginsTab() {
         {originRows.filter(o => o.p > 0 && o.c).map((o, i) => (
           <div key={i} style={{ textAlign: 'center' }}>
             <strong style={{ display: 'block', fontSize: '1rem', color: CHART_COLORS[i % CHART_COLORS.length] }}>{o.p}%</strong>
-            <span style={{ fontSize: '0.6rem', color: 'rgba(239,246,255,0.32)', letterSpacing: '0.08em' }}>{o.c}</span>
+            <span style={{ fontSize: '.78rem', color: 'var(--text-muted)', letterSpacing: '0.08em' }}>{o.c}</span>
           </div>
         ))}
       </div>
 
       <div style={{ background: 'rgba(0,255,209,0.03)', border: '1px solid rgba(0,255,209,0.1)', borderRadius: 10, padding: '1rem', marginTop: '1rem' }}>
-        <div style={{ fontSize: '0.6rem', color: 'rgba(0,255,209,0.6)', letterSpacing: '0.15em', marginBottom: '0.75rem' }}>{t('discoverOrigins', lang)}</div>
+        <div style={{ fontSize: '.78rem', color: 'rgba(0,255,209,0.6)', letterSpacing: '0.15em', marginBottom: '0.75rem' }}>{t('discoverOrigins', lang)}</div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
           {DNA_SERVICES.map(s => (
             <a key={s.name} href={s.url} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 7, padding: '0.6rem 0.75rem', display: 'block', transition: 'all 0.2s' }}
               onMouseEnter={e => (e.currentTarget.style.borderColor = 'rgba(0,255,209,0.3)')}
               onMouseLeave={e => (e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)')}
             >
-              <div style={{ fontSize: '0.62rem', color: '#EFF6FF', fontWeight: 500, marginBottom: '0.2rem' }}>{s.name}</div>
+              <div style={{ fontSize: '.78rem', color: '#EFF6FF', fontWeight: 500, marginBottom: '0.2rem' }}>{s.name}</div>
             </a>
           ))}
         </div>
-        <div style={{ fontSize: '0.55rem', color: 'rgba(239,246,255,0.2)', textAlign: 'center', marginTop: '0.75rem', letterSpacing: '0.06em' }}>{t('dnaReliability', lang)}</div>
+        <div style={{ fontSize: '.78rem', color: 'var(--text-muted)', textAlign: 'center', marginTop: '0.75rem', letterSpacing: '0.06em' }}>{t('dnaReliability', lang)}</div>
       </div>
 
       <div style={{ background: 'linear-gradient(135deg,rgba(0,255,209,0.04),rgba(192,132,252,0.04))', border: '1px solid rgba(0,255,209,0.16)', borderRadius: 14, padding: '1.5rem', textAlign: 'center', marginTop: '1.5rem' }}>
-        <div className="font-display" style={{ fontSize: '0.95rem', color: '#00FFD1', letterSpacing: '0.15em', marginBottom: '0.35rem' }}>{t('pacteTitle', lang)}</div>
-        <p style={{ fontStyle: 'italic', fontSize: '0.78rem', lineHeight: 1.95, color: 'rgba(239,246,255,0.62)', marginBottom: '1.2rem' }}>
+        <h2 className="font-display interior-title">{t('pacteTitle', lang)}</h2>
+        <p style={{ fontStyle: 'italic', fontSize: '0.78rem', lineHeight: 1.95, color: 'var(--text-muted)', marginBottom: '1.2rem' }}>
           {t('commitLegacy', lang)} {t('yourChildren', lang)} {t('age60', lang)}.
         </p>
         <div style={{ display: 'flex', gap: '0.35rem', justifyContent: 'center', flexWrap: 'wrap', marginBottom: '1.2rem' }}>
-          <span style={{ fontSize: '0.63rem', color: '#00FFD1', background: 'rgba(0,255,209,0.08)', border: '1px solid rgba(0,255,209,0.16)', padding: '0.22rem 0.6rem', borderRadius: 20 }}>Marie · 2024</span>
-          <span style={{ fontSize: '0.63rem', color: '#00FFD1', background: 'rgba(0,255,209,0.08)', border: '1px solid rgba(0,255,209,0.16)', padding: '0.22rem 0.6rem', borderRadius: 20 }}>Robert · 2024</span>
+          <span style={{ fontSize: '.78rem', color: '#00FFD1', background: 'rgba(0,255,209,0.08)', border: '1px solid rgba(0,255,209,0.16)', padding: '0.22rem 0.6rem', borderRadius: 20 }}>Marie · 2024</span>
+          <span style={{ fontSize: '.78rem', color: '#00FFD1', background: 'rgba(0,255,209,0.08)', border: '1px solid rgba(0,255,209,0.16)', padding: '0.22rem 0.6rem', borderRadius: 20 }}>Robert · 2024</span>
           {pacte && user && (
-            <span style={{ fontSize: '0.63rem', color: '#00FFD1', background: 'rgba(0,255,209,0.08)', border: '1px solid rgba(0,255,209,0.16)', padding: '0.22rem 0.6rem', borderRadius: 20 }}>{user.first} · {new Date().getFullYear()}</span>
+            <span style={{ fontSize: '.78rem', color: '#00FFD1', background: 'rgba(0,255,209,0.08)', border: '1px solid rgba(0,255,209,0.16)', padding: '0.22rem 0.6rem', borderRadius: 20 }}>{user.first} · {new Date().getFullYear()}</span>
           )}
         </div>
         <button className="btn-primary" style={{ maxWidth: 220, margin: '0 auto' }} onClick={signPacte}>{t('signPacte', lang)}</button>

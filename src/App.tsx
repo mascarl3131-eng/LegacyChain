@@ -1,16 +1,24 @@
-import { lazy, Suspense, useEffect, useRef } from 'react';
+import { BookSync } from './lib/bookSync';
+import { MessageSync } from './lib/messageSync';
+import { FamilySync } from './lib/familySync';
+import { useOnline } from './lib/connectivity';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useStore } from './lib/store';
 import { supabase } from './lib/supabase';
 import { t } from './lib/i18n';
 import OnboardingPage from './pages/OnboardingPage';
 import LandingPage from './pages/LandingPage';
-import ThemeChoicePage from './pages/ThemeChoicePage';
+
 import Notification from './components/Notification';
 import NebulaBackground from './components/NebulaBackground';
-import UpgradeModal from './components/UpgradeModal';
-import InviteModal from './components/InviteModal';
+
+
 
 const AppPage = lazy(() => import('./pages/AppPage'));
+const ThemeChoicePage = lazy(() => import('./pages/ThemeChoicePage'));
+const UpgradeModal = lazy(() => import('./components/UpgradeModal'));
+const InviteModal = lazy(() => import('./components/InviteModal'));
+const ImmersiveReader = lazy(() => import('./components/ImmersiveReader'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 
 function signedInPage() {
@@ -18,8 +26,15 @@ function signedInPage() {
 }
 
 function App() {
-  const { page, loading, session, user, setPage, setActiveFamilyId, showNotif, lang } = useStore();
+  const online = useOnline();
+  const { page, loading, session, user, setPage, setActiveFamilyId, showNotif, lang, inviteOpen, upgradeOpen, immersiveMsg } = useStore();
   const acceptedFamilyInvite = useRef<string | null>(null);
+  const [navigation, setNavigation] = useState(0);
+  useEffect(() => {
+    const changed = () => setNavigation(n => n + 1);
+    window.addEventListener('hashchange', changed);
+    return () => window.removeEventListener('hashchange', changed);
+  }, []);
 
   // Handle OAuth callback hash from Supabase
   useEffect(() => {
@@ -61,9 +76,8 @@ function App() {
   }, [loading, session, user, setPage]);
 
   useEffect(() => {
-    if (!session) return;
-    const current = new URLSearchParams(window.location.search);
-    const params = current.has('familyInvite') ? current : new URLSearchParams(sessionStorage.getItem('legacychain-pending-invite') || '');
+    if (!session || !online) return;
+    const params = new URLSearchParams(sessionStorage.getItem('legacychain-pending-invite') || '');
     const token = params.get('familyInvite');
     const joinedFromWhatsApp = params.get('joinSource') === 'whatsapp';
     if (!token || acceptedFamilyInvite.current === token) return;
@@ -75,6 +89,8 @@ function App() {
       body: JSON.stringify({ action: 'accept', token }),
     }).then(async response => {
       const data = await response.json().catch(() => ({}));
+      const { data: auth } = await supabase.auth.getSession();
+      if (auth.session?.user.id !== session.user.id || acceptedFamilyInvite.current !== token) return;
       if (!response.ok) throw new Error(data.error || t('familyActionError', lang));
       if (data.familyId) setActiveFamilyId(data.familyId);
       setPage(signedInPage());
@@ -84,7 +100,7 @@ function App() {
       acceptedFamilyInvite.current = null;
       showNotif(reason.message, '#FF6B6B');
     });
-  }, [lang, session, setActiveFamilyId, setPage, showNotif]);
+  }, [lang, online, session, setActiveFamilyId, setPage, showNotif, navigation]);
 
   useEffect(() => {
     if (loading) return;
@@ -95,13 +111,18 @@ function App() {
   }, [loading, setPage]);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
     if (import.meta.env.MODE === 'demo') return;
-    const source = params.get('src') || params.get('utm_source') || '';
+    try {
+      if (localStorage.getItem('legacychain-audience-v1') !== 'yes') return;
+    } catch { return; }
+    const params = new URLSearchParams(window.location.search);
+    const campaign = params.get('src') || params.get('utm_source') || '';
+    const source = /^[a-z0-9_-]{1,40}$/i.test(campaign) ? campaign : '';
+    const referrer = document.referrer && URL.canParse(document.referrer) ? new URL(document.referrer) : null;
     const payload = {
       action: 'trackVisit',
-      path: window.location.pathname,
-      referrer: document.referrer ? new URL(document.referrer).origin : '',
+      path: window.location.pathname === '/admin' ? '/admin' : '/',
+      referrer: referrer?.protocol === 'https:' ? referrer.origin : '',
       source,
     };
 
@@ -128,9 +149,9 @@ function App() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: '#050510',
-        color: '#00FFD1',
-        fontFamily: "'Cinzel',serif",
+        background: 'var(--void)',
+        color: 'var(--amber)',
+        fontFamily: 'var(--display-font)',
         fontSize: '1.2rem',
         zIndex: 9999,
       }}>
@@ -141,16 +162,26 @@ function App() {
 
   return (
     <div style={{ position: 'fixed', inset: 0, overflow: 'hidden' }}>
-      {page !== 'landing' && <NebulaBackground />}
+      {page !== 'landing' && page !== 'onboarding' && <NebulaBackground />}
       {page === 'onboarding' && <OnboardingPage />}
       {page === 'landing' && <LandingPage />}
-      {page === 'theme' && <ThemeChoicePage />}
+
       <Suspense fallback={<progress aria-label="Loading" />}>
+      {page === 'theme' && <ThemeChoicePage />}
       {page === 'app' && <AppPage />}
       {page === 'admin' && <AdminPage />}
       </Suspense>
-      <UpgradeModal />
-      <InviteModal />
+      <Suspense fallback={<div className="premium-lazy-status" role="status" aria-label="Loading"><progress /></div>}>
+        {upgradeOpen && <UpgradeModal />}
+        {inviteOpen && <InviteModal key={session?.user.id ?? 'guest'} />}
+        {page === 'app' && immersiveMsg && <ImmersiveReader />}
+      </Suspense>
+      <BookSync />
+      <MessageSync />
+      <FamilySync />
+      {!online && <div role="status" style={{position:'fixed', bottom:'max(5rem, env(safe-area-inset-bottom))', left:'50%', transform:'translateX(-50%)', zIndex:9999, background:'#292313', color:'#ffda86', padding:'.45rem .9rem', borderRadius:20, fontSize:13, pointerEvents:'none', whiteSpace:'nowrap'}}>
+        {lang === 'fr' ? 'Hors connexion · synchronisation en pause' : 'Offline · sync paused'}
+      </div>}
       <Notification />
     </div>
   );

@@ -1,14 +1,18 @@
+import { draftStorage } from '../lib/vault';
+import { useFamilyDraft } from '@/lib/familySync';
+import { useOnline } from '../lib/connectivity';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Focus, List, Maximize2, MessageCircle, Network, Plus, Search, UserRound, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { t } from '@/lib/i18n';
-import { INITIAL_TREE, TREE_LINKS } from '@/lib/data';
+import { INITIAL_TREE, TREE_LINKS } from '@/lib/treeSeed';
 import type { TreeNode } from '@/lib/data';
 import MessageMedia from '@/components/MessageMedia';
+import './premium-interior.css';
 
 const GEN_COLORS = ['#C084FC', '#00FFD1', '#FFB347'];
-const CARD_WIDTH = 128;
-const CARD_HEIGHT = 68;
+const CARD_WIDTH = 152;
+const CARD_HEIGHT = 76;
 const CARD_GAP = 66;
 const ROW_GAP = 122;
 const CANVAS_PAD_X = 72;
@@ -30,11 +34,14 @@ export default function TreeTab() {
 
 function FamilyTree() {
   const { lang, msgs, session, activeFamilyId, showNotif } = useStore();
-  const [loaded, setLoaded] = useState(!session);
+  const { draft, raw, save, discard, loaded: markLoaded } = useFamilyDraft('tree');
+  const revision = useRef<string | null>(draft?.revision ?? null);
+  const online = useOnline();
+  const [loaded, setLoaded] = useState(!session || !!draft);
   const [treeNodes, setTreeNodes] = useState<TreeNode[]>(() => {
-    if (session) return [];
+    if (session) return (draft?.payload.nodes as TreeNode[]) ?? [];
     try {
-      const data = JSON.parse(localStorage.getItem('legacychain-guest-tree') || 'null');
+      const data = JSON.parse(draftStorage.getItem('legacychain-guest-tree') || 'null');
       if (Array.isArray(data?.nodes) && Array.isArray(data.links)) return data.nodes;
     } catch { /* Start with the sample tree. */ }
     return INITIAL_TREE;
@@ -46,9 +53,9 @@ function FamilyTree() {
   const pinchRef = useRef({ active: false, startDistance: 0, startZoom: 1 });
   const suppressClickRef = useRef(false);
   const [links, setLinks] = useState<[number, number][]>(() => {
-    if (session) return [];
+    if (session) return (draft?.payload.links as [number, number][]) ?? [];
     try {
-      const data = JSON.parse(localStorage.getItem('legacychain-guest-tree') || 'null');
+      const data = JSON.parse(draftStorage.getItem('legacychain-guest-tree') || 'null');
       if (Array.isArray(data?.nodes) && Array.isArray(data.links)) return data.links;
     } catch { /* Start with the sample tree. */ }
     return TREE_LINKS;
@@ -73,7 +80,7 @@ function FamilyTree() {
   const [cloudReady, setCloudReady] = useState(false);
   // Only the untouched in-memory sample may be replaced when starting a tree.
   const isDemoTree = !session && treeNodes === INITIAL_TREE;
-  const editingId = useRef<number | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
 
 
   const selectedMem = treeNodes.find(node => node.id === selectedId) || null;
@@ -94,7 +101,8 @@ function FamilyTree() {
     const matchesQuery = node.n.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
     return matchesGeneration && matchesQuery;
   }), [generation, query, treeNodes]);
-  const visibleIds = new Set(visibleNodes.map(node => node.id));
+  const visibleIds = useMemo(() => new Set(visibleNodes.map(node => node.id)), [visibleNodes]);
+  const treeNodeMap = useMemo(() => new Map(treeNodes.map(node => [node.id, node])), [treeNodes]);
   const generationValues = useMemo(() => [...new Set(treeNodes.map(node => node.gen))].sort((a, b) => a - b), [treeNodes]);
   const generationIndex = useMemo(() => new Map(generationValues.map((gen, index) => [gen, index])), [generationValues]);
   const layout = useMemo(() => {
@@ -158,18 +166,34 @@ function FamilyTree() {
     };
   }, [generationIndex, generationValues, links, treeNodes]);
 
-  const getNodeMsgs = (node: TreeNode) => {
+  // A singular search result may be outside the viewport of a large tree.
+  // Center that result without changing its saved coordinates or relationships.
+  useEffect(() => {
+    if (view !== 'tree' || !query.trim() || visibleNodes.length !== 1) return;
+    const scroller = canvasScrollerRef.current;
+    const pos = layout.positions.get(visibleNodes[0].id);
+    if (!scroller || !pos) return;
+    scroller.scrollTo({
+      left: Math.max(0, (pos.x + CARD_WIDTH / 2) * zoom - scroller.clientWidth / 2),
+      top: Math.max(0, (pos.y + CARD_HEIGHT / 2) * zoom - scroller.clientHeight / 2),
+      behavior: 'auto',
+    });
+  }, [view, query, visibleNodes, layout, zoom]);
+
+  // Reuse the exact existing access/matching rule instead of re-scanning messages
+  // on each pan, zoom, filter or selection render.
+  const nodeMessages = useMemo(() => new Map(treeNodes.map(node => {
     const nodeName = normalizePersonName(node.n);
     const nodeFirst = firstNameOf(node.n);
-
-    return msgs.filter(message => {
+    return [node.id, msgs.filter(message => {
       if (node.userId && message.authorId) return message.authorId === node.userId;
       if (session) return false;
       const authorName = normalizePersonName(message.a);
       const authorFirst = firstNameOf(message.a);
       return authorName === nodeName || (!!nodeFirst && authorFirst === nodeFirst);
-    });
-  };
+    })] as const;
+  })), [treeNodes, msgs, session]);
+  const getNodeMsgs = (node: TreeNode) => nodeMessages.get(node.id) ?? [];
 
   const generationLabel = (gen: number) => {
     if (generationValues.length === 3) {
@@ -239,42 +263,19 @@ function FamilyTree() {
   const persistTree = async (nextNodes: TreeNode[], nextLinks: [number, number][]) => {
     if (!session) {
       try {
-        localStorage.setItem('legacychain-guest-tree', JSON.stringify({nodes: nextNodes, links: nextLinks}));
+        draftStorage.setItem('legacychain-guest-tree', JSON.stringify({nodes: nextNodes, links: nextLinks}));
         return true;
       } catch {
         showNotif(lang === 'fr' ? 'Enregistrement local impossible' : 'Unable to save locally', '#FF6B6B');
       }
       return;
     }
-    if (!session?.access_token || !activeFamilyId) return;
-    try {
-      const response = await fetch('/api/family-tree', {
-        method: 'PUT',
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          familyId: activeFamilyId,
-          nodes: nextNodes,
-          links: nextLinks,
-        }),
-      });
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || 'Family tree sync failed');
-      }
-      setCloudReady(true);
-      return true;
-    } catch (error) {
-      setCloudReady(false);
-      console.error('Family tree sync:', error);
-      showNotif(lang === 'fr' ? "Erreur de synchro de l'arbre familial" : 'Family tree sync error', '#FF6B6B');
-    }
+    setCloudReady(false);
+    return save({nodes: nextNodes, links: nextLinks}, revision.current);
   };
 
   useEffect(() => {
-    if (!session?.access_token || !activeFamilyId) return;
+    if (!session?.access_token || !activeFamilyId || raw || !online) return;
     let active = true;
     const loadTree = async () => {
       try {
@@ -286,6 +287,8 @@ function FamilyTree() {
         const remoteNodes = Array.isArray(data.nodes) ? data.nodes as TreeNode[] : [];
         const remoteLinks = Array.isArray(data.links) ? data.links as [number, number][] : [];
         if (!Array.isArray(data.nodes) || !Array.isArray(data.links)) return;
+        markLoaded();
+        revision.current = data.updatedAt ?? null;
         setTreeNodes(remoteNodes);
         setLinks(remoteLinks);
         setRelativeTo(current => current || remoteNodes[0]?.id || 0);
@@ -302,20 +305,14 @@ function FamilyTree() {
       active = false;
       window.clearInterval(timer);
     };
-  }, [activeFamilyId, session?.access_token, setTreeNodes]);
+  }, [activeFamilyId, session?.access_token, setTreeNodes, raw, online, markLoaded]);
 
-  useEffect(() => {
-    if (selectedId && !treeNodes.some(node => node.id === selectedId)) setSelectedId(null);
-    if (relativeTo && !treeNodes.some(node => node.id === relativeTo)) setRelativeTo(treeNodes[0]?.id || 0);
-  }, [relativeTo, selectedId, treeNodes]);
-
-  useEffect(() => {
-    if (!selectedMem) {
-      editingId.current = null;
-      return;
-    }
-    if (editingId.current === selectedMem.id) return;
-    editingId.current = selectedMem.id;
+  // Keep the edit form intact during polling, resetting only when selection changes.
+  if (selectedId && !selectedMem) setSelectedId(null);
+  if (relativeTo && !treeNodes.some(node => node.id === relativeTo)) setRelativeTo(treeNodes[0]?.id || 0);
+  if (!selectedMem && editingId !== null) setEditingId(null);
+  if (selectedMem && editingId !== selectedMem.id) {
+    setEditingId(selectedMem.id);
     const parts = selectedMem.n.split(' ');
     const meta = getRelationMeta(selectedMem.id);
     setEditFn(parts[0] || '');
@@ -323,7 +320,7 @@ function FamilyTree() {
     setEditBy(String(selectedMem.b || ''));
     setEditRel(meta.relation);
     setEditRelativeTo(meta.referenceId);
-  }, [selectedMem, getRelationMeta]);
+  }
 
   const addMember = () => {
     if (!fn.trim()) return;
@@ -578,53 +575,59 @@ function FamilyTree() {
   if (!loaded) return <p role="status">{lang === 'fr' ? 'Connexion à l’arbre familial… Nouvelle tentative automatique.' : 'Connecting to the family tree… Retrying automatically.'}</p>;
 
   return (
-    <div>
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem' }}>
+    <section className="family-tree-screen" aria-labelledby="family-tree-title">
+      <header className="interior-heading">
         <div>
-          <div className="font-display" style={{ fontSize: '0.95rem', color: '#00FFD1', letterSpacing: '0.15em', marginBottom: '0.3rem' }}>{t('treeTitle', lang)}</div>
-          <div style={{ fontSize: '0.68rem', color: 'rgba(239,246,255,0.35)', letterSpacing: '0.1em' }}>{t('treeSub', lang)}</div>
+          <h2 id="family-tree-title" className="font-display interior-title">{t('treeTitle', lang)}</h2>
+          <p className="interior-subtitle">{t('treeSub', lang)}</p>
         </div>
-        <div style={{ color: 'rgba(239,246,255,0.35)', fontSize: '0.55rem', textAlign: 'right', lineHeight: 1.6 }}>
-          <strong style={{ color: '#00FFD1', fontSize: '0.72rem' }}>{treeNodes.length}</strong> {t('membersCount', lang)}<br />
+        <div className="tree-count">
+          <strong>{treeNodes.length}</strong> {t('membersCount', lang)}<br />
           {generationValues.length} {t('generationsCount', lang)}
         </div>
-      </div>
+      </header>
 
-      <div style={{ display: 'flex', gap: '0.45rem', marginTop: '1rem', flexWrap: 'wrap' }}>
+      <div className="tree-search-row">
         <div style={{ position: 'relative', flex: '1 1 170px' }}>
           <Search size={14} style={{ position: 'absolute', left: 10, top: 11, color: 'rgba(239,246,255,0.3)' }} />
-          <input className="form-input" value={query} onChange={event => setQuery(event.target.value)} placeholder={t('searchMember', lang)} style={{ paddingLeft: 32, minHeight: 36 }} />
+          <input type="search" aria-label={t('searchMember', lang)} className="form-input" value={query} onChange={event => setQuery(event.target.value)} placeholder={t('searchMember', lang)} style={{ paddingLeft: 32, minHeight: 36 }} />
         </div>
-        <button className="btn-sec" onClick={() => setView(view === 'tree' ? 'list' : 'tree')} style={{ minHeight: 36, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+        <button type="button" className="btn-sec" onClick={() => setView(view === 'tree' ? 'list' : 'tree')} aria-pressed={view === 'list'} style={{ minHeight: 36, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
           {view === 'tree' ? <List size={14} /> : <Network size={14} />} {view === 'tree' ? t('listView', lang) : t('treeView', lang)}
         </button>
       </div>
 
-      <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.55rem', overflowX: 'auto', paddingBottom: 3 }}>
+      <div className="tree-generation-filters">
         {(['all', ...generationValues] as const).map(item => {
           const active = generation === item;
-          const color = item === 'all' ? '#00FFD1' : genColor(item);
           return (
-            <button key={item} className="btn-sec" onClick={() => setGeneration(item)} style={{ whiteSpace: 'nowrap', borderColor: active ? color : undefined, color: active ? color : undefined }}>
+            <button key={item} type="button" className="btn-sec" onClick={() => setGeneration(item)} aria-pressed={active}>
               {item === 'all' ? t('allGenerations', lang) : generationLabel(item)}
             </button>
           );
         })}
       </div>
 
-      {view === 'tree' ? (
+      {visibleNodes.length === 0 ? (
+        <div className="glass-card tree-empty" role="status">
+          <strong>{t(treeNodes.length ? 'treeNoResults' : 'treeEmpty', lang)}</strong>
+          {treeNodes.length > 0 && <button type="button" className="btn-sec" onClick={() => { setQuery(''); setGeneration('all'); }}>{t('clear', lang)}</button>}
+        </div>
+      ) : view === 'tree' ? (
         <div ref={viewportRef} className="glass-card" style={{ padding: 0, overflow: 'hidden', marginTop: '0.75rem', position: 'relative' }}>
-          <div className="desktop-zoom-controls" style={{ position: 'absolute', zIndex: 3, top: 9, right: 9, display: 'flex', gap: 5 }}>
-            <button className="btn-sec" onClick={() => setZoom(value => Math.min(1.55, value + 0.12))} style={{ width: 32, height: 32, padding: 0 }} aria-label="Zoom in"><ZoomIn size={14} /></button>
-            <button className="btn-sec" onClick={() => setZoom(value => Math.max(0.35, value - 0.12))} style={{ width: 32, height: 32, padding: 0 }} aria-label="Zoom out"><ZoomOut size={14} /></button>
-            <button className="btn-sec" onClick={resetView} style={{ width: 32, height: 32, padding: 0 }} aria-label="Reset"><Focus size={14} /></button>
-            <button className="btn-sec" onClick={centerTree} style={{ width: 32, height: 32, padding: 0 }} aria-label="Center"><Network size={14} /></button>
-            <button className="btn-sec" onClick={() => void viewportRef.current?.requestFullscreen()} style={{ width: 32, height: 32, padding: 0 }} aria-label="Fullscreen"><Maximize2 size={14} /></button>
+          <div className="tree-zoom-controls" role="group" aria-label={t('treeControls', lang)}>
+            <button type="button" className="btn-sec" onClick={() => setZoom(value => Math.min(1.9, value + 0.12))} aria-label={t('zoomIn', lang)} title={t('zoomIn', lang)} disabled={zoom >= 1.9}><ZoomIn size={19} aria-hidden="true" /></button>
+            <button type="button" className="btn-sec" onClick={() => setZoom(value => Math.max(0.35, value - 0.12))} aria-label={t('zoomOut', lang)} title={t('zoomOut', lang)} disabled={zoom <= 0.35}><ZoomOut size={19} aria-hidden="true" /></button>
+            <output className="tree-zoom-value" aria-label={t('zoomLevel', lang)}>{Math.round(zoom * 100)}%</output>
+            <button type="button" className="btn-sec" onClick={resetView} aria-label={t('treeReset', lang)} title={t('treeReset', lang)}><Focus size={19} aria-hidden="true" /></button>
+            <button type="button" className="btn-sec" onClick={centerTree} aria-label={t('treeCenter', lang)} title={t('treeCenter', lang)}><Network size={19} aria-hidden="true" /></button>
+            {document.fullscreenEnabled && <button type="button" className="btn-sec tree-fullscreen" onClick={() => void viewportRef.current?.requestFullscreen().catch(() => undefined)} aria-label={t('treeFullscreen', lang)} title={t('treeFullscreen', lang)}><Maximize2 size={19} aria-hidden="true" /></button>}
           </div>
 
           <div
             ref={canvasScrollerRef}
             className="tree-canvas-scroller"
+            tabIndex={0} role="region" aria-label={t('treeTitle', lang)}
             data-testid="tree-pan-canvas"
             onPointerDown={startPan}
             onPointerMove={movePan}
@@ -642,12 +645,12 @@ function FamilyTree() {
               touchAction: 'none',
             }}
           >
-            <div style={{ width: layout.canvasWidth * zoom, height: layout.canvasHeight * zoom, position: 'relative' }}>
+            <div style={{ width: layout.canvasWidth * zoom, height: layout.canvasHeight * zoom, position: 'relative', marginInline: 'auto', overflow: 'hidden' }}>
               <div style={{ width: layout.canvasWidth, height: layout.canvasHeight, transform: `scale(${zoom})`, transformOrigin: 'top left', transition: 'transform .2s ease', position: 'relative' }}>
-                <svg viewBox={`0 0 ${layout.canvasWidth} ${layout.canvasHeight}`} width={layout.canvasWidth} height={layout.canvasHeight} style={{ display: 'block' }}>
+                <svg aria-hidden="true" viewBox={`0 0 ${layout.canvasWidth} ${layout.canvasHeight}`} width={layout.canvasWidth} height={layout.canvasHeight} style={{ display: 'block' }}>
                 {links.map(([from, to], index) => {
-                  const a = treeNodes.find(node => node.id === from);
-                  const b = treeNodes.find(node => node.id === to);
+                  const a = treeNodeMap.get(from);
+                  const b = treeNodeMap.get(to);
                   if (!a || !b || !visibleIds.has(a.id) || !visibleIds.has(b.id)) return null;
                   const fromPos = layout.positions.get(a.id);
                   const toPos = layout.positions.get(b.id);
@@ -660,9 +663,9 @@ function FamilyTree() {
                     const left = fromPos.x <= toPos.x ? fromPos : toPos;
                     const right = fromPos.x <= toPos.x ? toPos : fromPos;
                     const y = left.y + CARD_HEIGHT / 2;
-                    return <line key={index} x1={left.x + CARD_WIDTH} y1={y} x2={right.x} y2={y} stroke="rgba(255,179,71,0.3)" strokeWidth="1.4" strokeLinecap="round" />;
+                    return <line key={index} x1={left.x + CARD_WIDTH} y1={y} x2={right.x} y2={y} stroke="var(--tree-peer-line)" strokeWidth="1.4" strokeLinecap="round" />;
                   }
-                  return <line key={index} x1={ax} y1={ay} x2={bx} y2={by} stroke="rgba(0,255,209,0.28)" strokeWidth="1.4" strokeLinecap="round" />;
+                  return <line key={index} x1={ax} y1={ay} x2={bx} y2={by} stroke="var(--tree-parent-line)" strokeWidth="1.4" strokeLinecap="round" />;
                 })}
                 </svg>
 
@@ -675,23 +678,24 @@ function FamilyTree() {
                   <button
                     type="button"
                     key={node.id}
+                    className="tree-member-card" data-generation={Math.abs(node.gen) % GEN_COLORS.length}
+                    aria-label={[node.n,node.b,nodeMsgs.length ? nodeMsgs.length + ' ' + t('messages',lang) : ''].filter(Boolean).join(' ')}
+                    aria-pressed={active}
+                    title={node.n}
                     onClick={() => setSelectedId(node.id)}
                     style={{
                       position: 'absolute', left: pos.x, top: pos.y, width: CARD_WIDTH, minHeight: CARD_HEIGHT,
-                      borderRadius: 12, border: `1px solid ${active ? color : `${color}66`}`,
-                      background: active ? `${color}18` : 'rgba(4,3,10,0.92)', color: '#EFF6FF',
-                      boxShadow: active ? `0 0 20px ${color}22` : 'none', cursor: 'pointer', padding: '0.55rem',
-                      fontFamily: "'DM Mono',monospace", textAlign: 'left',
+                      cursor: 'pointer', padding: '0.55rem', textAlign: 'start',
                     }}
                   >
                     <span style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                      <span style={{ width: 28, height: 28, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: `${color}18`, color, flexShrink: 0 }}><UserRound size={15} /></span>
+                      <span className="tree-member-avatar" style={{ width: 28, height: 28, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: `${color}18`, color, flexShrink: 0 }}><UserRound size={15} /></span>
                       <span style={{ minWidth: 0 }}>
-                        <strong style={{ display: 'block', fontSize: '0.63rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{node.n.split(' ')[0]}</strong>
-                        <small style={{ color: 'rgba(239,246,255,0.36)', fontSize: '0.52rem' }}>{node.b}</small>
+                        <strong className="tree-member-name">{node.n}{' '}</strong>
+                        <small className="tree-member-year">{' '}{node.b}{' '}</small>
                       </span>
                     </span>
-                    {nodeMsgs.length > 0 && <span style={{ position: 'absolute', right: 6, top: 6, minWidth: 17, height: 17, borderRadius: 9, background: '#00FFD1', color: '#04030A', fontSize: '0.48rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>{nodeMsgs.length}</span>}
+                    {nodeMsgs.length > 0 && <span className="tree-message-badge" aria-hidden="true">{' '}{nodeMsgs.length}</span>}
                   </button>
                 );
                 })}
@@ -702,7 +706,7 @@ function FamilyTree() {
       ) : (
         <div style={{ display: 'grid', gap: '0.5rem', marginTop: '0.75rem' }}>
           {visibleNodes.map(node => (
-            <button key={node.id} type="button" onClick={() => setSelectedId(node.id)} className="glass-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', textAlign: 'left', cursor: 'pointer', color: '#EFF6FF' }}>
+            <button key={node.id} type="button" onClick={() => setSelectedId(node.id)} className="glass-card tree-list-member" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', textAlign: 'left', cursor: 'pointer', color: '#EFF6FF' }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                 <UserRound size={18} color={genColor(node.gen)} />
                 <span><strong style={{ display: 'block', fontSize: '0.7rem' }}>{node.n}</strong><small style={{ color: 'rgba(239,246,255,0.35)' }}>{generationLabel(node.gen)} · {node.b}</small></span>
@@ -717,28 +721,32 @@ function FamilyTree() {
         <Plus size={15} /> {t('addMember', lang).replace('+ ', '')}
       </button>
 
+      {draft?.conflict && <p role="alert">
+        {lang === 'fr' ? 'Arbre modifié par la famille. Copiez vos changements avant de continuer.' : 'Family version changed. Copy your changes before continuing.'}
+        <button type="button" onClick={discard}>{lang === 'fr' ? 'Recharger la version familiale' : 'Reload family version'}</button>
+      </p>}
       {activeFamilyId && (
         <div style={{ marginTop: '0.45rem', fontSize: '0.56rem', color: cloudReady ? 'rgba(0,255,209,0.7)' : 'rgba(255,179,71,0.8)' }}>
-          {cloudReady
+          {cloudReady && !raw && online
             ? (lang === 'fr' ? "Arbre synchronisé avec votre famille" : 'Tree synced with your family')
             : (lang === 'fr' ? "Synchronisation de l'arbre en attente" : 'Tree sync pending')}
         </div>
       )}
 
       {showAdd && (
-        <div className="glass-card" style={{ marginTop: '0.9rem', position: 'relative' }}>
+        <div className="glass-card tree-edit-panel" style={{ marginTop: '0.9rem', position: 'relative' }}>
           <button type="button" aria-label={t('close', lang)} onClick={() => setShowAdd(false)} style={{ position: 'absolute', right: 10, top: 10, border: 0, background: 'transparent', color: 'rgba(239,246,255,.4)', cursor: 'pointer' }}><X size={16} /></button>
           <div style={{ color: '#00FFD1', fontSize: '0.68rem', letterSpacing: '0.12em', marginBottom: '0.8rem' }}>{t('addMember', lang).replace('+ ', '')}</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
-            <input type="text" className="form-input" value={fn} onChange={event => setFn(event.target.value)} placeholder={t('firstName', lang)} />
-            <input type="text" className="form-input" value={ln} onChange={event => setLn(event.target.value)} placeholder={t('lastName', lang)} />
-            <input type="number" className="form-input" value={by} onChange={event => setBy(event.target.value)} placeholder={t('birthYear', lang)} min="1850" max={new Date().getFullYear()} />
-            <select className="form-select" value={rel} onChange={event => setRel(event.target.value)}>
+            <input type="text" className="form-input" aria-label={t('firstName', lang)} value={fn} onChange={event => setFn(event.target.value)} placeholder={t('firstName', lang)} />
+            <input type="text" className="form-input" aria-label={t('lastName', lang)} value={ln} onChange={event => setLn(event.target.value)} placeholder={t('lastName', lang)} />
+            <input type="number" className="form-input" aria-label={t('birthYear', lang)} value={by} onChange={event => setBy(event.target.value)} placeholder={t('birthYear', lang)} min="1850" max={new Date().getFullYear()} />
+            <select className="form-select" aria-label={t('relation', lang)} value={rel} onChange={event => setRel(event.target.value)}>
               {['parent', 'child', 'sibling', 'grandparent', 'partner'].map(relation => <option key={relation} value={relation}>{t(relation, lang)}</option>)}
             </select>
           </div>
           <label style={{ display: 'block', fontSize: '0.57rem', color: 'rgba(239,246,255,.35)', margin: '0.7rem 0 0.3rem' }}>{t('relativeTo', lang)}</label>
-          <select className="form-select" value={relativeTo} onChange={event => setRelativeTo(Number(event.target.value))}>
+          <select className="form-select" aria-label={t('relativeTo', lang)} value={relativeTo} onChange={event => setRelativeTo(Number(event.target.value))}>
             {isDemoTree ? <option value={relativeTo}>{lang === 'fr' ? 'Premier membre réel' : 'First real member'}</option> : treeNodes.map(node => <option key={node.id} value={node.id}>{node.n}</option>)}
           </select>
           <button className="btn-primary" onClick={addMember}>{t('addToTree', lang)}</button>
@@ -746,7 +754,7 @@ function FamilyTree() {
       )}
 
       {selectedMem && (
-        <div className="glass-card" style={{ marginTop: '0.9rem', borderColor: `${genColor(selectedMem.gen)}55` }}>
+        <div className="glass-card tree-edit-panel" style={{ marginTop: '0.9rem', borderColor: `${genColor(selectedMem.gen)}55` }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: '0.7rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
               <span style={{ width: 38, height: 38, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: `${genColor(selectedMem.gen)}18`, color: genColor(selectedMem.gen) }}><UserRound size={19} /></span>
@@ -822,6 +830,6 @@ function FamilyTree() {
           )) : <div style={{ fontSize: '0.65rem', color: 'rgba(239,246,255,0.3)', paddingTop: '0.4rem' }}>{t('noMessages', lang)}</div>}
         </div>
       )}
-    </div>
+    </section>
   );
 }

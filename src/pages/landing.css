@@ -61,3 +61,9 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+.folio select { -webkit-appearance:none; appearance:none; color-scheme:dark; min-height:44px; padding-inline-end:1.6rem; background-color:var(--void);
+  background-image:linear-gradient(45deg,transparent 50%,var(--gold) 50%),linear-gradient(135deg,var(--gold) 50%,transparent 50%);
+  background-position:right .9rem center,right .55rem center; background-size:.35rem .35rem; background-repeat:no-repeat; border-radius:.4rem; }
+.landing-page[dir=rtl] .folio select { background-position:left .55rem center,left .9rem center; }
+:root[data-theme=paper] .folio select { color-scheme:light; }

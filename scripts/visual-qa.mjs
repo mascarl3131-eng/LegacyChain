@@ -89,6 +89,8 @@ try {
 
       await page.goto(base);
       await skip.waitFor();
+      // Keep the brief welcome visible while taking the visual regression screenshot.
+      await page.locator('.welcome-language select').focus();
       assert.equal(await page.evaluate(() => localStorage.getItem('legacychain-onboarding')), null);
       await capture('onboarding');
       await skip.click();

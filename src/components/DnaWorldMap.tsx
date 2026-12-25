@@ -3,7 +3,7 @@ import { Mercator } from '@visx/geo';
 import { feature } from 'topojson-client';
 import type { FeatureCollection, Geometry } from 'geojson';
 import type { Topology, GeometryCollection } from 'topojson-specification';
-import { CHART_COLORS, COORD_MAP } from '@/lib/data';
+import { CHART_COLORS, COORD_MAP } from '@/lib/geoData';
 import type { OriginRow } from '@/lib/data';
 import worldAtlas from 'world-atlas/countries-110m.json';
 

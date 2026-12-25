@@ -1,3 +1,6 @@
+import { draftStorage, guestJourneyKey } from '../lib/vault';
+import { useFamilyDraft } from '@/lib/familySync';
+import { useOnline } from '../lib/connectivity';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Briefcase, Car, Globe2, GraduationCap, Landmark, MapPin, Music, Plus, Star, Trash2 } from 'lucide-react';
 import { useStore } from '@/lib/store';
@@ -54,7 +57,7 @@ function journeyItems(data: JourneyData): JourneyItem[] {
 
 function readLocal(storageKey: string): JourneyItem[] {
   try {
-    const saved = localStorage.getItem(storageKey);
+    const saved = draftStorage.getItem(storageKey);
     return saved ? journeyItems(JSON.parse(saved)) : [];
   } catch {
     return [];
@@ -63,22 +66,38 @@ function readLocal(storageKey: string): JourneyItem[] {
 
 export default function LifeJourneyTab() {
   const { familyName, session, activeFamilyId } = useStore();
-  const storageKey = `legacychain-life-journey-${JSON.stringify([session?.user.id || 'guest', activeFamilyId, session ? null : familyName])}`;
+  if (!session) return <GuestJourney key={familyName} name={familyName} />;
+  const storageKey = `legacychain-life-journey-${JSON.stringify([session.user.id, activeFamilyId, null])}`;
   return <JourneyEditor key={storageKey} storageKey={storageKey} familyId={session ? activeFamilyId : null} />;
+}
+
+function GuestJourney({name}: {name:string}) {
+  const {lang} = useStore();
+  const [id,setId] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    void guestJourneyKey(name).then(value => { if (active) setId(value); })
+      .catch(() => { if (active) setId(''); });
+    return () => { active = false; };
+  }, [name]);
+  if (id === '') return <p role="alert">{lang === 'fr' ? 'Stockage local indisponible.' : 'Local storage unavailable.'}</p>;
+  return id ? <JourneyEditor storageKey={id} familyId={null} /> : <p role="status">{t('loading',lang)}</p>;
 }
 
 function JourneyEditor({ storageKey, familyId }: { storageKey: string; familyId: string | null }) {
   const { lang, session, showNotif } = useStore();
   const [mode, setMode] = useState<JourneySection>('cities');
+  const { draft, raw, save, discard, loaded, acknowledged } = useFamilyDraft('journey');
+  const online = useOnline();
+  const revision = useRef<string | null>(draft?.revision ?? null);
   const [journey, setJourney] = useState<JourneyState | null>(() => (
-    familyId ? null : { items: readLocal(storageKey), canEdit: true, edited: false }
+    draft ? {items: draft.payload.items as JourneyItem[], canEdit: true, edited: true} : familyId ? null : { items: readLocal(storageKey), canEdit: true, edited: false }
   ));
-  const pendingSave = useRef(Promise.resolve());
   const getToken = useEffectEvent(() => session?.access_token);
   const notifyCloudError = useEffectEvent(() => showNotif(t('familyCloudError', lang), '#FF6B6B'));
 
   useEffect(() => {
-    if (!familyId) return;
+    if (!familyId || raw || !online || acknowledged.current) return;
     const controller = new AbortController();
     const load = async () => {
       try {
@@ -91,8 +110,10 @@ function JourneyEditor({ storageKey, familyId }: { storageKey: string; familyId:
         if (!Array.isArray(data?.items) && !Array.isArray(data?.cities) && !Array.isArray(data?.cars)) {
           throw new Error('Invalid journey response');
         }
-        const cloudItems = journeyItems(data);
-        const items = cloudItems.length || data.updatedAt ? cloudItems : readLocal(storageKey);
+        const items = journeyItems(data);
+        if (controller.signal.aborted) return;
+        loaded();
+        revision.current = data.updatedAt ?? null;
         if (!controller.signal.aborted) setJourney({ items, canEdit: true, edited: false });
       } catch {
         if (controller.signal.aborted) return;
@@ -102,47 +123,20 @@ function JourneyEditor({ storageKey, familyId }: { storageKey: string; familyId:
     };
     void load();
     return () => controller.abort();
-  }, [familyId, storageKey]);
+  }, [familyId, storageKey, raw, online, loaded, acknowledged]);
 
   useEffect(() => {
-    if (!journey?.canEdit) return;
+    if (session || !journey?.canEdit || !journey.edited) return;
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ items: journey.items }));
+      draftStorage.setItem(storageKey, JSON.stringify({ items: journey.items }));
     } catch {
       // Storage can be disabled or full. The cloud save can still proceed.
     }
-  }, [journey, storageKey]);
-
-  useEffect(() => {
-    if (!familyId || !journey?.canEdit || !journey.edited) return;
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      pendingSave.current = pendingSave.current.then(async () => {
-        if (cancelled) return;
-        try {
-          const response = await fetch('/api/family-journey', {
-            method: 'PUT',
-            headers: {
-              Authorization: `Bearer ${getToken()}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ familyId, items: journey.items }),
-          });
-          if (!response.ok) throw new Error('Journey saving failed');
-        } catch {
-          if (!cancelled) notifyCloudError();
-        }
-      });
-    }, 450);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [familyId, journey]);
+  }, [journey, storageKey, session]);
 
   const inputStyle = {
     width: '100%', padding: '.62rem', borderRadius: 9, border: '1px solid rgba(0,255,209,.14)',
-    background: 'rgba(2,6,23,.6)', color: '#EFF6FF', fontFamily: "'DM Mono',monospace", fontSize: '.62rem',
+    background: 'rgba(2,6,23,.6)', color: '#EFF6FF', fontFamily: "'DM Mono',monospace", fontSize: '.78rem',
   } as const;
   const cardStyle = { padding: '.75rem', borderRadius: 8, background: 'rgba(0,255,209,.025)', border: '1px solid rgba(0,255,209,.12)' } as const;
 
@@ -150,59 +144,70 @@ function JourneyEditor({ storageKey, familyId }: { storageKey: string; familyId:
   const activeItems = journey?.items.filter(item => item.section === mode) ?? [];
 
   const editItems = (edit: (items: JourneyItem[]) => JourneyItem[]) => {
-    setJourney(previous => previous?.canEdit ? { ...previous, items: edit(previous.items), edited: true } : previous);
+    if (!journey?.canEdit) return;
+    const items = edit(journey.items);
+    if (familyId && !save({items}, revision.current)) return;
+    setJourney({ ...journey, items, edited: true });
   };
 
   const updateItem = (id: string, patch: Partial<JourneyItem>) => {
     editItems(items => items.map(item => item.id === id && item.section === mode ? { ...item, ...patch } : item));
   };
 
+  if (session && !familyId || (!journey && !online)) {
+    return <p role="status">{lang === 'fr' ? 'Connexion requise pour ouvrir le parcours familial.' : 'Connect to load the family journey.'}</p>;
+  }
   if (!journey) {
     return (
       <div>
-        <div className="font-display" style={{ fontSize: '.95rem', color: '#00FFD1', letterSpacing: '.15em', marginBottom: '.3rem' }}>{t('lifeJourneyTitle', lang)}</div>
-        <p style={{ color: 'rgba(239,246,255,.42)', fontSize: '.6rem', lineHeight: 1.6, margin: '0 0 1rem' }}>{t('lifeJourneySubtitle', lang)}</p>
-        <div className="glass-card" style={{ textAlign: 'center', color: 'rgba(239,246,255,.6)' }}>{t('loading', lang)}</div>
+        <h2 className="font-display interior-title">{t('lifeJourneyTitle', lang)}</h2>
+        <p style={{ color: 'var(--text-muted)', fontSize: '.78rem', lineHeight: 1.6, margin: '0 0 1rem' }}>{t('lifeJourneySubtitle', lang)}</p>
+        <div className="glass-card" style={{ textAlign: 'center', color: 'var(--text-muted)' }}>{t('loading', lang)}</div>
       </div>
     );
   }
 
   return (
     <div>
-      <div className="font-display" style={{ fontSize: '.95rem', color: '#00FFD1', letterSpacing: '.15em', marginBottom: '.3rem' }}>{t('lifeJourneyTitle', lang)}</div>
-      <p style={{ color: 'rgba(239,246,255,.42)', fontSize: '.6rem', lineHeight: 1.6, margin: '0 0 1rem' }}>{t('lifeJourneySubtitle', lang)}</p>
+      <h2 className="font-display interior-title">{t('lifeJourneyTitle', lang)}</h2>
+      <p style={{ color: 'var(--text-muted)', fontSize: '.78rem', lineHeight: 1.6, margin: '0 0 1rem' }}>{t('lifeJourneySubtitle', lang)}</p>
 
-      <div className="glass-card" style={{ padding: '.55rem', marginBottom: '.9rem', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '.45rem' }}>
+      <div className="journey-sections">
         {SECTIONS.map(section => {
           const config = SECTION_CONFIG[section];
           const Icon = config.icon;
           const active = mode === section;
           return (
-            <button key={section} type="button" className="btn-sec" onClick={() => setMode(section)} style={{ minHeight: 42, borderColor: active ? config.accent : undefined, color: active ? config.accent : undefined, justifyContent: 'center' }}>
-              <Icon size={14} /> {t(config.labelKey, lang)}
+            <button key={section} type="button" className="journey-section" aria-pressed={active} onClick={() => setMode(section)}>
+              <Icon size={23} aria-hidden="true" /> <span>{t(config.labelKey, lang)}</span>
             </button>
           );
         })}
       </div>
 
+      {draft?.conflict && <p role="alert">
+        {lang === 'fr' ? 'La famille a modifié cette version. Sauvegarde suspendue. Copiez vos changements avant de continuer.' : 'Family version changed. Sync paused. Copy your changes before continuing.'}
+        <button type="button" onClick={discard}>{lang === 'fr' ? 'Recharger la version familiale' : 'Reload family version'}</button>
+      </p>}
+      {raw && !draft?.conflict && <p role="status">{lang === 'fr' ? 'Synchronisation en attente' : 'Sync pending'}</p>}
       <fieldset className="glass-card" disabled={!journey.canEdit}>
-        <button type="button" className="btn" onClick={() => {
+        <button type="button" className="journey-add" disabled={journey.items.length >= 240} onClick={() => {
           const entry = { id: makeId(), section: mode, title: '', place: '', from: '', to: '', note: '' };
-          editItems(items => [...items, entry]);
+          setJourney({...journey, items: [...journey.items, entry], edited:true});
         }} style={{ width: '100%', marginBottom: '.8rem', borderColor: activeConfig.accent, color: activeConfig.accent }}>
           <Plus size={14} /> {t(activeConfig.addKey, lang)}
         </button>
-        {activeItems.length === 0 && <div style={{ textAlign: 'center', color: 'rgba(239,246,255,.28)', fontSize: '.6rem', padding: '1rem' }}>{t(activeConfig.emptyKey, lang)}</div>}
+        {activeItems.length === 0 && <div style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '.95rem', padding: '1.65rem' }}>{t(activeConfig.emptyKey, lang)}</div>}
         <div style={{ display: 'grid', gap: '.7rem' }}>
           {activeItems.map(entry => (
             <article key={entry.id} style={cardStyle}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.45rem', marginBottom: '.45rem' }}>
-                <input style={inputStyle} placeholder={t(activeConfig.titleKey, lang)} value={entry.title} onChange={event => updateItem(entry.id, { title: event.target.value })} />
-                <input style={inputStyle} placeholder={t(activeConfig.placeKey, lang)} value={entry.place} onChange={event => updateItem(entry.id, { place: event.target.value })} />
-                <input style={inputStyle} placeholder={t('dateFrom', lang)} value={entry.from} onChange={event => updateItem(entry.id, { from: event.target.value })} />
-                <input style={inputStyle} placeholder={t('dateTo', lang)} value={entry.to} onChange={event => updateItem(entry.id, { to: event.target.value })} />
+                <input aria-label={t(activeConfig.titleKey,lang)} style={inputStyle} maxLength={140} placeholder={t(activeConfig.titleKey, lang)} value={entry.title} onChange={event => updateItem(entry.id, { title: event.target.value })} />
+                <input aria-label={t(activeConfig.placeKey,lang)} style={inputStyle} maxLength={140} placeholder={t(activeConfig.placeKey, lang)} value={entry.place} onChange={event => updateItem(entry.id, { place: event.target.value })} />
+                <input aria-label={t('dateFrom',lang)} style={inputStyle} maxLength={40} placeholder={t('dateFrom', lang)} value={entry.from} onChange={event => updateItem(entry.id, { from: event.target.value })} />
+                <input aria-label={t('dateTo',lang)} style={inputStyle} maxLength={40} placeholder={t('dateTo', lang)} value={entry.to} onChange={event => updateItem(entry.id, { to: event.target.value })} />
               </div>
-              <input style={inputStyle} placeholder={t('memoryNote', lang)} value={entry.note} onChange={event => updateItem(entry.id, { note: event.target.value })} />
+              <input aria-label={t('memoryNote',lang)} style={inputStyle} maxLength={300} placeholder={t('memoryNote', lang)} value={entry.note} onChange={event => updateItem(entry.id, { note: event.target.value })} />
               <button type="button" className="btn-sec" aria-label={t('delete', lang)} onClick={() => editItems(items => items.filter(item => item.id !== entry.id || item.section !== mode))} style={{ marginTop: '.5rem', color: '#FF6B9D' }}><Trash2 size={13} /></button>
             </article>
           ))}

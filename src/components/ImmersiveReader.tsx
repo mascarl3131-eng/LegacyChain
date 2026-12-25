@@ -1,22 +1,33 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '@/lib/store';
 import { t } from '@/lib/i18n';
+import { BookOpen, Volume2, VolumeX, X } from 'lucide-react';
 
 export default function ImmersiveReader() {
   const { immersiveMsg, setImmersiveMsg, lang } = useStore();
+  const readerRef = useRef<HTMLDialogElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [soundOn, setSoundOn] = useState(false);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  useEffect(() => () => { if(audioCtxRef.current) void audioCtxRef.current.close().catch(() => {}); }, []);
+
+  useEffect(() => {
+    const node = readerRef.current;
+    if (!immersiveMsg || !node) return;
+    node.showModal();
+    return () => node.close();
+  }, [immersiveMsg]);
 
   useEffect(() => {
     if (!immersiveMsg) {
       if (intervalRef.current) clearInterval(intervalRef.current);
-      if (audioCtxRef.current) audioCtxRef.current.suspend();
+      if (audioCtxRef.current) void audioCtxRef.current.suspend().catch(() => {});
       setSoundOn(false);
       return;
     }
 
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -58,13 +69,15 @@ export default function ImmersiveReader() {
     return () => cancelAnimationFrame(animId);
   }, [immersiveMsg]);
 
+
+
   useEffect(() => {
     if (!soundOn || !immersiveMsg) return;
 
     try {
       if (!audioCtxRef.current) audioCtxRef.current = new AudioContext();
       const ctx = audioCtxRef.current;
-      ctx.resume();
+      void ctx.resume().catch(() => {});
 
       const notes = [261.6, 293.7, 329.6, 349.2, 392];
       let ni = 0;
@@ -88,6 +101,7 @@ export default function ImmersiveReader() {
 
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
+      if (audioCtxRef.current) void audioCtxRef.current.suspend().catch(() => {});
     };
   }, [soundOn, immersiveMsg]);
 
@@ -98,40 +112,21 @@ export default function ImmersiveReader() {
   if (!immersiveMsg) return null;
 
   return (
-    <div
-      className="dark-surface"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 450,
-        background: 'rgba(4,3,10,0.97)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        flexDirection: 'column',
-      }}
-    >
-      <canvas ref={canvasRef} style={{ position: 'absolute', inset: 0 }} />
-      <div style={{ position: 'relative', zIndex: 2, textAlign: 'center', maxWidth: '90vw', padding: '1.5rem' }}>
-        <div style={{ fontSize: '0.68rem', color: '#00FFD1', letterSpacing: '0.2em', marginBottom: '1.2rem' }}>
-          {immersiveMsg.a.toUpperCase()} · {immersiveMsg.y}
-        </div>
-        <div className="font-display" style={{ fontSize: 'clamp(1rem,4vw,1.6rem)', color: '#EFF6FF', lineHeight: 1.95 }}>
-          {immersiveMsg.text}
-        </div>
+    <dialog ref={readerRef} className="immersive-reader" aria-labelledby="reader-author"
+      onCancel={event => { event.preventDefault(); setImmersiveMsg(null); }}>
+      <canvas ref={canvasRef} aria-hidden="true" />
+      <div className="reader-toolbar">
+        <button type="button" aria-label={t('close',lang)} onClick={() => setImmersiveMsg(null)}><X size={22} aria-hidden="true"/>{t('close',lang)}</button>
+        <button type="button" aria-pressed={soundOn} onClick={toggleSound}>{soundOn ? <Volume2 size={20} aria-hidden="true"/> : <VolumeX size={20} aria-hidden="true"/>}{t('sound',lang)}{soundOn ? ' · '+t('soundOn',lang) : ''}</button>
       </div>
-      <button
-        onClick={() => setImmersiveMsg(null)}
-        style={{ position: 'absolute', top: '1.2rem', right: '1.2rem', zIndex: 3, background: 'transparent', border: '1px solid rgba(0,255,209,0.13)', color: 'rgba(239,246,255,0.35)', fontFamily: "'DM Mono',monospace", fontSize: '0.7rem', padding: '0.35rem 0.7rem', borderRadius: 4, cursor: 'pointer' }}
-      >
-        × {t('close', lang)}
-      </button>
-      <button
-        onClick={toggleSound}
-        style={{ position: 'absolute', bottom: 'calc(1.2rem + 32px)', right: '1.2rem', zIndex: 3, background: 'transparent', border: '1px solid rgba(0,255,209,0.13)', color: 'rgba(239,246,255,0.35)', fontFamily: "'DM Mono',monospace", fontSize: '0.7rem', padding: '0.35rem 0.7rem', borderRadius: 4, cursor: 'pointer' }}
-      >
-        {soundOn ? `♫ ${t('soundOn', lang)}` : `♫ ${t('sound', lang)}`}
-      </button>
-    </div>
+      <article className="reader-leaf">
+        <BookOpen size={31} strokeWidth={1.4} aria-hidden="true"/>
+        <h2 id="reader-author">{immersiveMsg.a} <span>· {immersiveMsg.y}</span></h2>
+        <p>{immersiveMsg.text}</p>
+        {immersiveMsg.photo && <img src={immersiveMsg.photo} alt={t('familyPhoto',lang)}/>}
+        {immersiveMsg.audioUrl && <audio src={immersiveMsg.audioUrl} controls preload="metadata" aria-label={t('familyVoiceRecording',lang)}/>}
+        {immersiveMsg.videoUrl && <video src={immersiveMsg.videoUrl} controls playsInline preload="metadata" aria-label={t('familyMediaGallery',lang)}/>}
+      </article>
+    </dialog>
   );
 }

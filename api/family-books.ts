@@ -26,10 +26,10 @@ function validBookData(value: unknown): value is Record<string, string> {
 }
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
+  res.setHeader('Cache-Control', 'private, no-store');
   const user = await getAuthenticatedUser(req);
   if (!user) return res.status(401).json({ error: 'Authentication required' });
   const admin = getAdminSupabase();
-  res.setHeader('Cache-Control', 'private, no-store');
   const founder = user.email_confirmed_at && user.email?.toLowerCase() === 'mascarl3131@gmail.com';
   if (!founder) {
     const { data, error } = await admin.from('premium_entitlements').select('status')
@@ -48,7 +48,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       .eq('family_id', familyId)
       .order('updated_at', { ascending: false });
 
-    if (error) return res.status(500).json({ error: error.message });
+    if (error) return res.status(500).json({ error: 'Unable to load family books' });
     const books = ((data || []) as FamilyBookRow[]).map(row => ({
       authorId: row.author_id,
       authorName: row.author_name,
@@ -64,17 +64,16 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const familyId = String(body.familyId || '');
     if (!familyId || !await membership(admin, familyId, user.id)) return res.status(403).json({ error: 'Family access required' });
 
-    const authorName = String(body.authorName || user.user_metadata?.full_name || user.email?.split('@')[0] || 'Member').trim().slice(0, 120);
+    const authorName = String(body.authorName || '').trim().slice(0, 120);
     const { data, expectedUpdatedAt } = body;
     if (!validBookData(data)) return res.status(422).json({ error: 'Invalid book. Use up to 200 answers of 3000 characters each.' });
-    if (expectedUpdatedAt !== null && (typeof expectedUpdatedAt !== 'string' || !Number.isFinite(Date.parse(expectedUpdatedAt)))) {
-      return res.status(428).json({ error: 'Reload the book before saving.' });
-    }
-
     // An insert cannot overwrite another device's new book. Updates must match
     // the version the editor read, even when two requests arrive together.
-    const next = Math.max(Date.now(), expectedUpdatedAt ? Date.parse(expectedUpdatedAt) + 1 : 0);
-    const changes = { author_name: authorName || 'Member', data, updated_at: new Date(next).toISOString() };
+    const previous = expectedUpdatedAt === null ? 0
+      : typeof expectedUpdatedAt === 'string' ? Date.parse(expectedUpdatedAt) : NaN;
+    const next = new Date(Math.max(Date.now(), previous + 1));
+    if (!Number.isFinite(next.getTime())) return res.status(428).json({ error: 'Reload the book before saving.' });
+    const changes = { author_name: authorName || 'Member', data, updated_at: next.toISOString() };
     const table = admin.from('family_books');
     const mutation = expectedUpdatedAt === null
       ? table.insert({ family_id: familyId, author_id: user.id, ...changes })
@@ -82,8 +81,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const { data: saved, error } = await mutation.select('author_id,author_name,data,updated_at').maybeSingle();
 
     if (error?.code === '23505' || (!saved && !error)) return res.status(409).json({ error: 'Book changed. Review the latest version before saving.' });
-    if (error) return res.status(500).json({ error: error.message });
-    if (!saved) return res.status(500).json({ error: 'Unable to save the book.' });
+    if (error || !saved) return res.status(500).json({ error: 'Unable to save the book.' });
     return res.status(200).json({
       book: {
         authorId: saved.author_id,

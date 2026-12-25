@@ -91,6 +91,7 @@ function legacyCars(items: JourneyItem[]): CarEntry[] {
 }
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
+  res.setHeader?.('Cache-Control', 'private, no-store');
   const user = await getAuthenticatedUser(req);
   if (!user) return res.status(401).json({ error: 'Authentication required' });
   const admin = getAdminSupabase();
@@ -105,7 +106,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       .eq('family_id', familyId)
       .maybeSingle();
 
-    if (error) return res.status(500).json({ error: error.message });
+    if (error) return res.status(500).json({ error: 'Unable to load family journey' });
     const items = mergeStoredItems(data?.cities, data?.cars);
     return res.status(200).json({
       cities: legacyCities(items),
@@ -120,22 +121,34 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const familyId = String(body.familyId || '');
     if (!familyId || !await membership(admin, familyId, user.id)) return res.status(403).json({ error: 'Family access required' });
 
+    if ('items' in body ? !Array.isArray(body.items) || body.items.length > 240
+      : !Array.isArray(body.cities) || body.cities.length > 100 || !Array.isArray(body.cars) || body.cars.length > 100) {
+      return res.status(400).json({ error: 'Invalid family journey' });
+    }
     const items = Array.isArray(body.items) ? sanitizeJourneyItems(body.items) : null;
     const cities = items ?? sanitizeCities(body.cities);
     const cars = items ? legacyCars(items) : sanitizeCars(body.cars);
 
-    const { error } = await admin
-      .from('family_journeys')
-      .upsert({
-        family_id: familyId,
-        cities,
-        cars,
-        updated_by: user.id,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'family_id' });
-
-    if (error) return res.status(500).json({ error: error.message });
-    return res.status(200).json({ ok: true });
+    const row = {
+      family_id: familyId, cities, cars, updated_by: user.id, updated_at: new Date().toISOString(),
+    };
+    const table = admin.from('family_journeys');
+    // Older clients do not send a revision. Offline drafts must match the version they edited.
+    if (!('expectedUpdatedAt' in body)) {
+      const { error } = await table.upsert(row, { onConflict: 'family_id' });
+      if (error) return res.status(500).json({ error: 'Unable to save family journey' });
+      return res.status(200).json({ ok: true, updatedAt: row.updated_at });
+    }
+    const revision = body.expectedUpdatedAt;
+    if (revision !== null && (typeof revision !== 'string' || !Number.isFinite(Date.parse(revision)))) {
+      return res.status(400).json({ error: 'Invalid revision' });
+    }
+    const write = revision === null ? table.insert(row)
+      : table.update(row).eq('family_id', familyId).eq('updated_at', revision);
+    const { data, error } = await write.select('updated_at').maybeSingle();
+    if (error?.code === '23505' || (!error && !data)) return res.status(409).json({ error: 'Version conflict' });
+    if (error) return res.status(500).json({ error: 'Unable to save family journey' });
+    return res.status(200).json({ ok: true, updatedAt: data?.updated_at });
   }
 
   return res.status(405).json({ error: 'Method not allowed' });

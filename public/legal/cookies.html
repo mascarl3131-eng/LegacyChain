@@ -8,12 +8,23 @@
   <style>body{margin:0;background:#04030a;color:#eff6ff;font-family:Arial,sans-serif;line-height:1.65}main{max-width:860px;margin:auto;padding:32px 18px}h1,h2{color:#00ffd1}a{color:#00ffd1}.muted{color:#a8b3c7}section{border:1px solid rgba(0,255,209,.14);border-radius:14px;padding:18px;margin:16px 0;background:rgba(0,255,209,.025)}</style>
 </head>
 <body><main>
-  <h1>Politique cookies</h1>
-  <p class="muted">Dernière mise à jour : 25 juin 2026</p>
+  <h1>Cookies et stockage local</h1>
+  <p class="muted">Mise à jour le 22 décembre 2026</p>
   <section><h2>1. Cookies nécessaires</h2><p>LegacyChain peut utiliser des cookies ou stockages locaux nécessaires à la connexion, la sécurité, la langue, l’installation PWA et les préférences d’interface.</p></section>
-  <section><h2>2. Stockage local</h2><p>Certaines données non sensibles peuvent être sauvegardées localement sur votre appareil, par exemple préférences, brouillons, parcours de vie ou contenus non synchronisés.</p></section>
+  <section><h2>2. Stockage local</h2>
+    <p>Lorsque vous réagissez à une publication publique ou la signalez, un identifiant aléatoire enregistré dans ce navigateur permet notamment de distinguer les actions des invités. Il reste dans le profil jusqu’à la suppression des données du site.</p>
+    <p>Les brouillons, photos, enregistrements et parcours de vie peuvent contenir des informations privées. LegacyChain utilise une base locale du navigateur (IndexedDB) pour chiffrer et conserver ces contenus sur cet appareil. Certains identifiants et types de fichiers restent visibles dans le profil du navigateur.</p>
+    <p>Le navigateur conserve aussi des fichiers de l’application pour permettre son ouverture hors connexion. Sur un appareil partagé, utilisez un profil de navigateur personnel. Le mode invité peut afficher les données laissées par une autre personne dans le même profil.</p>
+  </section>
   <section><h2>3. Services tiers</h2><p>Google, Supabase, Stripe ou Vercel peuvent utiliser des cookies nécessaires à leurs services respectifs.</p></section>
-  <section><h2>4. Gestion</h2><p>Vous pouvez supprimer les cookies et données de site depuis les réglages de votre navigateur. Certaines fonctions peuvent alors ne plus fonctionner correctement.</p></section>
+  <section id="audience"><h2>4. Mesure d’audience facultative</h2>
+    <p>Par défaut, l’application n’envoie pas d’événement de visite à notre tableau de bord. Si vous activez cette option, nous comptons les visites et les visiteurs à l’aide d’un identifiant pseudonyme calculé à partir de votre adresse IP et du navigateur. Le serveur enregistre aussi la date, la page, la campagne éventuelle, le site d’origine, le type de navigateur et le pays approximatif.</p>
+    <p>Ce choix est enregistré pour ce profil de navigateur. Vous pouvez le modifier ici à tout moment. Il prend effet à la prochaine ouverture de l’application. Le refus ne limite aucune fonction. Il ne supprime pas les visites déjà enregistrées ni les journaux techniques des prestataires.</p>
+    <label style="display:flex;gap:.7rem;align-items:center;padding:.75rem 0;cursor:pointer"><input type="checkbox" id="visit-choice" disabled style="width:22px;height:22px">Autoriser la mesure d’audience</label>
+    <p role="status" id="visit-status">Mesure désactivée par défaut. JavaScript est nécessaire pour modifier le choix.</p>
+    <script src="/legal/audience.js" defer></script>
+  </section>
+  <section><h2>5. Effacement</h2><p>Effacer les données du site dans le navigateur peut supprimer définitivement les brouillons et médias présents uniquement sur cet appareil. Avant de le faire, vérifiez la synchronisation et conservez une sauvegarde externe des éléments à garder.</p></section>
   <p><a href="/">Retour à LegacyChain</a></p>
 </main></body>
 </html>

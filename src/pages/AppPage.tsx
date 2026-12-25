@@ -1,9 +1,12 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { useOnline } from '../lib/connectivity';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Bug } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { t } from '@/lib/i18n';
 import { getDemoMsgs, getDemoHumanity } from '@/lib/data';
 import AppNav from '@/components/AppNav';
+import WorkspaceNav from '@/components/WorkspaceNav';
+import WorkspaceIntro from '@/components/WorkspaceIntro';
 import SideMenu from '@/components/SideMenu';
 import BottomTicker from '@/components/BottomTicker';
 import MobileTabBar from '@/components/MobileTabBar';
@@ -30,29 +33,30 @@ const TABS: Record<string, React.FC> = {
 };
 
 export default function AppPage() {
+  const online = useOnline();
   const { page, tab, user, session, lang, familyName, activeFamilyId, msgs, hMsgs, setActiveFamilyId, setMsgs, setHMsgs, showNotif } = useStore();
   const [bugReportOpen, setBugReportOpen] = useState(false);
+  const scrollRegion = useRef<HTMLElement>(null);
+  useEffect(() => { scrollRegion.current?.scrollTo({top:0,behavior:'instant'}); }, [tab]);
 
   useEffect(() => {
     if (page === 'app' && user) {
       if (!session && !msgs.length) setMsgs(getDemoMsgs(lang));
       if (!hMsgs.length) setHMsgs(getDemoHumanity(lang));
-      const timer = setTimeout(() => {
-        showNotif(`${t('welcome', lang)}, ${user.first} ✦`, '#00FFD1');
-      }, 800);
-      return () => clearTimeout(timer);
+
     }
-  }, [hMsgs.length, lang, msgs.length, page, session, setHMsgs, setMsgs, showNotif, user]);
+  }, [hMsgs.length, lang, msgs.length, page, session, setHMsgs, setMsgs, user]);
 
   useEffect(() => {
-    if (page !== 'app' || !session) return;
+    if (page !== 'app' || !session || !online) return;
     let active = true;
     const headers = { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' };
 
     const loadCloudFamily = async () => {
       const familiesResponse = await fetch('/api/families', { headers });
       const familiesData = await familiesResponse.json().catch(() => ({}));
-      if (!familiesResponse.ok) throw new Error(familiesData.error || 'Family loading failed');
+      if (!active || !navigator.onLine) return;
+      if (!familiesResponse.ok || !Array.isArray(familiesData.families)) throw new Error(familiesData.error || 'Family loading failed');
 
       const families = Array.isArray(familiesData.families) ? familiesData.families : [];
       const activeFamilyIsAvailable = activeFamilyId && families.some((item: { family?: { id?: string } }) => item.family?.id === activeFamilyId);
@@ -69,6 +73,7 @@ export default function AppPage() {
       }
       if (!active) return;
       setActiveFamilyId(familyId);
+      if (familyId !== activeFamilyId) return;
 
       const messagesResponse = await fetch(`/api/family-messages?familyId=${encodeURIComponent(familyId)}`, { headers });
       const messagesData = await messagesResponse.json().catch(() => ({}));
@@ -76,17 +81,24 @@ export default function AppPage() {
       if (active) setMsgs(messagesData.messages || []);
     };
 
-    const runLoad = () => loadCloudFamily().catch(error => {
+    let busy = false;
+    const runLoad = async () => {
+      if (busy || !navigator.onLine) return;
+      busy = true;
+      try { await loadCloudFamily(); }
+      catch (error) {
+      if (!active || !navigator.onLine) return;
       console.error('Family cloud loading:', error);
       if (active) showNotif(t('familyCloudError', lang), '#FF6B6B');
-    });
+      } finally { busy = false; }
+    };
     void runLoad();
     const timer = window.setInterval(() => void runLoad(), 5000);
     return () => {
       active = false;
       window.clearInterval(timer);
     };
-  }, [activeFamilyId, familyName, lang, page, session, setActiveFamilyId, setMsgs, showNotif, user?.last]);
+  }, [activeFamilyId, familyName, lang, online, page, session, setActiveFamilyId, setMsgs, showNotif, user?.last]);
 
   if (page !== 'app') return null;
 
@@ -95,10 +107,11 @@ export default function AppPage() {
   return (
     <div style={{ position: 'fixed', inset: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <AppNav />
+      <WorkspaceNav />
       <SideMenu />
 
-      <div
-        className="app-scroll-region"
+       <main
+        ref={scrollRegion} className="app-scroll-region"
         style={{
           position: 'fixed',
           top: 46,
@@ -110,10 +123,11 @@ export default function AppPage() {
           zIndex: 10,
         }}
       >
-        <div style={{ maxWidth: 520, margin: '0 auto', padding: '1rem' }}>
+        <div className="app-content-frame" data-tab={tab} style={{ maxWidth: tab === 'tree' ? 1120 : tab === 'book' ? 760 : 520, margin: '0 auto', padding: '1rem' }}>
+          <WorkspaceIntro key={session ? 'member' : 'guest'} />
           <Suspense fallback={<progress aria-label="Loading" />}><TabComponent key={JSON.stringify([session?.user.id, activeFamilyId])} /></Suspense>
         </div>
-      </div>
+      </main>
 
       <BottomTicker />
       <MobileTabBar />
@@ -125,14 +139,14 @@ export default function AppPage() {
         title={t('reportBug', lang)}
         style={{
           position: 'fixed', right: 14, bottom: 78, zIndex: 120,
-          width: 42, height: 42, borderRadius: '50%', display: 'grid', placeItems: 'center',
-          border: '1px solid rgba(0,255,209,.38)', background: 'rgba(4,3,10,.94)',
-          color: '#00FFD1', cursor: 'pointer', boxShadow: '0 8px 30px rgba(0,0,0,.4)',
+          width: 44, height: 44, borderRadius: '50%', display: 'grid', placeItems: 'center',
+          border: '1px solid var(--menu-border)', background: 'var(--menu-bg)',
+          color: 'var(--menu-active)', cursor: 'pointer', boxShadow: '0 8px 24px rgba(0,0,0,.2)',
         }}
       >
         <Bug size={18} />
       </button>
-      <BugReportModal open={bugReportOpen} onClose={() => setBugReportOpen(false)} />
+      {bugReportOpen && <BugReportModal key={session?.user.id ?? 'guest'} open onClose={() => setBugReportOpen(false)} />}
     </div>
   );
 }

@@ -122,8 +122,9 @@ export default function LandingPage() {
       </aside>
       <p>{t('sealedVisibilityNote',lang)}</p>
       {counters && <p>{counters.fam} {t('families',lang)} · {counters.msg} {t('messages',lang)} · {counters.cap} {t('capsules',lang)}</p>}
-      <footer>{['privacy','terms','cookies','data-deletion'].map((slug,i) =>
-        <a key={slug} href={`/legal/${slug}.html`}>{t(['privacyPolicy','termsPolicy','cookiesPolicy','dataDeletionPolicy'][i],lang)}</a>)}</footer>
+      <footer>{['privacy','terms','cookies','data-deletion','refund'].map((slug,i) =>
+        <a key={slug} href={`/legal/${slug}.html`}>{t(['privacyPolicy','termsPolicy','cookiesPolicy','dataDeletionPolicy','refundPolicy'][i],lang)}</a>)}
+        <a href="/support.html">{lang === 'fr' ? 'Assistance' : 'Support'}</a></footer>
     </div>
   </main>;
 }

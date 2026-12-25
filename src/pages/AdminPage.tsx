@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { BarChart3, Crown, ShieldCheck } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { t } from '@/lib/i18n';
+import SupportInbox from '@/components/SupportInbox';
 
 const ADMIN_EMAILS = new Set(['mascarl3131@gmail.com']);
 
@@ -28,7 +29,7 @@ export default function AdminPage() {
     setPreviewLoading(false);
   };
 
-  const isAdmin = Boolean(session?.user.email && ADMIN_EMAILS.has(session.user.email.toLowerCase()));
+  const isAdmin = Boolean(session?.user.email_confirmed_at && session.user.email && ADMIN_EMAILS.has(session.user.email.toLowerCase()));
 
   useEffect(() => {
     if (!session?.access_token || !isAdmin) return;
@@ -82,6 +83,10 @@ export default function AdminPage() {
             <div style={{ fontSize: '0.58rem', color: 'rgba(239,246,255,0.35)', letterSpacing: '0.1em' }}>PREMIUM</div>
           </div>
         </div>
+
+        {session?.access_token && (
+          <SupportInbox key={`${session.user.id}:${session.expires_at}`} token={session.access_token} />
+        )}
 
         <section className="glass-card" style={{ marginBottom: '1.5rem', borderColor: 'rgba(255,179,71,.3)', background: 'linear-gradient(135deg,rgba(255,179,71,.07),rgba(192,132,252,.04))' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '.6rem', marginBottom: '.6rem' }}>

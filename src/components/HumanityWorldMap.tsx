@@ -4,7 +4,7 @@ import { feature } from 'topojson-client';
 import type { FeatureCollection, Geometry } from 'geojson';
 import type { Topology, GeometryCollection } from 'topojson-specification';
 import worldAtlas from 'world-atlas/countries-110m.json';
-import { COORD_MAP } from '@/lib/data';
+import { COORD_MAP } from '@/lib/geoData';
 
 type AtlasTopology = Topology<{ countries: GeometryCollection }>;
 

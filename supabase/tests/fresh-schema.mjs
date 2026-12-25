@@ -1,0 +1,97 @@
+import {PGlite} from '@electric-sql/pglite';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
+import {readdirSync} from 'node:fs';
+const db=new PGlite({extensions:{pgcrypto}});
+const migration=name=>readFileSync('supabase/migrations/'+name+'.sql','utf8');
+const id=n=>'00000000-0000-4000-8000-00000000000'+n;
+const [f,a,b,c,d]=[1,2,3,4,5].map(id);
+await db.exec(`
+create role anon; create role authenticated; create role service_role bypassrls;
+create schema auth; create schema storage;
+create table auth.users(id uuid primary key);
+insert into auth.users values ('${a}'),('${b}'),('${c}'),('${d}');
+create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('app.uid',true),'')::uuid$$;
+grant usage on schema auth,storage to authenticated,service_role;
+create table storage.objects(id int,bucket_id text,name text);
+create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;
+alter table storage.objects enable row level security;
+grant select on storage.objects to authenticated;
+create publication supabase_realtime;
+`);
+const migrations = readdirSync('supabase/migrations').filter(x=>x.endsWith('.sql')).sort();
+// Preserve published migration IDs. Family storage references families, so
+// the historical same-day files must run in dependency order on a fresh DB.
+assert.ok(migrations.includes('20260621_family_spaces.sql'));
+assert.ok(migrations.includes('20260621_family_messages_storage.sql'));
+const move=migrations.splice(migrations.indexOf('20260621_family_spaces.sql'),1);
+migrations.splice(migrations.indexOf('20260621_family_messages_storage.sql'),0,...move);
+for(const filename of migrations) {
+  try {await db.exec(migration(filename.slice(0,-4)));console.log('OK',filename);}
+  catch(error){console.error('FAILED',filename,error.message);await db.close();process.exit(1);}
+}
+assert.equal((await db.query("select count(*)::int n from pg_tables where schemaname='public' and rowsecurity")).rows[0].n,15);
+assert.equal((await db.query("select count(*)::int n from pg_publication_tables where pubname='supabase_realtime' and tablename='premium_entitlements'")).rows[0].n,1);
+await db.exec(`
+insert into families(id,name,owner_id) values('${f}','QA','${a}');
+insert into family_members(family_id,user_id,role) values ('${f}','${a}','owner'),('${f}','${b}','member');
+insert into family_invitations(family_id,created_by,token_hash,invited_email,role) values
+ ('${f}','${a}','email','qa@example.invalid','admin'),('${f}','${a}','open',null,'member'),
+ ('${f}','${b}','revoked',null,'member'),('${f}','${a}','oldadmin',null,'admin'),('${f}','${a}','expired',null,'member');
+update family_invitations set expires_at=now()-interval '1 day' where token_hash='expired';
+insert into family_messages(family_id,author_id,author_name,message,emotion,message_type,unlock_year,video_path)
+ select '${f}','${a}','QA',n::text,'love',case when n=1 then 'standard' else 'capsule' end,
+ case when n=3 then 2250 when n=4 then 2020 else null end,'${f}/${a}/'||n from generate_series(1,4) n;
+insert into storage.objects select n,'family-media','${f}/${a}/'||n from generate_series(1,4) n;
+`);
+const rows=async sql=>(await db.query(sql)).rows;
+for (const role of ['anon','authenticated']) {
+ const permissions=await rows("select has_function_privilege('"+role+"','public.accept_family_invitation(text,uuid,text)','execute') can");
+ assert.equal(permissions[0].can,false);
+ assert.equal((await rows("select has_table_privilege('"+role+"','public.family_trees','select') can"))[0].can,false);
+}
+for(const [user,expected] of [[a,[1,2,3,4]],[b,[1,4]],[c,[]]]) {
+ await db.exec("set app.uid='"+user+"';set role authenticated;");
+ assert.deepEqual((await rows('select message::int n from family_messages order by n')).map(r=>r.n),expected);
+ assert.deepEqual((await rows('select id from storage.objects order by id')).map(r=>r.id),expected);
+ await db.exec('reset role');
+}
+console.log('RLS: author, relative, outsider; normal, sealed, undated and opened messages and media passed.');
+await db.exec('set role service_role');
+async function accept(hash,user,email=null){
+ return (await db.query('select public.accept_family_invitation($1,$2,$3) f',[hash,user,email])).rows[0].f;
+}
+for(const hash of ['revoked','expired','oldadmin','missing','email'])assert.equal(await accept(hash,c),null);
+assert.equal(await accept('email',c,'other@example.invalid'),null);
+assert.equal(await accept('open',a),null);
+assert.equal(await accept('open',b),null);
+assert.equal(await accept('email',c,'QA@example.invalid'),f);
+assert.equal(await accept('open',d),f);
+assert.equal(await accept('open',c),null);
+assert.deepEqual((await rows('select role from family_members order by user_id')).map(r=>r.role),['owner','member','admin','member']);
+assert.equal((await rows('select id from family_invitations where accepted_at is not null')).length,2);
+console.log('Service-only RPC: confirmed email, invalid issuer, expiry, replay and role preservation passed.');
+// Disposable in-memory PGlite only. Check residual data before designing erasure.
+await db.exec('reset role');
+await assert.rejects(db.exec("delete from auth.users where id='"+a+"'"), e=>e.constraint==='families_owner_id_fkey');
+await db.exec(`
+insert into bug_reports(reporter_id,contact_email,description,category,status,created_at)
+ values ('${c}','qa@example.invalid','Test retention','data','closed',now()-interval '91 days'),
+ ('${b}',null,'Still open','data','new',now()-interval '91 days');
+insert into humanity_messages(author_id,display_name,country,message,emotion,audience)
+ values ('${c}','Fixture','France','Test public','hope','humanity');
+insert into page_views(created_at) values(now()-interval '31 days'),(now());
+update family_invitations set expires_at=now()-interval '31 days' where token_hash='expired';
+delete from auth.users where id='${c}';
+`);
+assert.deepEqual(await rows("select reporter_id,contact_email from bug_reports where status='closed'"),
+ [{reporter_id:null,contact_email:'qa@example.invalid'}]);
+assert.deepEqual(await rows("select author_id,display_name from humanity_messages where message='Test public' and status='published'"),
+ [{author_id:null,display_name:'Fixture'}]);
+assert.equal((await rows("select 1 from family_members where user_id='"+c+"'")).length,0);
+assert.deepEqual(await rows(readFileSync('supabase/tests/retention-review.sql','utf8')),
+ [{old_visits:1,old_invites:1,tickets_to_review:1}]);
+console.log('Local deletion simulated: owner protected, membership removed, residual public content and contact confirmed. Aggregate review passed.');
+await db.close();

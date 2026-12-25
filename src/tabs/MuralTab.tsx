@@ -1,3 +1,4 @@
+import { draftStorage } from '../lib/vault';
 import { useRef, useState, useEffect, useCallback } from 'react';
 import { Download, Redo2, RotateCcw, Save, Trash2, Undo2 } from 'lucide-react';
 import { useStore } from '@/lib/store';
@@ -9,7 +10,8 @@ type Tool = 'brush' | 'glow' | 'eraser';
 const COLORS = ['#00FFD1', '#C084FC', '#FFB347', '#FF6B9D', '#EFF6FF', '#FF2D55'];
 
 export default function MuralTab() {
-  const { lang, premium, user, familyName, msgs, setUpgradeOpen } = useStore();
+  const { lang, premium, user, familyName, msgs, setUpgradeOpen, session, activeFamilyId, showNotif } = useStore();
+  const muralKey = 'legacychain-mural-' + JSON.stringify([session?.user.id ?? 'guest', activeFamilyId]);
   const familyMedia = msgs.filter(message => message.photo || message.audioUrl || message.videoUrl);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [tool, setTool] = useState<Tool>('brush');
@@ -20,7 +22,7 @@ export default function MuralTab() {
   const historyIndexRef = useRef(-1);
   const [historyState, setHistoryState] = useState({ index: -1, count: 0 });
 
-  const saveSnapshot = useCallback(() => {
+  const saveSnapshot = useCallback((persist = true) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const snapshot = canvas.toDataURL();
@@ -28,9 +30,10 @@ export default function MuralTab() {
     historyRef.current.push(snapshot);
     if (historyRef.current.length > 20) historyRef.current.shift();
     historyIndexRef.current = historyRef.current.length - 1;
-    localStorage.setItem(`legacychain-mural-${familyName}`, snapshot);
+    try { if (persist) draftStorage.setItem(muralKey, snapshot); }
+    catch { showNotif(lang === 'fr' ? 'Fresque non enregistrée sur cet appareil' : 'Could not save mural locally', '#FFBB66'); }
     setHistoryState({ index: historyIndexRef.current, count: historyRef.current.length });
-  }, [familyName]);
+  }, [muralKey, lang, showNotif]);
 
   useEffect(() => {
     if (!premium) return;
@@ -42,9 +45,9 @@ export default function MuralTab() {
     const resize = () => {
       const parent = canvas.parentElement;
       if (!parent) return;
-      canvas.width = parent.offsetWidth;
-      canvas.height = 260;
       if (!canvas.dataset.init) {
+        canvas.width = parent.offsetWidth;
+        canvas.height = Math.max(260, Math.round(canvas.getBoundingClientRect().height));
         ctx.fillStyle = '#04030A';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         for (let i = 0; i < 80; i++) {
@@ -54,13 +57,13 @@ export default function MuralTab() {
           ctx.fill();
         }
         canvas.dataset.init = '1';
-        const stored = localStorage.getItem(`legacychain-mural-${familyName}`);
+        const stored = draftStorage.getItem(muralKey);
         if (stored) {
           const image = new Image();
-          image.onload = () => { ctx.drawImage(image, 0, 0, canvas.width, canvas.height); saveSnapshot(); };
+          image.onload = () => { ctx.drawImage(image, 0, 0, canvas.width, canvas.height); saveSnapshot(false); };
           image.src = stored;
         } else {
-          saveSnapshot();
+          saveSnapshot(false);
         }
       }
     };
@@ -70,7 +73,7 @@ export default function MuralTab() {
       const r = canvas.getBoundingClientRect();
       const cx = 'touches' in e ? e.touches[0]?.clientX ?? e.changedTouches[0].clientX : e.clientX;
       const cy = 'touches' in e ? e.touches[0]?.clientY ?? e.changedTouches[0].clientY : e.clientY;
-      return { x: cx - r.left, y: cy - r.top };
+      return { x: (cx - r.left) * canvas.width / Math.max(r.width,1), y: (cy - r.top) * canvas.height / Math.max(r.height,1) };
     };
 
     const start = (e: MouseEvent | TouchEvent) => {
@@ -111,6 +114,7 @@ export default function MuralTab() {
     canvas.addEventListener('touchstart', start, { passive: false });
     canvas.addEventListener('touchmove', move, { passive: false });
     canvas.addEventListener('touchend', end);
+    canvas.addEventListener('touchcancel', end);
 
     return () => {
       canvas.removeEventListener('mousedown', start);
@@ -120,8 +124,9 @@ export default function MuralTab() {
       canvas.removeEventListener('touchstart', start);
       canvas.removeEventListener('touchmove', move);
       canvas.removeEventListener('touchend', end);
+      canvas.removeEventListener('touchcancel', end);
     };
-  }, [premium, tool, color, familyName, saveSnapshot]);
+  }, [premium, tool, color, muralKey, saveSnapshot]);
 
   const restoreSnapshot = (index: number) => {
     const canvas = canvasRef.current;
@@ -133,6 +138,8 @@ export default function MuralTab() {
     image.onload = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      try { draftStorage.setItem(muralKey, snapshot); }
+      catch { showNotif(lang === 'fr' ? 'Fresque non enregistrée sur cet appareil' : 'Could not save mural locally', '#FFBB66'); }
       historyIndexRef.current = index;
       setHistoryState({ index, count: historyRef.current.length });
     };
@@ -187,10 +194,10 @@ export default function MuralTab() {
   if (!premium) {
     return (
       <div>
-        <div className="font-display" style={{ fontSize: '0.95rem', color: '#00FFD1', letterSpacing: '0.15em', marginBottom: '0.3rem' }}>{t('navMural', lang)}</div>
-        <div style={{ fontSize: '0.68rem', color: 'rgba(239,246,255,0.35)', letterSpacing: '0.1em', marginBottom: '1.5rem' }}>{t('muralSub', lang)}</div>
+        <h2 className="font-display interior-title">{t('navMural', lang)}</h2>
+        <p className="mural-local-note">{t('muralAutosave',lang)}</p>
         <div className="glass-card" style={{ textAlign: 'center' }}>
-          <p style={{ fontSize: '0.72rem', color: 'rgba(255,179,71,0.7)', marginBottom: '0.75rem', lineHeight: 1.65 }}>🎨 {t('muralPremiumDesc', lang)}</p>
+          <p style={{ fontSize: '.83rem', color: 'rgba(255,179,71,0.7)', marginBottom: '0.75rem', lineHeight: 1.65 }}>🎨 {t('muralPremiumDesc', lang)}</p>
           <button className="btn-amber" style={{ marginTop: 0 }} onClick={() => setUpgradeOpen(true)}>✦ {t('unlockBtn', lang)}</button>
         </div>
       </div>
@@ -199,53 +206,53 @@ export default function MuralTab() {
 
   return (
     <div>
-      <div className="font-display" style={{ fontSize: '0.95rem', color: '#00FFD1', letterSpacing: '0.15em', marginBottom: '0.3rem' }}>{t('navMural', lang)}</div>
-      <div style={{ fontSize: '0.68rem', color: 'rgba(239,246,255,0.35)', letterSpacing: '0.1em', marginBottom: '1.5rem' }}>{t('muralSub', lang)}</div>
+      <h2 className="font-display interior-title">{t('navMural', lang)}</h2>
+      <p className="mural-local-note">{t('muralAutosave',lang)}</p>
 
-      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.75rem', alignItems: 'center' }}>
+      <div className="mural-toolbar">
         <button className="btn-sec" disabled={historyState.index <= 0} onClick={() => restoreSnapshot(historyIndexRef.current - 1)} aria-label="Undo"><Undo2 size={14} /></button>
         <button className="btn-sec" disabled={historyState.index >= historyState.count - 1} onClick={() => restoreSnapshot(historyIndexRef.current + 1)} aria-label="Redo"><Redo2 size={14} /></button>
         {(['brush', 'glow', 'eraser'] as Tool[]).map(tl => (
-          <button key={tl} className="btn-sec" style={{ fontSize: '0.62rem', borderColor: tool === tl ? '#00FFD1' : undefined, color: tool === tl ? '#00FFD1' : undefined }} onClick={() => setTool(tl)}>
+          <button key={tl} aria-pressed={tool === tl} className="btn-sec" style={{ fontSize: '.83rem', borderColor: tool === tl ? '#00FFD1' : undefined, color: tool === tl ? '#00FFD1' : undefined }} onClick={() => setTool(tl)}>
             {tl === 'brush' ? `✏️ ${t('brush', lang)}` : tl === 'glow' ? `✨ ${t('glow', lang)}` : `⬜ ${t('erase', lang)}`}
           </button>
         ))}
-        <button className="btn-sec" style={{ fontSize: '0.62rem' }} onClick={addText}>T {t('textTool', lang)}</button>
-        <button className="btn-sec" style={{ fontSize: '0.62rem' }} onClick={addYear}>📅 {t('yearTool', lang)}</button>
-        <div style={{ display: 'flex', gap: '0.3rem', marginLeft: '0.2rem' }}>
+        <button className="btn-sec" style={{ fontSize: '.83rem' }} onClick={addText}>T {t('textTool', lang)}</button>
+        <button className="btn-sec" style={{ fontSize: '.83rem' }} onClick={addYear}>📅 {t('yearTool', lang)}</button>
+        <div className="mural-palette">
           {COLORS.map(c => (
-            <div key={c} onClick={() => setColor(c)} style={{ width: 20, height: 20, borderRadius: '50%', background: c, cursor: 'pointer', flexShrink: 0, border: color === c ? '2px solid #fff' : 'none' }} />
+            <button type="button" key={c} aria-label={c} aria-pressed={color === c} onClick={() => setColor(c)} className="mural-swatch"><span style={{background:c}}/></button>
           ))}
         </div>
       </div>
 
-      <div style={{ border: '1px solid rgba(0,255,209,0.13)', borderRadius: 12, overflow: 'hidden', touchAction: 'none' }}>
-        <canvas ref={canvasRef} style={{ width: '100%', display: 'block', cursor: 'crosshair', touchAction: 'none', height: 260 }} />
+      <div className="mural-canvas-frame">
+        <canvas ref={canvasRef} className="mural-canvas" aria-label={t('navMural',lang)} />
       </div>
 
-      <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.7rem' }}>
-        <button className="btn-sec" style={{ flex: 1, fontSize: '0.62rem', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: '.3rem' }} onClick={saveSnapshot}><Save size={13} /> {t('saveMural', lang)}</button>
-        <button className="btn-sec" style={{ flex: 1, fontSize: '0.62rem', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: '.3rem' }} onClick={exportPng}><Download size={13} /> {t('exportPng', lang)}</button>
-        <button className="btn-sec" style={{ fontSize: '0.62rem' }} onClick={clearCanvas} aria-label={t('clear', lang)}><Trash2 size={13} /></button>
+      <div className="mural-actions">
+        <button className="btn-sec" style={{ flex: 1, fontSize: '.83rem', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: '.3rem' }} onClick={() => saveSnapshot()}><Save size={13} /> {t('saveMural', lang)}</button>
+        <button className="btn-sec" style={{ flex: 1, fontSize: '.83rem', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: '.3rem' }} onClick={exportPng}><Download size={13} /> {t('exportPng', lang)}</button>
+        <button className="btn-sec" style={{ fontSize: '.83rem' }} onClick={clearCanvas} aria-label={t('clear', lang)}><Trash2 size={13} /></button>
       </div>
-      <div style={{ fontSize: '0.58rem', color: 'rgba(239,246,255,0.18)', textAlign: 'center', marginTop: '0.5rem' }}>
+      <div style={{ fontSize: '.83rem', color: 'var(--text-muted)', textAlign: 'center', marginTop: '0.5rem' }}>
         <RotateCcw size={10} style={{ display: 'inline', marginRight: 4 }} /> {t('muralAutosave', lang)} · {t('signed', lang)} : {user?.first} · {new Date().getFullYear()}
       </div>
 
       <section className="glass-card" style={{ marginTop: '1rem' }}>
-        <div style={{ color: '#00FFD1', fontSize: '.66rem', letterSpacing: '.12em', marginBottom: '.3rem' }}>{t('familyMediaGallery', lang)}</div>
-        <p style={{ color: 'rgba(239,246,255,.38)', fontSize: '.54rem', lineHeight: 1.6, margin: '0 0 .8rem' }}>{t('familyMediaGalleryDesc', lang)}</p>
+        <div style={{ color: '#00FFD1', fontSize: '.83rem', letterSpacing: '.12em', marginBottom: '.3rem' }}>{t('familyMediaGallery', lang)}</div>
+        <p style={{ color: 'var(--text-muted)', fontSize: '.83rem', lineHeight: 1.6, margin: '0 0 .8rem' }}>{t('familyMediaGalleryDesc', lang)}</p>
         {familyMedia.length ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: '.65rem' }}>
             {familyMedia.map(message => (
               <article key={message.id} style={{ padding: '.65rem', borderRadius: 10, background: 'rgba(0,255,209,.025)', border: '1px solid rgba(0,255,209,.12)' }}>
-                <div style={{ color: 'rgba(239,246,255,.7)', fontSize: '.6rem' }}>{message.a} · {message.y}</div>
+                <div style={{ color: 'var(--text-muted)', fontSize: '.83rem' }}>{message.a} · {message.y}</div>
                 <MessageMedia message={message} lang={lang} />
               </article>
             ))}
           </div>
         ) : (
-          <div style={{ textAlign: 'center', padding: '1rem', color: 'rgba(239,246,255,.28)', fontSize: '.58rem', border: '1px dashed rgba(0,255,209,.14)', borderRadius: 9 }}>{t('noFamilyMedia', lang)}</div>
+          <div style={{ textAlign: 'center', padding: '1rem', color: 'var(--text-muted)', fontSize: '.83rem', border: '1px dashed rgba(0,255,209,.14)', borderRadius: 9 }}>{t('noFamilyMedia', lang)}</div>
         )}
       </section>
     </div>

@@ -2,7 +2,7 @@
 
 Public app URL: https://thechainlegacy.com  
 Contact: mascarl3131@gmail.com  
-Offer: $10 lifetime premium access
+Offer: €9.99 lifetime premium access
 
 ## Funnel goal
 

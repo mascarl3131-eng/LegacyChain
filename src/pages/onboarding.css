@@ -1,0 +1,39 @@
+.welcome-heritage {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  color: var(--text);
+  background: radial-gradient(ellipse at 50% 34%, var(--void-light) 0%, var(--void) 65%);
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+}
+.welcome-controls { display:flex; justify-content:space-between; align-items:center; gap:1rem; width:min(100%,1120px); margin-inline:auto; }
+.welcome-language { display:flex; align-items:center; gap:.5rem; color:var(--amber); }
+.welcome-language select, .welcome-skip {
+  min-height:44px; color:var(--text); background:var(--void); border:1px solid var(--glass-border);
+  border-radius:.65rem; font:inherit; padding:.55rem .75rem; max-width:44vw;
+}
+.welcome-skip { color:var(--amber); cursor:pointer; }
+.welcome-center { margin:auto; width:min(100%,36rem); text-align:center; padding:1rem 0; }
+.welcome-emblem { color:var(--amber); width:112px; height:112px; margin-inline:auto; animation:welcome-emblem-in .55s ease-out both; }
+.welcome-emblem svg { display:block; width:100%; height:100%; object-fit:contain; }
+.welcome-brand { display:block; margin-top:1rem; color:var(--amber); font:600 1.05rem var(--display-font); letter-spacing:.15em; }
+.welcome-center h1 { color:var(--text); font:500 clamp(2.5rem,8vw,4.25rem)/1.1 var(--display-font); margin:.7rem 0 .45rem; text-wrap:balance; overflow-wrap:anywhere; }
+.welcome-center p { color:var(--text-muted); font-size:clamp(1rem,3vw,1.15rem); line-height:1.55; margin:0 auto 1.4rem; max-width:30rem; text-wrap:balance; }
+.welcome-continue { min-height:48px; min-width:min(100%,15rem); border:1px solid var(--amber); border-radius:.65rem; color:#091424; background:#EDCA87; font:700 1rem var(--body-font); padding:.65rem 1.4rem; cursor:pointer; }
+.welcome-language select:focus-visible,.welcome-skip:focus-visible,.welcome-continue:focus-visible { outline:3px solid var(--amber);outline-offset:3px; }
+@keyframes welcome-emblem-in { from { opacity:.3;transform:translateY(6px) scale(.97) } to { opacity:1;transform:none } }
+@media (prefers-reduced-motion: reduce) { .welcome-emblem { animation:none } }
+@media (max-height:480px) { .welcome-emblem { width:70px;height:70px } .welcome-center { padding:.5rem 0 } .welcome-center h1 { font-size:2.2rem } }
+
+/* Explicit rendering prevents WebKit's light select surface with dark-theme text. */
+.welcome-language select {
+  -webkit-appearance:none; appearance:none; color-scheme:dark;
+  padding-inline-end:2rem; background-color:var(--void);
+  background-image:linear-gradient(45deg,transparent 50%,var(--amber) 50%),linear-gradient(135deg,var(--amber) 50%,transparent 50%);
+  background-position:right .95rem center,right .65rem center; background-size:.35rem .35rem; background-repeat:no-repeat;
+}
+.welcome-heritage[dir=rtl] .welcome-language select { background-position:left .65rem center,left 1rem center; }
+:root[data-theme=paper] .welcome-language select { color-scheme:light; }

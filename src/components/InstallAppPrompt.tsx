@@ -1,3 +1,4 @@
+import { rememberPreference } from '../lib/preferences';
 import { useState } from 'react';
 import { Download, Share, X } from 'lucide-react';
 import { useStore } from '@/lib/store';
@@ -5,21 +6,22 @@ import { t } from '@/lib/i18n';
 import { useInstallApp } from '@/lib/installApp';
 
 export default function InstallAppPrompt() {
-  const { page, lang } = useStore();
+  const { page, tab, lang } = useStore();
   const { canInstall, isIos, isStandalone, showHelp, install } = useInstallApp();
   const [dismissed, setDismissed] = useState(() => localStorage.getItem('legacychain-install-dismissed') === '1');
 
-  if (page !== 'app' || dismissed || isStandalone) return null;
+  // Show the install suggestion on the home tab only, never over a family editor.
+  if (page !== 'app' || tab !== 'humanity' || dismissed || isStandalone) return null;
   if (!canInstall && !isIos) return null;
 
   const close = () => {
     setDismissed(true);
-    localStorage.setItem('legacychain-install-dismissed', '1');
+    rememberPreference('legacychain-install-dismissed', '1');
   };
 
   return (
-    <div className="install-app-prompt">
-      <button type="button" onClick={close} className="install-close" aria-label="Close"><X size={14} /></button>
+    <div className="install-app-prompt" role="region" aria-label={t('installAppTitle',lang)}>
+      <button type="button" onClick={close} className="install-close" aria-label={t('close', lang)}><X size={14} /></button>
       <img src="/legacychain-icon.svg" alt="" />
       <div>
         <strong>{t('installAppTitle', lang)}</strong>
