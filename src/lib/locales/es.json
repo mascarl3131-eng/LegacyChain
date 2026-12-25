@@ -113,7 +113,7 @@
   "inviteBtn": "Invitar familia",
   "refreshApp": "Actualizar app",
   "treeTitle": "ÁRBOL GENEALÓGICO",
-  "treeSub": "Toca un nodo para ver mensajes",
+  "treeSub": "Elige a una persona para ver los vínculos familiares por generación.",
   "membersCount": "miembros",
   "generationsCount": "generaciones",
   "searchMember": "Buscar un familiar",
@@ -466,5 +466,17 @@
   "languageLoadError": "No se pudo cargar este idioma. Vuelve a conectarte e inténtalo de nuevo.",
   "previousPage": "Página anterior",
   "nextPage": "Página siguiente",
-  "sortVoices": "Ordenar las voces"
+  "sortVoices": "Ordenar las voces",
+  "treeGeneration": "Generación",
+  "treeReference": "Referencia:",
+  "treeClearFocus": "Vista general",
+  "treeFocusHint": "Selecciona a una persona para explorar el árbol desde su perspectiva.",
+  "treeReferencePerson": "Referencia",
+  "treeGrandchild": "Nieto/a",
+  "treeAncestor": "Ascendiente",
+  "treeDescendant": "Descendiente",
+  "treeSameGeneration": "Misma generación",
+  "treeAuntUncle": "Tío/a",
+  "treeNieceNephew": "Sobrino/a",
+  "treeCousin": "Primo/a"
 }

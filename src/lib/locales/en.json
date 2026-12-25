@@ -113,7 +113,7 @@
   "inviteBtn": "Invite Family",
   "refreshApp": "Refresh app",
   "treeTitle": "FAMILY TREE",
-  "treeSub": "Tap a node to see their messages",
+  "treeSub": "Choose a person to see family relationships by generation.",
   "membersCount": "members",
   "generationsCount": "generations",
   "searchMember": "Search a family member",
@@ -466,5 +466,17 @@
   "languageLoadError": "This language could not load. Reconnect and try again.",
   "previousPage": "Previous page",
   "nextPage": "Next page",
-  "sortVoices": "Sort voices"
+  "sortVoices": "Sort voices",
+  "treeGeneration": "Generation",
+  "treeReference": "Reference:",
+  "treeClearFocus": "Overview",
+  "treeFocusHint": "Select a person to explore the tree from their perspective.",
+  "treeReferencePerson": "Reference",
+  "treeGrandchild": "Grandchild",
+  "treeAncestor": "Ancestor",
+  "treeDescendant": "Descendant",
+  "treeSameGeneration": "Same generation",
+  "treeAuntUncle": "Aunt / uncle",
+  "treeNieceNephew": "Niece / nephew",
+  "treeCousin": "Cousin"
 }

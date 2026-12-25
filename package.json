@@ -13,7 +13,7 @@
     "check:i18n": "node scripts/check-i18n.mjs",
     "lint": "eslint .",
     "test:schema": "node supabase/tests/fresh-schema.mjs",
-    "test:launch": "node scripts/test-report-api.mjs && node scripts/test-support-inbox.mjs && node scripts/test-support-ui.mjs && node scripts/test-launch.mjs && node scripts/test-premium-welcome.mjs && node scripts/test-premium-interior.mjs && node scripts/test-i18n-loading.mjs && npm run test:workspace",
+    "test:launch": "node scripts/test-report-api.mjs && node scripts/test-support-inbox.mjs && node scripts/test-support-ui.mjs && node scripts/test-launch.mjs && node scripts/test-premium-welcome.mjs && node scripts/test-premium-interior.mjs && node scripts/test-i18n-loading.mjs && npm run test:workspace && node scripts/test-tree-generations.mjs",
     "test:desktop": "node scripts/test-windows.mjs --source",
     "test:storage": "node scripts/test-storage-recovery.mjs && node scripts/test-storage-recovery.mjs --webkit",
     "test:recovery": "node scripts/test-device-cloud.mjs && node scripts/test-device-backup.mjs",

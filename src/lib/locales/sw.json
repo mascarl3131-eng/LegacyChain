@@ -113,7 +113,7 @@
   "inviteBtn": "Alika familia",
   "refreshApp": "Onyesha upya programu",
   "treeTitle": "MTI WA FAMILIA",
-  "treeSub": "Gusa nodi kuona ujumbe",
+  "treeSub": "Chagua mtu ili kuona uhusiano wa familia kwa kizazi.",
   "membersCount": "wanafamilia",
   "generationsCount": "vizazi",
   "searchMember": "Tafuta mwanafamilia",
@@ -466,5 +466,17 @@
   "languageLoadError": "Lugha hii haikuweza kupakiwa. Unganisha tena na ujaribu tena.",
   "previousPage": "Ukurasa uliopita",
   "nextPage": "Ukurasa unaofuata",
-  "sortVoices": "Panga sauti"
+  "sortVoices": "Panga sauti",
+  "treeGeneration": "Kizazi",
+  "treeReference": "Marejeo:",
+  "treeClearFocus": "Muhtasari",
+  "treeFocusHint": "Chagua mtu ili kuchunguza mti wa familia kwa mtazamo wake.",
+  "treeReferencePerson": "Marejeo",
+  "treeGrandchild": "Mjukuu",
+  "treeAncestor": "Babu au nyanya wa ukoo",
+  "treeDescendant": "Mzao",
+  "treeSameGeneration": "Kizazi sawa",
+  "treeAuntUncle": "Mjomba / shangazi",
+  "treeNieceNephew": "Mpwa",
+  "treeCousin": "Binamu"
 }

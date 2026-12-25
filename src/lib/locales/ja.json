@@ -113,7 +113,7 @@
   "inviteBtn": "家族を招待する",
   "refreshApp": "アプリを更新",
   "treeTitle": "家系図",
-  "treeSub": "ノードをタップしてメッセージを見る",
+  "treeSub": "人物を選ぶと、世代ごとの家族関係が表示されます。",
   "membersCount": "人",
   "generationsCount": "世代",
   "searchMember": "家族を検索",
@@ -466,5 +466,17 @@
   "languageLoadError": "言語を読み込めませんでした。再接続してもう一度お試しください。",
   "previousPage": "前のページ",
   "nextPage": "次のページ",
-  "sortVoices": "声の並べ替え"
+  "sortVoices": "声の並べ替え",
+  "treeGeneration": "世代",
+  "treeReference": "基準：",
+  "treeClearFocus": "全体表示",
+  "treeFocusHint": "人物を選んで、その人を基準に家系図を見ましょう。",
+  "treeReferencePerson": "基準人物",
+  "treeGrandchild": "孫",
+  "treeAncestor": "祖先",
+  "treeDescendant": "子孫",
+  "treeSameGeneration": "同じ世代",
+  "treeAuntUncle": "おじ・おば",
+  "treeNieceNephew": "甥・姪",
+  "treeCousin": "いとこ"
 }

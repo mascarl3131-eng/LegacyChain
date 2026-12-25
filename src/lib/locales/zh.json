@@ -113,7 +113,7 @@
   "inviteBtn": "邀请家人",
   "refreshApp": "刷新应用",
   "treeTitle": "家族树",
-  "treeSub": "点击节点查看消息",
+  "treeSub": "选择一位成员，按代查看家庭关系。",
   "membersCount": "位成员",
   "generationsCount": "代",
   "searchMember": "搜索家庭成员",
@@ -466,5 +466,17 @@
   "languageLoadError": "无法加载此语言。请重新连接并重试。",
   "previousPage": "上一页",
   "nextPage": "下一页",
-  "sortVoices": "声音排序"
+  "sortVoices": "声音排序",
+  "treeGeneration": "世代",
+  "treeReference": "参照：",
+  "treeClearFocus": "总览",
+  "treeFocusHint": "选择一位成员，从其视角浏览家谱。",
+  "treeReferencePerson": "参照",
+  "treeGrandchild": "孙辈",
+  "treeAncestor": "祖先",
+  "treeDescendant": "后代",
+  "treeSameGeneration": "同一代",
+  "treeAuntUncle": "叔舅姑姨辈",
+  "treeNieceNephew": "侄甥辈",
+  "treeCousin": "堂表亲"
 }

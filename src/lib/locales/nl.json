@@ -113,7 +113,7 @@
   "inviteBtn": "Familie uitnodigen",
   "refreshApp": "App verversen",
   "treeTitle": "STAMBOOM",
-  "treeSub": "Tik op een knoop voor berichten",
+  "treeSub": "Kies iemand om familierelaties per generatie te bekijken.",
   "membersCount": "leden",
   "generationsCount": "generaties",
   "searchMember": "Zoek een familielid",
@@ -466,5 +466,17 @@
   "languageLoadError": "Deze taal kon niet worden geladen. Maak opnieuw verbinding en probeer nogmaals.",
   "previousPage": "Vorige pagina",
   "nextPage": "Volgende pagina",
-  "sortVoices": "Stemmen sorteren"
+  "sortVoices": "Stemmen sorteren",
+  "treeGeneration": "Generatie",
+  "treeReference": "Referentie:",
+  "treeClearFocus": "Overzicht",
+  "treeFocusHint": "Selecteer iemand om de stamboom vanuit diens perspectief te bekijken.",
+  "treeReferencePerson": "Referentie",
+  "treeGrandchild": "Kleinkind",
+  "treeAncestor": "Voorouder",
+  "treeDescendant": "Afstammeling",
+  "treeSameGeneration": "Dezelfde generatie",
+  "treeAuntUncle": "Oom / tante",
+  "treeNieceNephew": "Neef / nicht",
+  "treeCousin": "Neef / nicht"
 }

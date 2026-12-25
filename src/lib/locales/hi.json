@@ -113,7 +113,7 @@
   "inviteBtn": "परिवार को आमंत्रित करें",
   "refreshApp": "ऐप रीफ्रेश करें",
   "treeTitle": "वंश वृक्ष",
-  "treeSub": "संदेश देखने के लिए नोड टैप करें",
+  "treeSub": "पीढ़ी के अनुसार पारिवारिक संबंध देखने के लिए किसी व्यक्ति को चुनें।",
   "membersCount": "सदस्य",
   "generationsCount": "पीढ़ियाँ",
   "searchMember": "परिवार सदस्य खोजें",
@@ -466,5 +466,17 @@
   "languageLoadError": "यह भाषा लोड नहीं हो सकी। फिर से कनेक्ट होकर कोशिश करें।",
   "previousPage": "पिछला पेज",
   "nextPage": "अगला पेज",
-  "sortVoices": "आवाज़ें क्रमबद्ध करें"
+  "sortVoices": "आवाज़ें क्रमबद्ध करें",
+  "treeGeneration": "पीढ़ी",
+  "treeReference": "संदर्भ:",
+  "treeClearFocus": "पूरा वृक्ष",
+  "treeFocusHint": "किसी व्यक्ति को चुनकर उसके दृष्टिकोण से परिवार वृक्ष देखें।",
+  "treeReferencePerson": "संदर्भ",
+  "treeGrandchild": "पोता/पोती या नाती/नातिन",
+  "treeAncestor": "पूर्वज",
+  "treeDescendant": "वंशज",
+  "treeSameGeneration": "समान पीढ़ी",
+  "treeAuntUncle": "चाचा/मामा/बुआ/मौसी",
+  "treeNieceNephew": "भतीजा/भतीजी/भांजा/भांजी",
+  "treeCousin": "चचेरा/ममेरा/फुफेरा/मौसेरा भाई-बहन"
 }

@@ -7,16 +7,17 @@ import { useStore } from '@/lib/store';
 import { t } from '@/lib/i18n';
 import { INITIAL_TREE, TREE_LINKS } from '@/lib/treeSeed';
 import type { TreeNode } from '@/lib/data';
+import { relativeMemberLabels } from '@/lib/treeRelationships';
 import MessageMedia from '@/components/MessageMedia';
 import './premium-interior.css';
 
 const GEN_COLORS = ['#C084FC', '#00FFD1', '#FFB347'];
 const CARD_WIDTH = 152;
-const CARD_HEIGHT = 76;
+const CARD_HEIGHT = 94;
 const CARD_GAP = 66;
-const ROW_GAP = 122;
+const ROW_GAP = 142;
 const CANVAS_PAD_X = 72;
-const CANVAS_PAD_Y = 54;
+const CANVAS_PAD_Y = 45;
 const DEFAULT_ROOT_GEN = 1;
 const normalizePersonName = (name: string) => name
   .normalize('NFD')
@@ -62,6 +63,7 @@ function FamilyTree() {
   });
   const [showAdd, setShowAdd] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [focusId, setFocusId] = useState<number | null>(null);
   const [view, setView] = useState<'tree' | 'list'>('tree');
   const [generation, setGeneration] = useState<'all' | number>('all');
   const [query, setQuery] = useState('');
@@ -84,6 +86,7 @@ function FamilyTree() {
 
 
   const selectedMem = treeNodes.find(node => node.id === selectedId) || null;
+  const focusMem = treeNodes.find(node => node.id === focusId) || null;
   const editableRelatives = selectedMem ? treeNodes.filter(node => node.id !== selectedMem.id) : [];
 
   useEffect(() => {
@@ -127,27 +130,33 @@ function FamilyTree() {
     });
 
     const positions = new Map<number, { x: number; y: number }>();
-    const orderedGroups = new Map<number, TreeNode[]>();
-    let canvasWidth = 720;
+    let canvasWidth = 760;
 
     generationValues.forEach(gen => {
-      const items = (groups.get(gen) || []).slice().sort((a, b) => {
-        const parentScoreA = (parentsByChild.get(a.id) || [])
-          .map(id => positions.get(id)?.x)
-          .filter((x): x is number => typeof x === 'number');
-        const parentScoreB = (parentsByChild.get(b.id) || [])
-          .map(id => positions.get(id)?.x)
-          .filter((x): x is number => typeof x === 'number');
-        const aAnchor = parentScoreA.length ? parentScoreA.reduce((sum, x) => sum + x, 0) / parentScoreA.length : Number.POSITIVE_INFINITY;
-        const bAnchor = parentScoreB.length ? parentScoreB.reduce((sum, x) => sum + x, 0) / parentScoreB.length : Number.POSITIVE_INFINITY;
-        return aAnchor - bAnchor || a.b - b.b || a.n.localeCompare(b.n) || a.id - b.id;
-      });
-      orderedGroups.set(gen, items);
-      canvasWidth = Math.max(canvasWidth, (items.length * CARD_WIDTH) + (Math.max(0, items.length - 1) * CARD_GAP) + CANVAS_PAD_X * 2);
+      const count = (groups.get(gen) || []).length;
+      canvasWidth = Math.max(canvasWidth, (count * CARD_WIDTH) + (Math.max(0, count - 1) * CARD_GAP) + CANVAS_PAD_X * 2);
     });
-
     generationValues.forEach(gen => {
-      const items = orderedGroups.get(gen) || [];
+      const anchor = (node: TreeNode) => {
+        const parentPositions = (parentsByChild.get(node.id) || []).map(id => positions.get(id)?.x).filter((x): x is number => typeof x === 'number');
+        return parentPositions.length ? parentPositions.reduce((sum, x) => sum + x, 0) / parentPositions.length : Number.POSITIVE_INFINITY;
+      };
+      const sorted = (groups.get(gen) || []).slice().sort((a,b) => anchor(a)-anchor(b) || a.b-b.b || a.n.localeCompare(b.n) || a.id-b.id);
+      // Put known same-generation links and co-parents next to one another.
+      // Legacy links don't distinguish a partner from a sibling; proximity does not label either.
+      const items: TreeNode[] = [];
+      const pending = new Map(sorted.map(node => [node.id,node]));
+      const sharedChild = (a: number,b: number) => (childrenByParent.get(a)||[]).some(id =>
+        nodeMap.get(id)!.gen > gen && (childrenByParent.get(b)||[]).includes(id));
+      for(const node of sorted) {
+        if(!pending.delete(node.id)) continue;
+        items.push(node);
+        for(const peer of pending.values()) {
+          if(sharedChild(node.id,peer.id) || (childrenByParent.get(node.id)||[]).includes(peer.id) || (childrenByParent.get(peer.id)||[]).includes(node.id)) {
+            items.push(peer); pending.delete(peer.id);
+          }
+        }
+      }
       const totalWidth = items.length ? (items.length * CARD_WIDTH) + ((items.length - 1) * CARD_GAP) : 0;
       const startX = Math.max(CANVAS_PAD_X, (canvasWidth - totalWidth) / 2);
       const row = generationIndex.get(gen) || 0;
@@ -195,15 +204,45 @@ function FamilyTree() {
   })), [treeNodes, msgs, session]);
   const getNodeMsgs = (node: TreeNode) => nodeMessages.get(node.id) ?? [];
 
-  const generationLabel = (gen: number) => {
-    if (generationValues.length === 3) {
-      const sortedIndex = generationValues.indexOf(gen);
-      const key = ['genGrandparents', 'genParents', 'genChildren'][sortedIndex];
-      if (key) return t(key, lang);
-    }
-    const index = (generationIndex.get(gen) || 0) + 1;
-    return lang === 'fr' ? `Génération ${index}` : `Generation ${index}`;
+  const generationLabel = (gen: number) =>
+    t('treeGeneration', lang) + ' ' + new Intl.NumberFormat(lang).format(gen - (generationValues[0] ?? gen) + 1);
+  const relationLabels = useMemo(() => focusId===null ? new Map() : relativeMemberLabels(focusId,treeNodes,links), [treeNodes,links,focusId]);
+  const relationText = (node: TreeNode) => {
+    const key = relationLabels.get(node.id);
+    return key ? t(key, lang) : '';
   };
+
+  const selectFocus = (id: number) => {
+    setFocusId(id);
+    setSelectedId(id);
+    setRelativeTo(id);
+    setQuery('');
+    setGeneration('all');
+  };
+  const clearFocus = () => {
+    setFocusId(null);
+    setSelectedId(null);
+    window.requestAnimationFrame(() => centerTree());
+  };
+  const focusPosition = focusMem ? layout.positions.get(focusMem.id) : undefined;
+  const focusX = focusPosition?.x;
+  const focusY = focusPosition?.y;
+  useEffect(() => {
+    if (view !== 'tree' || focusX === undefined || focusY === undefined) return;
+    const frame = requestAnimationFrame(() => {
+      const scroller = canvasScrollerRef.current;
+      if(!scroller) return;
+      scroller.scrollTo({
+        left: Math.max(0,(focusX+CARD_WIDTH/2)*zoom-scroller.clientWidth/2),
+        top: Math.max(0,(focusY+CARD_HEIGHT/2)*zoom-scroller.clientHeight/2),
+        behavior:'auto',
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  },[focusId,focusX,focusY,view,zoom]);
+  useEffect(() => {
+    if(focusId !== null && !focusMem) setFocusId(null);
+  },[focusId,focusMem]);
 
   const getRelationMeta = useCallback((memberId: number) => {
     const outgoing = links.find(([from]) => from === memberId);
@@ -454,6 +493,7 @@ function FamilyTree() {
   };
 
   const resetView = () => {
+    clearFocus();
     setZoom(1);
     setGeneration('all');
     setQuery('');
@@ -597,6 +637,11 @@ function FamilyTree() {
         </button>
       </div>
 
+      <div className="tree-reference-bar" aria-live="polite">
+        {focusMem ? <><span><Focus size={17} aria-hidden="true" /> <span>{t('treeReference',lang)} <strong>{focusMem.n}</strong></span></span>
+          <button type="button" className="btn-sec" onClick={clearFocus}>{t('treeClearFocus',lang)}</button></> :
+          <span><Focus size={17} aria-hidden="true" /> {t('treeFocusHint',lang)}</span>}
+      </div>
       <div className="tree-generation-filters">
         {(['all', ...generationValues] as const).map(item => {
           const active = generation === item;
@@ -647,6 +692,11 @@ function FamilyTree() {
           >
             <div style={{ width: layout.canvasWidth * zoom, height: layout.canvasHeight * zoom, position: 'relative', marginInline: 'auto', overflow: 'hidden' }}>
               <div style={{ width: layout.canvasWidth, height: layout.canvasHeight, transform: `scale(${zoom})`, transformOrigin: 'top left', transition: 'transform .2s ease', position: 'relative' }}>
+                {generationValues.map((gen, row) => (
+                  <div key={gen} className="tree-generation-row" data-reference={focusMem?.gen===gen} style={{top:CANVAS_PAD_Y+row*ROW_GAP-38}}>
+                    <span>{generationLabel(gen)}</span>
+                  </div>
+                ))}
                 <svg aria-hidden="true" viewBox={`0 0 ${layout.canvasWidth} ${layout.canvasHeight}`} width={layout.canvasWidth} height={layout.canvasHeight} style={{ display: 'block' }}>
                 {links.map(([from, to], index) => {
                   const a = treeNodeMap.get(from);
@@ -655,34 +705,35 @@ function FamilyTree() {
                   const fromPos = layout.positions.get(a.id);
                   const toPos = layout.positions.get(b.id);
                   if (!fromPos || !toPos) return null;
-                  const ax = fromPos.x + CARD_WIDTH / 2;
-                  const bx = toPos.x + CARD_WIDTH / 2;
-                  const ay = fromPos.y + CARD_HEIGHT;
-                  const by = toPos.y;
                   if (a.gen === b.gen) {
                     const left = fromPos.x <= toPos.x ? fromPos : toPos;
                     const right = fromPos.x <= toPos.x ? toPos : fromPos;
                     const y = left.y + CARD_HEIGHT / 2;
-                    return <line key={index} x1={left.x + CARD_WIDTH} y1={y} x2={right.x} y2={y} stroke="var(--tree-peer-line)" strokeWidth="1.4" strokeLinecap="round" />;
+                    return <line key={index} x1={left.x + CARD_WIDTH} y1={y} x2={right.x} y2={y} stroke="var(--tree-peer-line)" strokeWidth="1.6" strokeDasharray="5 4" strokeLinecap="round" />;
                   }
-                  return <line key={index} x1={ax} y1={ay} x2={bx} y2={by} stroke="var(--tree-parent-line)" strokeWidth="1.4" strokeLinecap="round" />;
+                  const upper = a.gen < b.gen ? fromPos : toPos;
+                  const lower = a.gen < b.gen ? toPos : fromPos;
+                  const startX = upper.x + CARD_WIDTH/2, endX = lower.x + CARD_WIDTH/2;
+                  const startY = upper.y+CARD_HEIGHT, endY = lower.y;
+                  const bend = startY + Math.min(ROW_GAP-CARD_HEIGHT,endY-startY)/2;
+                  return <path key={index} d={'M '+startX+' '+startY+' V '+bend+' H '+endX+' V '+endY} fill="none" stroke="var(--tree-parent-line)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />;
                 })}
                 </svg>
 
                 {visibleNodes.map(node => {
                   const color = genColor(node.gen);
                   const nodeMsgs = getNodeMsgs(node);
-                  const active = selectedId === node.id;
+                  const active = focusId === node.id;
                   const pos = layout.positions.get(node.id) || { x: node.x, y: node.y };
                   return (
                   <button
                     type="button"
                     key={node.id}
                     className="tree-member-card" data-generation={Math.abs(node.gen) % GEN_COLORS.length}
-                    aria-label={[node.n,node.b,nodeMsgs.length ? nodeMsgs.length + ' ' + t('messages',lang) : ''].filter(Boolean).join(' ')}
+                    aria-label={[node.n,node.b,generationLabel(node.gen),relationText(node),nodeMsgs.length ? nodeMsgs.length + ' ' + t('messages',lang) : ''].filter(Boolean).join(' ')}
                     aria-pressed={active}
                     title={node.n}
-                    onClick={() => setSelectedId(node.id)}
+                    onClick={() => selectFocus(node.id)}
                     style={{
                       position: 'absolute', left: pos.x, top: pos.y, width: CARD_WIDTH, minHeight: CARD_HEIGHT,
                       cursor: 'pointer', padding: '0.55rem', textAlign: 'start',
@@ -695,6 +746,7 @@ function FamilyTree() {
                         <small className="tree-member-year">{' '}{node.b}{' '}</small>
                       </span>
                     </span>
+                    {relationText(node) && <small className="tree-relative-label">{relationText(node)}</small>}
                     {nodeMsgs.length > 0 && <span className="tree-message-badge" aria-hidden="true">{' '}{nodeMsgs.length}</span>}
                   </button>
                 );
@@ -705,15 +757,18 @@ function FamilyTree() {
         </div>
       ) : (
         <div style={{ display: 'grid', gap: '0.5rem', marginTop: '0.75rem' }}>
-          {visibleNodes.map(node => (
-            <button key={node.id} type="button" onClick={() => setSelectedId(node.id)} className="glass-card tree-list-member" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', textAlign: 'left', cursor: 'pointer', color: '#EFF6FF' }}>
+          {generationValues.map(gen => {
+            const members = visibleNodes.filter(node => node.gen===gen);
+            if(!members.length)return null;
+            return <section className="tree-list-generation" key={gen} aria-label={generationLabel(gen)}><h3>{generationLabel(gen)}</h3>{members.map(node => (
+            <button key={node.id} type="button" onClick={() => selectFocus(node.id)} aria-pressed={focusId===node.id} className="glass-card tree-list-member" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', textAlign: 'left', cursor: 'pointer', color: '#EFF6FF' }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                 <UserRound size={18} color={genColor(node.gen)} />
-                <span><strong style={{ display: 'block', fontSize: '0.7rem' }}>{node.n}</strong><small style={{ color: 'rgba(239,246,255,0.35)' }}>{generationLabel(node.gen)} · {node.b}</small></span>
+                <span><strong style={{ display: 'block', fontSize: '0.7rem' }}>{node.n}</strong><small style={{ color: 'rgba(239,246,255,0.35)' }}>{generationLabel(node.gen)} · {node.b}{relationText(node) && ' · '+relationText(node)}</small></span>
               </span>
               <span style={{ fontSize: '0.56rem', color: '#00FFD1' }}>{getNodeMsgs(node).length} {t('messages', lang)}</span>
             </button>
-          ))}
+          ))}</section>})}
         </div>
       )}
 

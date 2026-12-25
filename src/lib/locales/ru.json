@@ -113,7 +113,7 @@
   "inviteBtn": "Пригласить семью",
   "refreshApp": "Обновить приложение",
   "treeTitle": "СЕМЕЙНОЕ ДЕРЕВО",
-  "treeSub": "Нажмите на узел для просмотра сообщений",
+  "treeSub": "Выберите человека, чтобы увидеть родственные связи по поколениям.",
   "membersCount": "участников",
   "generationsCount": "поколения",
   "searchMember": "Найти члена семьи",
@@ -466,5 +466,17 @@
   "languageLoadError": "Не удалось загрузить язык. Подключитесь к сети и повторите попытку.",
   "previousPage": "Предыдущая страница",
   "nextPage": "Следующая страница",
-  "sortVoices": "Сортировать голоса"
+  "sortVoices": "Сортировать голоса",
+  "treeGeneration": "Поколение",
+  "treeReference": "Отсчёт:",
+  "treeClearFocus": "Общий вид",
+  "treeFocusHint": "Выберите человека, чтобы изучить дерево с его точки зрения.",
+  "treeReferencePerson": "Отсчёт",
+  "treeGrandchild": "Внук или внучка",
+  "treeAncestor": "Предок",
+  "treeDescendant": "Потомок",
+  "treeSameGeneration": "То же поколение",
+  "treeAuntUncle": "Дядя / тётя",
+  "treeNieceNephew": "Племянник / племянница",
+  "treeCousin": "Двоюродный брат / сестра"
 }

@@ -113,7 +113,7 @@
   "inviteBtn": "Familie einladen",
   "refreshApp": "App aktualisieren",
   "treeTitle": "STAMMBAUM",
-  "treeSub": "Knoten antippen für Nachrichten",
+  "treeSub": "Wähle eine Person, um Familienbeziehungen nach Generation zu sehen.",
   "membersCount": "Mitglieder",
   "generationsCount": "Generationen",
   "searchMember": "Familienmitglied suchen",
@@ -466,5 +466,17 @@
   "languageLoadError": "Diese Sprache konnte nicht geladen werden. Stelle die Verbindung wieder her und versuche es erneut.",
   "previousPage": "Vorherige Seite",
   "nextPage": "Nächste Seite",
-  "sortVoices": "Stimmen sortieren"
+  "sortVoices": "Stimmen sortieren",
+  "treeGeneration": "Generation",
+  "treeReference": "Bezugsperson:",
+  "treeClearFocus": "Übersicht",
+  "treeFocusHint": "Wähle eine Person aus, um den Stammbaum aus ihrer Sicht zu erkunden.",
+  "treeReferencePerson": "Bezugsperson",
+  "treeGrandchild": "Enkelkind",
+  "treeAncestor": "Vorfahre",
+  "treeDescendant": "Nachkomme",
+  "treeSameGeneration": "Gleiche Generation",
+  "treeAuntUncle": "Onkel / Tante",
+  "treeNieceNephew": "Neffe / Nichte",
+  "treeCousin": "Cousin/e"
 }

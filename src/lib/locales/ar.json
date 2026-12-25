@@ -113,7 +113,7 @@
   "inviteBtn": "دعوة العائلة",
   "refreshApp": "تحديث التطبيق",
   "treeTitle": "شجرة العائلة",
-  "treeSub": "اضغط على عقدة لرؤية الرسائل",
+  "treeSub": "اختر شخصًا لرؤية الروابط العائلية حسب الجيل.",
   "membersCount": "أفراد",
   "generationsCount": "أجيال",
   "searchMember": "ابحث عن فرد من العائلة",
@@ -466,5 +466,17 @@
   "languageLoadError": "تعذر تحميل هذه اللغة. أعد الاتصال وحاول مرة أخرى.",
   "previousPage": "الصفحة السابقة",
   "nextPage": "الصفحة التالية",
-  "sortVoices": "ترتيب الأصوات"
+  "sortVoices": "ترتيب الأصوات",
+  "treeGeneration": "الجيل",
+  "treeReference": "المرجع:",
+  "treeClearFocus": "نظرة عامة",
+  "treeFocusHint": "اختر شخصًا لاستكشاف شجرة العائلة من منظوره.",
+  "treeReferencePerson": "المرجع",
+  "treeGrandchild": "حفيد أو حفيدة",
+  "treeAncestor": "سلف",
+  "treeDescendant": "نسل",
+  "treeSameGeneration": "الجيل نفسه",
+  "treeAuntUncle": "عمّ أو عمّة / خال أو خالة",
+  "treeNieceNephew": "ابن أو ابنة الأخ أو الأخت",
+  "treeCousin": "ابن أو ابنة العم أو الخال"
 }
