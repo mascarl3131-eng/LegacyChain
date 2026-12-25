@@ -143,7 +143,7 @@ export default function SideMenu() {
         <SectionTitle>{t('legalDocuments', lang)}</SectionTitle>
         <div style={{ display: 'grid', gap: '.5rem', padding: '.45rem 1.2rem 0' }}>
           {LEGAL_LINKS.map(([labelKey, href]) => <a key={href} href={href} style={{ color: 'var(--menu-text)', fontSize: '.64rem', textDecoration: 'none', lineHeight: 1.35 }}>{t(labelKey, lang)}</a>)}
-          <a href="/support.html" style={{ color: 'var(--menu-text)', fontSize: '.7rem' }}>{lang === 'fr' ? 'Assistance' : 'Support'}</a>
+          <a href="/support.html" style={{ color: 'var(--menu-text)', fontSize: '.7rem' }}>{t('supportLabel',lang)}</a>
         </div>
       </div>
     </>

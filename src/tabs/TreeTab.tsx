@@ -443,7 +443,7 @@ function FamilyTree() {
     setLinks(nextLinks);
     setSelectedId(node.id);
     if (await persistTree(nextNodes, nextLinks)) {
-      showNotif(lang === 'fr' ? 'Membre mis à jour' : 'Member updated', '#00FFD1');
+      showNotif(t('treeMemberUpdated',lang), '#00FFD1');
     }
   };
 
@@ -489,7 +489,7 @@ function FamilyTree() {
     setSelectedId(null);
     setRelativeTo(nextNodes[0]?.id || 0);
     void persistTree(nextNodes, nextLinks);
-    showNotif(lang === 'fr' ? 'Membre supprimé' : 'Member removed', '#FFB347');
+    showNotif(t('treeMemberRemoved',lang), '#FFB347');
   };
 
   const resetView = () => {
@@ -778,7 +778,7 @@ function FamilyTree() {
 
       {draft?.conflict && <p role="alert">
         {lang === 'fr' ? 'Arbre modifié par la famille. Copiez vos changements avant de continuer.' : 'Family version changed. Copy your changes before continuing.'}
-        <button type="button" onClick={discard}>{lang === 'fr' ? 'Recharger la version familiale' : 'Reload family version'}</button>
+        <button type="button" onClick={discard}>{t('reloadFamilyVersion',lang)}</button>
       </p>}
       {activeFamilyId && (
         <div style={{ marginTop: '0.45rem', fontSize: '0.56rem', color: cloudReady ? 'rgba(0,255,209,0.7)' : 'rgba(255,179,71,0.8)' }}>
@@ -802,7 +802,7 @@ function FamilyTree() {
           </div>
           <label style={{ display: 'block', fontSize: '0.57rem', color: 'rgba(239,246,255,.35)', margin: '0.7rem 0 0.3rem' }}>{t('relativeTo', lang)}</label>
           <select className="form-select" aria-label={t('relativeTo', lang)} value={relativeTo} onChange={event => setRelativeTo(Number(event.target.value))}>
-            {isDemoTree ? <option value={relativeTo}>{lang === 'fr' ? 'Premier membre réel' : 'First real member'}</option> : treeNodes.map(node => <option key={node.id} value={node.id}>{node.n}</option>)}
+            {isDemoTree ? <option value={relativeTo}>{t('treeFirstRealMember',lang)}</option> : treeNodes.map(node => <option key={node.id} value={node.id}>{node.n}</option>)}
           </select>
           <button className="btn-primary" onClick={addMember}>{t('addToTree', lang)}</button>
         </div>
@@ -818,7 +818,7 @@ function FamilyTree() {
             <button type="button" aria-label={t('close', lang)} onClick={() => setSelectedId(null)} style={{ border: 0, background: 'transparent', color: 'rgba(239,246,255,.4)', cursor: 'pointer' }}><X size={16} /></button>
           </div>
           <div style={{ color: '#00FFD1', fontSize: '0.62rem', letterSpacing: '0.12em', marginBottom: '0.6rem' }}>
-            {lang === 'fr' ? 'MODIFIER LE MEMBRE' : 'EDIT MEMBER'}
+            {t('editMemberLabel',lang)}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem', marginBottom: '0.8rem' }}>
             <label style={{ display: 'grid', gap: '0.28rem', color: 'rgba(239,246,255,.38)', fontSize: '0.52rem', letterSpacing: '0.08em' }}>
@@ -863,11 +863,11 @@ function FamilyTree() {
               </span>
               {selectedMem.userId === session.user.id ? (
                 <button type="button" className="btn-sec" onClick={unlinkSelectedFromCurrentUser}>
-                  {lang === 'fr' ? 'Dissocier' : 'Unlink'}
+                  {t('treeUnlink',lang)}
                 </button>
               ) : !selectedMem.userId ? (
                 <button type="button" className="btn-sec" onClick={linkSelectedToCurrentUser}>
-                  {lang === 'fr' ? 'Lier a mon compte' : 'Link to me'}
+                  {t('treeLinkMe',lang)}
                 </button>
               ) : null}
             </div>

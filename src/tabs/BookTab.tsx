@@ -136,7 +136,7 @@ function BookEditor({ connected }: { connected: boolean }) {
     if (!cloudEnabled || !activeFamilyId) {
       setSavedAt(new Date());
       setEditingOwnBook(false);
-      showNotif(lang === 'fr' ? 'Livre enregistré' : 'Book saved', '#00FFD1');
+      showNotif(t('bookSaved',lang), '#00FFD1');
       return;
     }
 
@@ -175,7 +175,7 @@ function BookEditor({ connected }: { connected: boolean }) {
                   background: active ? 'rgba(0,255,209,.06)' : undefined,
                 }}
               >
-                <UserRound size={13} /> {book.authorId === currentAuthorId ? (lang === 'fr' ? 'Mon livre' : 'My book') : book.authorName}
+                <UserRound size={13} /> {book.authorId === currentAuthorId ? (t('myBook',lang)) : book.authorName}
               </button>
             );
           })}
@@ -198,7 +198,7 @@ function BookEditor({ connected }: { connected: boolean }) {
         <div className="book-save-status" role="status">
           {savedAt ? <CheckCircle2 size={19} style={{ margin: '0 auto 0.25rem' }} /> : <Save size={19} style={{ margin: '0 auto 0.25rem' }} />}
           <div>
-            {savedAt ? (cloudEnabled ? (lang === 'fr' ? 'Sauvegarde famille' : 'Family saved') : t('savedLocally', lang)) : (lang === 'fr' ? 'Brouillon' : 'Draft')}
+            {savedAt ? (cloudEnabled ? (t('familySaved',lang)) : t('savedLocally', lang)) : (t('draftLabel',lang))}
           </div>
         </div>
       </div>
@@ -287,7 +287,7 @@ function BookEditor({ connected }: { connected: boolean }) {
       {canEditSelected && (
         <div style={{ display: 'flex', gap: '0.65rem', marginTop: '1.5rem' }}>
           <button className="btn-sec" disabled={!loaded || previewCloud || !!pending} style={{ flex: 1 }} onClick={() => setEditingOwnBook(true)}>
-            {lang === 'fr' ? 'Modifier' : 'Edit'}
+            {t('editLabel',lang)}
           </button>
           <button className="btn-amber" style={{ flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem' }} onClick={() => saveBook()} disabled={!fieldsEditable || conflict || tooLong}>
             <Save size={15} /> {pending && connected ? t('saving', lang) : t('saveMessage', lang)}

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Filter, MessageCircleQuestion, Search } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { t } from '@/lib/i18n';
+import { localizeChallenge } from '@/lib/data';
 
 const DECADE_CHIPS = [
   { cls: 'd2020', label: '2020s', bg: 'rgba(0,255,209,0.07)', color: '#00FFD1', border: 'rgba(0,255,209,0.18)' },
@@ -16,7 +17,7 @@ export default function ChallengesTab() {
   const [newChal, setNewChal] = useState('');
   const [filter, setFilter] = useState<'all' | 'answered' | 'open'>('all');
   const [query, setQuery] = useState('');
-  const visibleChallenges = challenges.filter(challenge => {
+  const visibleChallenges = challenges.map(challenge => localizeChallenge(challenge,lang)).filter(challenge => {
     const matchesFilter = filter === 'all' || (filter === 'answered' ? challenge.ans.length > 0 : challenge.ans.length === 0);
     return matchesFilter && challenge.q.toLocaleLowerCase().includes(query.toLocaleLowerCase());
   });
@@ -80,7 +81,7 @@ export default function ChallengesTab() {
               display: 'inline-block', fontSize: '.78rem', letterSpacing: '0.14em', padding: '0.16rem 0.55rem', borderRadius: 3, marginBottom: '0.5rem',
               background: chip.bg, color: chip.color, border: `1px solid ${chip.border}`,
             }}>
-              {chip.label}
+              {t('decadeLabel',lang)} {chip.label.slice(0,-1)}
             </span>
             <div style={{ fontSize: '1.15rem', color: 'var(--text)', marginBottom: '0.9rem', lineHeight: 1.6, fontStyle: 'italic' }}>
               "{ch.q}"

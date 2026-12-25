@@ -1,13 +1,14 @@
 import { Check } from 'lucide-react';
+import { t } from '@/lib/i18n';
 import { useStore, type ThemeName } from '@/lib/store';
 
 const THEME_OPTIONS: { id: ThemeName; label: string; desc: string; colors: string[] }[] = [
-  { id: 'heritage', label: 'Heritage', desc: 'Chaud, premium, lisible', colors: ['#F7F1DF', '#E6C36A', '#8FD6B7'] },
-  { id: 'paper', label: 'Papier', desc: 'Clair, doux, senior', colors: ['#FFF8EA', '#6F4E37', '#174C7A'] },
+  { id: 'heritage', label: 'Heritage', desc: 'heritageThemeDesc', colors: ['#F7F1DF', '#E6C36A', '#8FD6B7'] },
+  { id: 'paper', label: 'Papier', desc: 'paperThemeDesc', colors: ['#FFF8EA', '#6F4E37', '#174C7A'] },
 ];
 
 export default function ThemeControl() {
-  const { theme, setTheme } = useStore();
+  const { theme, setTheme, lang } = useStore();
 
   return (
     <div style={{ display: 'grid', gap: '0.55rem' }}>
@@ -40,7 +41,7 @@ export default function ThemeControl() {
             </span>
             <span style={{ minWidth: 0 }}>
               <span style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: active ? 'var(--menu-active)' : 'var(--text)' }}>{option.label}</span>
-              <span style={{ display: 'block', marginTop: 2, fontSize: '0.58rem', lineHeight: 1.35, color: 'var(--text-soft)' }}>{option.desc}</span>
+              <span style={{ display: 'block', marginTop: 2, fontSize: '0.58rem', lineHeight: 1.35, color: 'var(--text-soft)' }}>{t(option.desc,lang)}</span>
             </span>
             {active && <Check size={16} color="var(--menu-active)" />}
           </button>

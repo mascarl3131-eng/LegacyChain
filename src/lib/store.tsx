@@ -1,13 +1,13 @@
 import { rememberPreference } from './preferences';
 import { draftStorage } from './vault';
-import React, { createContext, useContext, useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useOnline } from './connectivity';
 import { sessionKey, supabase } from './supabase';
 import type { Session, User as SupabaseUser } from '@supabase/supabase-js';
 import type { LangCode } from './i18n';
 import { t, getPreferredLanguage, isLanguageReady, loadLanguage } from './i18n';
 import type { Message, HumanityMessage, Challenge, OriginRow } from './data';
-import { getDemoMsgs, getDemoHumanity, getChallenges } from './data';
+import { getDemoMsgs, getDemoHumanity, getChallenges, localizeGuestMessages } from './data';
 
 export type TabName = 'chain' | 'tree' | 'origins' | 'journey' | 'mural' | 'challenges' | 'book' | 'humanity';
 export type PageName = 'onboarding' | 'landing' | 'theme' | 'app' | 'admin';
@@ -167,7 +167,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const messageScope = session ? JSON.stringify([session.user.id, activeFamilyId]) : 'guest';
   const familyVerified = online && !!activeFamilyId && verified?.session === session && verified?.scope === messageScope;
   const [messageState, setMessageState] = useState<{scope: string; items: Message[]}>({scope: 'guest', items: []});
-  const msgs = messageState.scope === messageScope ? messageState.items : [];
+  const msgs = useMemo(() => messageState.scope !== messageScope ? [] : session ? messageState.items : localizeGuestMessages(messageState.items,lang),[messageState,messageScope,session,lang]);
   const setMsgs = useCallback((items: Message[]) => {
     setMessageState({scope: messageScope, items});
   }, [messageScope]);

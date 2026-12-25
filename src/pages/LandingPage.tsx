@@ -77,7 +77,7 @@ export default function LandingPage() {
       <header>
         <strong className="font-display">LegacyChain</strong>
         <label><Languages size={17}/>
-          <select aria-label={lang === 'fr' ? 'Langue' : 'Language'} value={lang} onChange={e => setLang(e.target.value as LangCode)}>
+          <select aria-label={t('languageLabel',lang)} value={lang} onChange={e => setLang(e.target.value as LangCode)}>
             {Object.values(LANGS).map(l => <option key={l.code} value={l.code}>{l.label}</option>)}
           </select>
         </label>
@@ -124,7 +124,7 @@ export default function LandingPage() {
       {counters && <p>{counters.fam} {t('families',lang)} · {counters.msg} {t('messages',lang)} · {counters.cap} {t('capsules',lang)}</p>}
       <footer>{['privacy','terms','cookies','data-deletion','refund'].map((slug,i) =>
         <a key={slug} href={`/legal/${slug}.html`}>{t(['privacyPolicy','termsPolicy','cookiesPolicy','dataDeletionPolicy','refundPolicy'][i],lang)}</a>)}
-        <a href="/support.html">{lang === 'fr' ? 'Assistance' : 'Support'}</a></footer>
+        <a href="/support.html">{t('supportLabel',lang)}</a></footer>
     </div>
   </main>;
 }

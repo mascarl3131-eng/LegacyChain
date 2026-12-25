@@ -1,9 +1,10 @@
 import { Check } from 'lucide-react';
+import { t } from '@/lib/i18n';
 import { useStore, type ThemeName } from '@/lib/store';
 
 const OPTIONS: { id: ThemeName; title: string; subtitle: string; colors: string[] }[] = [
-  { id: 'heritage', title: 'Heritage', subtitle: 'Sombre, chaud, premium', colors: ['#091424', '#F7F1DF', '#EDCA87'] },
-  { id: 'paper', title: 'Papier', subtitle: 'Clair, simple, très lisible', colors: ['#FFF8EA', '#2E261B', '#174C7A'] },
+  { id: 'heritage', title: 'Heritage', subtitle: 'heritageThemeDesc', colors: ['#091424', '#F7F1DF', '#EDCA87'] },
+  { id: 'paper', title: 'Papier', subtitle: 'paperThemeDesc', colors: ['#FFF8EA', '#2E261B', '#174C7A'] },
 ];
 
 export default function ThemeChoicePage() {
@@ -38,12 +39,10 @@ export default function ThemeChoicePage() {
         }}
       >
         <div className="font-display" style={{ color: 'var(--text)', fontSize: '1.05rem', letterSpacing: '.08em', marginBottom: '.35rem' }}>
-          {lang === 'fr' ? 'Choisis ton thème' : 'Choose your theme'}
+          {t('chooseTheme',lang)}
         </div>
         <p style={{ margin: '0 0 1rem', color: 'var(--text-soft)', fontSize: '.68rem', lineHeight: 1.65 }}>
-          {lang === 'fr'
-            ? "Tu pourras le changer plus tard dans le menu."
-            : 'You can change it later in the menu.'}
+          {t('changeThemeLater',lang)}
         </p>
 
         <div style={{ display: 'grid', gap: '.75rem' }}>
@@ -75,7 +74,7 @@ export default function ThemeChoicePage() {
                 </span>
                 <span>
                   <strong style={{ display: 'block', color: 'var(--text)', fontSize: '.92rem', marginBottom: '.18rem' }}>{option.title}</strong>
-                  <span style={{ display: 'block', color: 'var(--text-soft)', fontSize: '.64rem', lineHeight: 1.45 }}>{option.subtitle}</span>
+                  <span style={{ display: 'block', color: 'var(--text-soft)', fontSize: '.64rem', lineHeight: 1.45 }}>{t(option.subtitle,lang)}</span>
                 </span>
                 {active && <Check size={18} color="var(--menu-active)" />}
               </button>

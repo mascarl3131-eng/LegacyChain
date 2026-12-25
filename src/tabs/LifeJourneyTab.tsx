@@ -187,9 +187,9 @@ function JourneyEditor({ storageKey, familyId }: { storageKey: string; familyId:
 
       {draft?.conflict && <p role="alert">
         {lang === 'fr' ? 'La famille a modifié cette version. Sauvegarde suspendue. Copiez vos changements avant de continuer.' : 'Family version changed. Sync paused. Copy your changes before continuing.'}
-        <button type="button" onClick={discard}>{lang === 'fr' ? 'Recharger la version familiale' : 'Reload family version'}</button>
+        <button type="button" onClick={discard}>{t('reloadFamilyVersion',lang)}</button>
       </p>}
-      {raw && !draft?.conflict && <p role="status">{lang === 'fr' ? 'Synchronisation en attente' : 'Sync pending'}</p>}
+      {raw && !draft?.conflict && <p role="status">{t('syncPending',lang)}</p>}
       <fieldset className="glass-card" disabled={!journey.canEdit}>
         <button type="button" className="journey-add" disabled={journey.items.length >= 240} onClick={() => {
           const entry = { id: makeId(), section: mode, title: '', place: '', from: '', to: '', note: '' };

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Edit2, ExternalLink, Flag, HandHeart, Heart, Languages, Search, Share2, Sparkles, Trash2, X } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { t } from '@/lib/i18n';
-import { BANNED_WORDS, getDemoHumanity } from '@/lib/data';
+import { BANNED_WORDS, getDemoHumanity, demoCountryCodes } from '@/lib/data';
 import { FLAGS } from '@/lib/geoData';
 import { countryFlag, getCountryOptions } from '@/lib/countries';
 import HumanityWorldMap from '@/components/HumanityWorldMap';
@@ -63,6 +63,7 @@ export default function HumanityTab() {
   const [editingVoiceId, setEditingVoiceId] = useState('');
   const [editingVoiceText, setEditingVoiceText] = useState('');
   const countryOptions = useMemo(() => getCountryOptions(lang), [lang]);
+  const displayCountry = (name:string,code?:string|null) => countryOptions.find(item=>code?item.code===code:item.canonicalName===name)?.name??name;
   const currentYear = new Date().getFullYear();
 
   useEffect(() => {
@@ -110,7 +111,7 @@ export default function HumanityTab() {
       } catch {
         if (!active) return;
         const samples = getDemoHumanity(lang).map(item => ({
-          id: item.id, display_name: item.a, show_profile: false, country: item.c, message: item.text,
+          id: item.id, display_name: item.a, show_profile: false, country: item.c, country_code: demoCountryCodes[item.c], message: item.text,
           emotion: item.e, audience: 'future', language: lang, reaction_count: item.likes,
           unlock_year: null,
           created_at: `${item.y}-06-20T00:00:00Z`,
@@ -135,7 +136,7 @@ export default function HumanityTab() {
   const filtered = useMemo(() => {
     if (!sampleMode) return voices;
     const result = voices.filter(item => {
-      const haystack = `${item.display_name} ${item.country} ${item.message}`.toLocaleLowerCase();
+      const haystack = `${item.display_name} ${item.country} ${displayCountry(item.country,item.country_code)} ${item.message}`.toLocaleLowerCase();
       return (!query || haystack.includes(query.toLocaleLowerCase()))
         && (!country || item.country === country)
         && (!year || new Date(item.created_at).getFullYear() === Number(year))
@@ -147,7 +148,7 @@ export default function HumanityTab() {
       : sort === 'oldest'
         ? +new Date(a.created_at) - +new Date(b.created_at)
         : +new Date(b.created_at) - +new Date(a.created_at));
-  }, [audience, country, emotion, query, sampleMode, sort, voices, year]);
+  }, [audience, country, emotion, query, sampleMode, sort, voices, year, lang]);
   const effectiveTotal = sampleMode ? filtered.length : total;
   const pageCount = Math.max(1, Math.ceil(effectiveTotal / PER_PAGE));
   const displayed = sampleMode ? filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE) : filtered;
@@ -346,7 +347,7 @@ export default function HumanityTab() {
         </div>
         {viewMode === 'country' && (
           <div style={{ display: 'flex', gap: '.35rem', overflowX: 'auto', paddingBottom: '.5rem', marginBottom: '.3rem' }}>
-            {facetCountries.map(item => <button key={item} className="btn-sec" onClick={() => selectCountry(item)} style={{ whiteSpace: 'nowrap', borderColor: country === item ? '#FFB347' : undefined, color: country === item ? '#FFB347' : undefined }}>{item} · {facetCountryCounts[item] || 0}</button>)}
+            {facetCountries.map(item => <button key={item} className="btn-sec" onClick={() => selectCountry(item)} style={{ whiteSpace: 'nowrap', borderColor: country === item ? '#FFB347' : undefined, color: country === item ? '#FFB347' : undefined }}>{displayCountry(item)} · {facetCountryCounts[item] || 0}</button>)}
           </div>
         )}
         {viewMode === 'year' && (
@@ -356,7 +357,7 @@ export default function HumanityTab() {
         )}
         <div style={{ position: 'relative', marginBottom: '.45rem' }}><Search size={14} style={{ position: 'absolute', left: 10, top: 11, color: 'rgba(239,246,255,.3)' }} /><input aria-label={t('searchVoices',lang)} className="form-input" value={query} onChange={event => setQuery(event.target.value)} placeholder={t('searchVoices', lang)} style={{ paddingLeft: 32 }} /></div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: '.4rem' }}>
-          <select aria-label={t('allCountries', lang)} className="form-select" value={country} onChange={event => { setViewMode(event.target.value ? 'country' : viewMode); selectCountry(event.target.value); }}><option value="">{t('allCountries', lang)}</option>{facetCountries.map(item => <option key={item}>{item}</option>)}</select>
+          <select aria-label={t('allCountries', lang)} className="form-select" value={country} onChange={event => { setViewMode(event.target.value ? 'country' : viewMode); selectCountry(event.target.value); }}><option value="">{t('allCountries', lang)}</option>{facetCountries.map(item => <option key={item} value={item}>{displayCountry(item)}</option>)}</select>
           <select aria-label={t('allYears',lang)} className="form-select" value={year} onChange={event => { setViewMode(event.target.value ? 'year' : viewMode); setYear(event.target.value); setPage(1); }}><option value="">{t('allYears', lang)}</option>{facetYears.map(item => <option key={item}>{item}</option>)}</select>
           <select aria-label={t('allEmotions',lang)} className="form-select" value={emotion} onChange={event => setEmotion(event.target.value)}><option value="">{t('allEmotions', lang)}</option>{EMOTIONS.map(item => <option key={item} value={item}>{t(`e${item[0].toUpperCase()}${item.slice(1)}`, lang)}</option>)}</select>
           <select aria-label={t('allAudiences',lang)} className="form-select" value={audience} onChange={event => setAudience(event.target.value)}><option value="">{t('allAudiences', lang)}</option>{AUDIENCES.map(item => <option key={item} value={item}>{t(AUDIENCE_KEYS[item], lang)}</option>)}</select>
@@ -368,7 +369,7 @@ export default function HumanityTab() {
         <div className="glass-card" style={{ marginTop: '.75rem', borderColor: 'rgba(255,179,71,.28)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', color: '#FFB347', fontSize: '.58rem', letterSpacing: '.12em', marginBottom: '.55rem' }}><Sparkles size={14} /> {t('featuredVoice', lang)}</div>
           <div style={{ color: 'rgba(239,246,255,.82)', fontSize: '.8rem', lineHeight: 1.75 }}>{featured.message}</div>
-          <div style={{ color: 'rgba(239,246,255,.35)', fontSize: '.56rem', marginTop: '.55rem' }}>{featured.country} · {new Date(featured.created_at).getFullYear()}</div>
+          <div style={{ color: 'rgba(239,246,255,.35)', fontSize: '.56rem', marginTop: '.55rem' }}>{displayCountry(featured.country,featured.country_code)} · {new Date(featured.created_at).getFullYear()}</div>
         </div>
       )}
 
@@ -380,7 +381,7 @@ export default function HumanityTab() {
           return (
             <article key={voice.id} className="glass-card" style={{ marginBottom: '.7rem', borderTopColor: EMO_GLOW[voice.emotion] }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.7rem' }}>
-                <div><div style={{ color: '#00FFD1', fontSize: '.61rem' }}>{voice.show_profile ? voice.display_name : `${flag} ${voice.country}`}</div><div style={{ color: 'rgba(239,246,255,.28)', fontSize: '.51rem', marginTop: 2 }}>{new Date(voice.created_at).toLocaleDateString(lang)} · {t(AUDIENCE_KEYS[voice.audience] || 'toFuture', lang)}</div></div>
+                <div><div style={{ color: '#00FFD1', fontSize: '.61rem' }}>{voice.show_profile ? voice.display_name : `${flag} ${displayCountry(voice.country,voice.country_code)}`}</div><div style={{ color: 'rgba(239,246,255,.28)', fontSize: '.51rem', marginTop: 2 }}>{new Date(voice.created_at).toLocaleDateString(lang)} · {t(AUDIENCE_KEYS[voice.audience] || 'toFuture', lang)}</div></div>
                 <span style={{ color: EMO_GLOW[voice.emotion], fontSize: '.5rem' }}>{t(`e${voice.emotion[0].toUpperCase()}${voice.emotion.slice(1)}`, lang)}</span>
               </div>
               {editingVoiceId === voice.id ? (
