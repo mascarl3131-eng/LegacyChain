@@ -329,7 +329,7 @@ export default function ChainTab() {
   };
 
   const replyTo = (msg: typeof msgs[0]) => {
-    if (!saving && !pending) edit({ msgText: `[↩ ${msg.a}, ${new Date().getFullYear() - msg.y}y later] ` });
+    if (msg.type !== 'capsule' && msg.lock == null && !saving && !pending) edit({ msgText: `[↩ ${msg.a}, ${new Date().getFullYear() - msg.y}y later] ` });
   };
 
   const startEditMessage = (message: typeof msgs[0]) => {
@@ -457,7 +457,7 @@ export default function ChainTab() {
                 <span style={{ fontSize: '.78rem', letterSpacing: '0.1em', padding: '0.15rem 0.5rem', borderRadius: 3, background: 'rgba(0,255,209,0.05)', border: '1px solid rgba(0,255,209,0.13)', color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t(`e${m.e.charAt(0).toUpperCase() + m.e.slice(1)}`, lang)}</span>
                 {m.canEdit && editingMessageId !== m.id && <button className="btn-sec" style={{ fontSize: '.78rem', padding: '0.22rem 0.5rem', color: '#00FFD1' }} onClick={() => startEditMessage(m)}><Edit2 size={12} /> {t('editMessage', lang)}</button>}
                 <button className="btn-sec" style={{ fontSize: '.78rem', padding: '0.22rem 0.5rem' }} onClick={() => setImmersiveMsg(m)}>👁 {t('read', lang)}</button>
-                <button className="btn-sec" style={{ fontSize: '.78rem', padding: '0.22rem 0.5rem' }} onClick={() => replyTo(m)}>↩ {t('reply', lang)}</button>
+                {m.type !== 'capsule' && m.lock == null && <button className="btn-sec" style={{ fontSize: '.78rem', padding: '0.22rem 0.5rem' }} onClick={() => replyTo(m)}>↩ {t('reply', lang)}</button>}
               </div>
             </div>
           </div>

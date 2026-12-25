@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {createServer} from 'vite';
+import {readFileSync} from 'node:fs';
+process.env.VITE_SUPABASE_URL='https://fixture.invalid';process.env.VITE_SUPABASE_ANON_KEY='fixture-anon';
+const origin='http://127.0.0.1:4274';
+const server=await createServer({mode:'demo',server:{host:'127.0.0.1',port:4274,strictPort:true}});
+await server.listen();
+const browser=await chromium.launch();
+try{
+ const d=JSON.parse(readFileSync('src/lib/locales/en.json','utf8'));
+ const context=await browser.newContext({locale:'en-US',viewport:{width:1440,height:900},serviceWorkers:'block',reducedMotion:'reduce'});
+ await context.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();if(u.pathname.startsWith('/api/'))return r.fulfill({json:{families:[],messages:[],countries:[],years:[],countryCounts:{},total:0}});return r.continue();});
+ await context.addInitScript(()=>{localStorage.setItem('legacychain-onboarding','1');localStorage.setItem('legacychain-theme','heritage');localStorage.setItem('legacychain-theme-confirmed','1');localStorage.setItem('legacychain-install-dismissed','1');localStorage.setItem('legacychain-language','en');});
+ const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(12000);
+ await page.goto(origin);await page.getByRole('button',{name:d.guestLogin,exact:true}).click();await page.getByRole('button',{name:/^Heritage /}).first().click();
+ const intro=page.locator('.workspace-intro');await intro.waitFor();await intro.locator('button').first().click();
+ await page.locator('.workspace-sidebar').getByRole('button',{name:d.navFamilyLegacy,exact:true}).click();
+ const card=text=>page.locator('.glass-card').filter({has:page.getByText(text,{exact:true})}).first();
+ const ordinary=page.locator('.glass-card').filter({has:page.getByText('Marie',{exact:true})}).filter({has:page.getByRole('button',{name:/REPLY/i})}).first(),locked=card('Sophie');
+ await ordinary.waitFor();await locked.waitFor();assert.equal(await ordinary.getByRole('button',{name:/REPLY/i}).count(),1);assert.equal(await locked.getByRole('button',{name:/REPLY/i}).count(),0);
+ await page.getByLabel(d.msgType,{exact:true}).selectOption('capsule');
+ await page.getByLabel(d.yourMsg,{exact:true}).fill('Synthetic future capsule, no answers.');
+ await page.getByLabel(d.chooseExactYear,{exact:true}).selectOption(String(new Date().getFullYear()+5));
+ await page.getByRole('button',{name:d.sealBtn,exact:true}).click();
+ const capsule=page.locator('.glass-card').filter({has:page.getByText('Synthetic future capsule, no answers.',{exact:true})}).filter({has:page.getByRole('button',{name:/READ/i})});await capsule.waitFor();assert.equal(await capsule.getByRole('button',{name:/REPLY/i}).count(),0);
+ assert.equal(await capsule.getByRole('button',{name:/READ/i}).count(),1);
+ await capsule.getByRole('button',{name:/READ/i}).click();await page.getByRole('dialog').waitFor();assert.equal(await page.getByRole('dialog').getByText('Synthetic future capsule, no answers.',{exact:true}).count(),1);await page.getByRole('dialog').getByRole('button',{name:d.close,exact:true}).click();
+ await ordinary.getByRole('button',{name:/REPLY/i}).click();assert.match(await page.getByLabel(d.yourMsg,{exact:true}).inputValue(),/Marie/);
+ assert.deepEqual(errors,[]);console.log('Capsule replies hidden; sealed legacy messages protected; regular reply and capsule reader preserved.');
+ await context.close();
+}finally{await browser.close();await server.close();}
