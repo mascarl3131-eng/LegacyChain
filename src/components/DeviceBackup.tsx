@@ -141,8 +141,8 @@ export default function DeviceBackup({ userId, familyId }: { userId: string; fam
             <input type="file" name="backup" data-testid="backup-file" required disabled={busy} style={control} />
           </label>
         </> : <>
-          <p>{fr ? 'Le fichier chiffré contient les brouillons locaux de message et de livre, les médias du brouillon, le mur, les origines, les défis et le pacte.'
-            : 'The encrypted file covers local message and book drafts, draft attachments, the wall, origins, challenges and pact.'}</p>
+          <p>{fr ? 'Le fichier chiffré contient les brouillons locaux de message et de livre, les médias du brouillon, le mur, les origines, l’atlas privé, les défis et le pacte.'
+            : 'The encrypted file covers local message and book drafts, draft attachments, the wall, origins, private atlas, challenges and pact.'}</p>
           <p style={{ color: 'var(--menu-active)' }}>{fr
             ? 'Avant toute perte, copie le fichier hors du téléphone. Garde le mot de passe à part. Il est irrécupérable.'
             : 'Before you lose your phone, copy the file elsewhere. Keep the password separately. It cannot be recovered.'}</p>

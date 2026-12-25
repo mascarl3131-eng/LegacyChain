@@ -1,124 +1,43 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Mercator } from '@visx/geo';
-import { geoCentroid } from 'd3-geo';
-import { t,type LangCode } from '@/lib/i18n';
-import { getCountryOptions } from '@/lib/countries';
-import { feature } from 'topojson-client';
-import type { FeatureCollection, Geometry } from 'geojson';
-import type { Topology, GeometryCollection } from 'topojson-specification';
-import { CHART_COLORS, COORD_MAP } from '@/lib/geoData';
-import type { OriginRow } from '@/lib/data';
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {Mercator} from '@visx/geo';
+import {geoCentroid,geoInterpolate} from 'd3-geo';
+import {feature} from 'topojson-client';
+import type {FeatureCollection,Geometry} from 'geojson';
+import type {Topology,GeometryCollection} from 'topojson-specification';
+import {t,type LangCode} from '@/lib/i18n';
+import type {AtlasCountry} from '@/lib/atlas';
+import {COORD_MAP} from '@/lib/geoData';
 import worldAtlas from 'world-atlas/countries-110m.json';
-
-type AtlasTopology = Topology<{ countries: GeometryCollection }>;
-
-const COUNTRY_ALIASES: Record<string, string> = {
-  sénégal: 'Senegal',
-  senegal: 'Senegal',
-  france: 'France',
-  vietnam: 'Vietnam',
-  viêt_nam: 'Vietnam',
-  japon: 'Japan',
-  allemagne: 'Germany',
-  espagne: 'Spain',
-  italie: 'Italy',
-  royaume_uni: 'United Kingdom',
-  états_unis: 'USA',
-  etats_unis: 'USA',
-  brésil: 'Brazil',
-  bresil: 'Brazil',
-  chine: 'China',
-  inde: 'India',
-  australie: 'Australia',
-  pays_bas: 'Netherlands',
-  corée_du_sud: 'South Korea',
-  coree_du_sud: 'South Korea',
-};
-
-function resolveCoordinates(country: string) {
-  const direct = COORD_MAP[country];
-  if (direct) return direct;
-  const key = country.trim().toLocaleLowerCase().replaceAll(' ', '_');
-  return COORD_MAP[COUNTRY_ALIASES[key]];
-}
-
-export default function DnaWorldMap({ origins,lang }: { origins: OriginRow[];lang:LangCode }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(480);
-  const [zoom, setZoom] = useState(1);
-  const [selected, setSelected] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (!containerRef.current) return;
-    const observer = new ResizeObserver(([entry]) => {
-      setWidth(Math.max(180, entry.contentRect.width));
-    });
-    observer.observe(containerRef.current);
-    return () => observer.disconnect();
-  }, []);
-
-  const countries = useMemo(() => {
-    const atlas = worldAtlas as unknown as AtlasTopology;
-    const collection = feature(atlas, atlas.objects.countries) as FeatureCollection<Geometry>;
-    return collection.features;
-  }, []);
-
-  const byName=useMemo(()=>{const map=new Map<string,[number,number]>();for(const c of countries){const name=c.properties?.name;if(typeof name==='string'){const [lon,lat]=geoCentroid(c);if(Number.isFinite(lon)&&Number.isFinite(lat))map.set(name.toLowerCase(),[lat,lon]);}}return map;},[countries]);
-  const options=useMemo(()=>getCountryOptions(lang),[lang]);
-  const coordinates=(name:string)=>{const canonical=options.find(o=>o.name.toLowerCase()===name.toLowerCase()||o.code===name.toUpperCase())?.canonicalName??name;const alias=canonical==='United States'?'USA':canonical;const exact=resolveCoordinates(alias);const alt=canonical==='United States'?'United States of America':canonical;return exact??byName.get(alt.toLowerCase());};
-  const height = Math.max(230, Math.min(320, width * 0.58));
-  const points = origins
-    .map((origin, index) => ({ origin, index, coords: coordinates(origin.c) }))
-    .filter((point): point is { origin: OriginRow; index: number; coords: [number, number] } => Boolean(point.coords && point.origin.p > 0));
-
-  return (
-    <><div ref={containerRef} style={{ position: 'relative', width: '100%', height, overflow: 'hidden', borderRadius: 12, background: 'radial-gradient(circle at 50% 45%,rgba(10,77,105,.34),rgba(1,8,18,.98) 67%)', border: '1px solid rgba(0,255,209,0.18)' }}>
-      <svg width={width} height={height} role="group" aria-label={t('dnaMapTitle',lang)}>
-        <Mercator
-          data={countries}
-          scale={(width / 6.3) * zoom}
-          translate={[width / 2, height / 1.72]}
-        >
-          {({ features, projection }) => (
-            <>
-              <rect width={width} height={height} fill="transparent" />
-              <g>
-                {features.map(({ path }, index) => (
-                  <path
-                    key={index}
-                    d={path || ''}
-                    fill="rgba(18,66,86,0.72)"
-                    stroke="rgba(89,190,204,0.35)"
-                    strokeWidth={0.55}
-                  />
-                ))}
-              </g>
-              {points.map(({ origin, index, coords }) => {
-                const projected = projection([coords[1], coords[0]]);
-                if (!projected) return null;
-                const [x, y] = projected;
-                const color = CHART_COLORS[index % CHART_COLORS.length];
-                const active = selected === index;
-                return (
-                  <g key={`${origin.c}-${index}`} role="button" tabIndex={0} aria-label={origin.c+' '+origin.p+'%'} aria-pressed={active} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelected(active?null:index);}}} onClick={() => setSelected(active ? null : index)} style={{ cursor: 'pointer' }}>
-                    <circle cx={x} cy={y} r={Math.max(12, origin.p / 2.8)} fill={color} opacity={0.1} />
-                    <circle cx={x} cy={y} r={active ? 6 : 4.5} fill={color} stroke="#EFF6FF" strokeWidth={active ? 1.5 : 0.7} />
-                    <text x={x} y={y - 10} textAnchor="middle" fill="#EFF6FF" fontSize={active ? 10 : 8} fontWeight={700} style={{ paintOrder: 'stroke', stroke: '#020711', strokeWidth: 3 }}>
-                      {origin.c} · {origin.p}%
-                    </text>
-                  </g>
-                );
-              })}
-            </>
-          )}
-        </Mercator>
-      </svg>
-
-      <div className="desktop-zoom-controls" style={{ position: 'absolute', top: 10, right: 10, display: 'flex', gap: 5 }}>
-        <button type="button" onClick={() => setZoom(value => Math.min(1.7, value + 0.15))} className="btn-sec" style={{ width: 44, height: 44, padding: 0, fontSize: '0.9rem' }} aria-label={t('zoomIn',lang)}>+</button>
-        <button type="button" onClick={() => setZoom(value => Math.max(0.85, value - 0.15))} className="btn-sec" style={{ width: 44, height: 44, padding: 0, fontSize: '0.9rem' }} aria-label={t('zoomOut',lang)}>−</button>
-        <button type="button" onClick={() => setZoom(1)} className="btn-sec" style={{ height: 44, padding: '0 0.55rem', fontSize: '0.5rem' }} aria-label={t('treeReset',lang)}>100%</button>
-      </div>
-    </div>{origins.some(o=>o.p>0&&o.c&&!coordinates(o.c))&&<p className="connect-muted">{t('connectUnmapped',lang)} {origins.filter(o=>o.p>0&&o.c&&!coordinates(o.c)).map(o=>o.c).join(" · ")}</p>}</>
-  );
+type AtlasTopology=Topology<{countries:GeometryCollection}>;
+type Route={from:string;to:string;start:number;end:number};
+const nameAliases:Record<string,string>={'United States':'United States of America','Czechia':'Czechia','Eswatini':'eSwatini','Côte d’Ivoire':'Côte d\'Ivoire','Democratic Republic of the Congo':'Dem. Rep. Congo','Republic of the Congo':'Congo','Central African Republic':'Central African Rep.','Dominican Republic':'Dominican Rep.','Bosnia & Herzegovina':'Bosnia and Herz.','Solomon Islands':'Solomon Is.','South Sudan':'S. Sudan','Equatorial Guinea':'Eq. Guinea','North Macedonia':'Macedonia','Western Sahara':'W. Sahara','Falkland Islands':'Falkland Is.','United States Virgin Islands':'Virgin Is.','Taiwan':'Taiwan','Palestine':'Palestine'};
+export default function DnaWorldMap({countries,selected,onSelect,routes,lang}:{countries:AtlasCountry[];selected:string|null;onSelect:(code:string)=>void;routes:Route[];lang:LangCode}){
+  const container=useRef<HTMLDivElement>(null);const [width,setWidth]=useState(480);const [zoom,setZoom]=useState(1);const [pan,setPan]=useState<[number,number]>([0,0]);
+  const pointer=useRef<{x:number;y:number;pan:[number,number]}|null>(null);
+  useEffect(()=>{if(!container.current)return;const r=new ResizeObserver(([e])=>setWidth(Math.max(180,e.contentRect.width)));r.observe(container.current);return()=>r.disconnect();},[]);
+  const shapes=useMemo(()=>{const atlas=worldAtlas as unknown as AtlasTopology;return (feature(atlas,atlas.objects.countries) as FeatureCollection<Geometry>).features;},[]);
+  const byName=useMemo(()=>{const m=new Map<string,[number,number]>();for(const c of shapes){const name=c.properties?.name;if(typeof name==='string'){const [lon,lat]=geoCentroid(c);if(Number.isFinite(lon)&&Number.isFinite(lat))m.set(name,[lon,lat]);}}return m;},[shapes]);
+  function coordinates(c:AtlasCountry):[number,number]|undefined{
+    const legacy=c.canonicalName==='United States'?'USA':c.canonicalName;
+    const known=COORD_MAP[legacy];if(known)return [known[1],known[0]];
+    return byName.get(c.canonicalName)??byName.get(nameAliases[c.canonicalName]);
+  }
+  const points=countries.flatMap(c=>{const coords=coordinates(c);return coords?[{country:c,coords}]:[];});
+  const pointMap=new Map(points.map(p=>[p.country.code,p.coords]));
+  const height=Math.max(265,Math.min(440,width*.58));
+  const number=new Intl.NumberFormat(lang,{maximumFractionDigits:2});
+  const reset=()=>{setZoom(1);setPan([0,0]);};
+  return <><div ref={container} className="atlas-map" style={{height}}><svg width={width} height={height} role="group" aria-label={t('dnaMapTitle',lang)}
+    onPointerDown={e=>{if(e.pointerType!=='mouse'||(e.target as SVGElement).closest('[data-atlas-marker]'))return;pointer.current={x:e.clientX,y:e.clientY,pan};e.currentTarget.setPointerCapture(e.pointerId);}}
+    onPointerMove={e=>{if(pointer.current){const p=pointer.current;setPan([Math.max(-width,Math.min(width,p.pan[0]+e.clientX-p.x)),Math.max(-height,Math.min(height,p.pan[1]+e.clientY-p.y))]);}}}
+    onPointerUp={()=>{pointer.current=null;}} onPointerCancel={()=>{pointer.current=null;}}>
+    <Mercator data={shapes} scale={width/6.3*zoom} translate={[width/2+pan[0],height/1.72+pan[1]]}>{({features,projection})=><>
+      <g>{features.map(({path},i)=><path key={i} d={path||''} fill="var(--atlas-land)" stroke="var(--atlas-border)" strokeWidth=".65"/>)}</g>
+      {routes.map((route,i)=>{const from=pointMap.get(route.from),to=pointMap.get(route.to);if(!from||!to)return null;const interpolate=geoInterpolate(from,to);let path='',lastX:number|null=null;for(let j=0;j<=32;j++){const p=projection(interpolate(j/32));if(!p)continue;const [x,y]=p;path+=(lastX===null||Math.abs(x-lastX)>width/2?'M':'L')+x+','+y;lastX=x;}return <path key={i} data-atlas-route={route.from+'-'+route.to} d={path} fill="none" stroke="#deb977" strokeDasharray="5 6" strokeWidth="1.8" opacity=".9" aria-hidden="true"/>;})}
+      {points.map(({country:c,coords})=>{const xy=projection(coords);if(!xy)return null;const [x,y]=xy;const active=selected===c.code;const color=c.origins.length?'#8fdcca':c.peers.length?'#d6b780':c.people.length?'#bfa8ee':'#91c7ed';const label=c.name+(c.origins.length===1?' · '+number.format(c.origins[0].p)+'%':'');return <g key={c.code} data-atlas-marker={c.code} role="button" tabIndex={0} aria-label={label} aria-pressed={active} onClick={()=>onSelect(c.code)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onSelect(c.code);}}} style={{cursor:'pointer'}}>
+        <circle cx={x} cy={y} r={21} fill="transparent"/><circle cx={x} cy={y} r={active?17:12} fill={color} opacity=".14"/><circle cx={x} cy={y} r={active?8:5.5} fill={color} stroke={active?'#fff':'#dce5e9'} strokeWidth={active?1.8:.8}/><text x={x} y={y-13} textAnchor="middle" fill="#f7f0df" fontSize={active?12:10} fontWeight={700} style={{paintOrder:'stroke',stroke:'#081323',strokeWidth:3}}>{label}</text>
+      </g>;})}
+    </>}</Mercator>
+  </svg><div className="atlas-map-controls"><button type="button" className="btn-sec" aria-label={t('zoomIn',lang)} onClick={()=>setZoom(z=>Math.min(2.8,z+.25))}>+</button><button type="button" className="btn-sec" aria-label={t('zoomOut',lang)} onClick={()=>setZoom(z=>Math.max(.8,z-.25))}>−</button><button type="button" className="btn-sec" aria-label={t('treeReset',lang)} onClick={reset}>{Math.round(zoom*100)}%</button></div></div>
+  {countries.some(c=>!pointMap.has(c.code))&&<p className="connect-muted">{t('connectUnmapped',lang)} {countries.filter(c=>!pointMap.has(c.code)).map(c=>c.name).join(' · ')}</p>}</>;
 }

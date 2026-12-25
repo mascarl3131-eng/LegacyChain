@@ -27,12 +27,15 @@ export default async function handler(req: ApiRequest,res: ApiResponse) {
       const label=text(body.label,80);
       if (!label|| typeof body.token!=='string'|| !/^[A-Za-z0-9_-]{43}$/.test(body.token)||body.consent!==true) return res.status(400).json({error:'invalid'});
       payload={label,hash:hash(body.token),consent:true};
-    } else if(action==='confirm'||action==='revoke'||action==='block'||action==='post'||action==='deletePost'||action==='getPhoto'){
+    } else if(action==='confirm'||action==='revoke'||action==='block'||action==='post'||action==='deletePost'||action==='getPhoto'||action==='shareCountry'){
       if(typeof body.id!=='string'||!uuid.test(body.id)) return res.status(400).json({error:'invalid'});
       payload={id:body.id};
       if(action==='confirm'){
         if(body.consent!==true)return res.status(400).json({error:'invalid'});
         payload.consent=true;
+      }else if(action==='shareCountry'){
+        if(body.consent!==true||(body.country!==null&&(typeof body.country!=='string'||!/^[A-Z]{2}$/.test(body.country))))return res.status(400).json({error:'invalid'});
+        payload.country=body.country;payload.consent=true;
       }else if(action==='post'){
         const message=text(body.body,1200);
         if(!message || !['ancestor','memory','photo'].includes(String(body.kind))) return res.status(400).json({error:'invalid'});

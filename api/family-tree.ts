@@ -4,6 +4,7 @@ import { getAdminSupabase, getAuthenticatedUser } from './_lib/server.js';
 type TreeNodeRow = {
   id: number;
   userId?: string;
+  birthCountry?: string;
   n: string;
   b: number;
   x?: number;
@@ -45,6 +46,7 @@ function sanitizeNodes(value: unknown): TreeNodeRow[] {
       return {
         id: Math.max(1, asInt(row.id, index + 1)),
         userId: asUuid(row.userId),
+        birthCountry: typeof row.birthCountry==='string' && /^[A-Z]{2}$/.test(row.birthCountry) ? row.birthCountry : undefined,
         n: asText(row.n, 120),
         b: asInt(row.b, new Date().getFullYear()),
         x: asInt(row.x, 0),

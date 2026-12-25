@@ -14,7 +14,7 @@ let ready = false;
 let opening: Promise<void> | undefined;
 let channel: BroadcastChannel | undefined;
 let tail = Promise.resolve();
-const legacy = /^legacychain-(?:book-|message-draft-|pending-(?:tree|journey)-|life-journey-|guest-tree$|mural-|origins-|challenges|pacte|humanity-msgs$|active-family-)/;
+const legacy = /^legacychain-(?:book-|message-draft-|pending-(?:tree|journey)-|life-journey-|guest-tree$|mural-|origins-|atlas-|challenges|pacte|humanity-msgs$|active-family-)/;
 
 function request<T>(operation: IDBRequest<T>) {
   return new Promise<T>((resolve, reject) => {

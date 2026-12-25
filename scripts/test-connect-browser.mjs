@@ -18,6 +18,7 @@ const db=new PGlite();
 await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);insert into auth.users values ${ids.map(id=>"('"+id+"')").join(',')};`);
 const migration=readdirSync('supabase/migrations').find(f=>f.endsWith('_legacychain_connect.sql'));
 await db.exec(readFileSync('supabase/migrations/'+migration,'utf8'));
+await db.exec(readFileSync('supabase/migrations/'+readdirSync('supabase/migrations').find(f=>f.endsWith('_connect_country_consent.sql')),'utf8'));
 await db.exec('set role service_role');
 const requests=[];
 const actualFetch=globalThis.fetch;
@@ -117,6 +118,13 @@ try{
  await p.locator('.connect-detail').getByText('Connected',{exact:true}).waitFor();assert.equal(await p.locator('.connect-code').count(),0);
  await q.getByRole('button',{name:/Rafraichir/}).click();
  await q.getByText('173,45 cM',{exact:true}).waitFor();
+ await q.getByLabel('Votre pays (facultatif)').selectOption('AU');await Promise.all([q.waitForResponse(r=>r.url().endsWith('/api/connect')&&r.request().method()==='POST'),q.getByRole('button',{name:'Enregistrer le pays',exact:true}).click()]);await q.getByRole('button',{name:'Enregistrer le pays',exact:true}).waitFor();
+ await q.waitForFunction(()=>document.querySelector('[aria-label="Votre pays (facultatif)"]')?.value==='AU');
+ await p.getByRole('button',{name:'Refresh app',exact:true}).click();await p.getByText('Country shared by the connection: Australia',{exact:true}).waitFor();
+ await p.getByRole('button',{name:'GEOGRAPHIC DISTRIBUTION',exact:true}).click();await p.locator('[data-atlas-marker="AU"]').waitFor();await p.locator('[data-atlas-marker="AU"]').click();await p.locator('.atlas-detail').getByText('Fixture B',{exact:true}).waitFor();
+ await q.getByLabel('Votre pays (facultatif)').selectOption('');await Promise.all([q.waitForResponse(r=>r.url().endsWith('/api/connect')&&r.request().method()==='POST'),q.getByRole('button',{name:'Enregistrer le pays',exact:true}).click()]);
+ await p.getByRole('button',{name:'Family network',exact:true}).first().click();await p.locator('.connect-detail').waitFor();await p.getByRole('button',{name:'GEOGRAPHIC DISTRIBUTION',exact:true}).click();await p.locator('.atlas-panel').waitFor();await p.waitForFunction(()=>!document.querySelector('[data-atlas-marker="AU"]'));
+ await p.getByRole('button',{name:'Family network',exact:true}).first().click();await p.locator('.connect-detail').waitFor();
  await p.locator('.connect-detail textarea').fill('A fictional ancestor hypothesis.');
  await p.locator('.connect-detail').getByRole('button',{name:'Save message',exact:true}).click();
  await p.locator('.connect-posts').getByText('A fictional ancestor hypothesis.',{exact:true}).waitFor();
@@ -125,7 +133,7 @@ try{
  await r.getByRole('button',{name:'Refresh app',exact:true}).click();
  assert.equal(await r.getByText('A fictional ancestor hypothesis.',{exact:true}).count(),0);
  // Share an original synthetic image, not a personal photo; actual browser JPEG conversion.
- await p.locator('.connect-detail select').selectOption('photo');
+ await p.locator('.connect-detail form select').selectOption('photo');
  const png=await p.evaluate(()=>{const c=document.createElement('canvas');c.width=120;c.height=90;const ctx=c.getContext('2d');ctx.fillStyle='#17304b';ctx.fillRect(0,0,120,90);ctx.fillStyle='#f9e0aa';ctx.fillRect(20,20,80,50);return c.toDataURL('image/png').split(',')[1];});
  await p.locator('.connect-detail input[type=file]').setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
  await p.locator('.connect-detail form img.connect-photo').waitFor();

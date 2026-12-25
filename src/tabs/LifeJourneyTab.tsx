@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Briefcase, Car, Globe2, GraduationCap, Landmark, MapPin, Music, Plus, Star, Trash2 } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { t } from '@/lib/i18n';
+import {getCountryOptions} from '@/lib/countries';
 
 type JourneySection = 'cities' | 'cars' | 'schools' | 'jobs' | 'countries' | 'stars' | 'traditions' | 'music';
 type JourneyItem = { id: string; section: JourneySection; title: string; place: string; from: string; to: string; note: string };
@@ -191,6 +192,7 @@ function JourneyEditor({ storageKey, familyId }: { storageKey: string; familyId:
       </p>}
       {raw && !draft?.conflict && <p role="status">{t('syncPending',lang)}</p>}
       <fieldset className="glass-card" disabled={!journey.canEdit}>
+        <datalist id="atlas-country-options">{getCountryOptions(lang).map(c=><option key={c.code} value={c.name}/>)}</datalist>
         <button type="button" className="journey-add" disabled={journey.items.length >= 240} onClick={() => {
           const entry = { id: makeId(), section: mode, title: '', place: '', from: '', to: '', note: '' };
           setJourney({...journey, items: [...journey.items, entry], edited:true});
@@ -202,8 +204,8 @@ function JourneyEditor({ storageKey, familyId }: { storageKey: string; familyId:
           {activeItems.map(entry => (
             <article key={entry.id} style={cardStyle}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.45rem', marginBottom: '.45rem' }}>
-                <input aria-label={t(activeConfig.titleKey,lang)} style={inputStyle} maxLength={140} placeholder={t(activeConfig.titleKey, lang)} value={entry.title} onChange={event => updateItem(entry.id, { title: event.target.value })} />
-                <input aria-label={t(activeConfig.placeKey,lang)} style={inputStyle} maxLength={140} placeholder={t(activeConfig.placeKey, lang)} value={entry.place} onChange={event => updateItem(entry.id, { place: event.target.value })} />
+                <input list={mode==='countries'?'atlas-country-options':undefined} aria-label={t(activeConfig.titleKey,lang)} style={inputStyle} maxLength={140} placeholder={t(activeConfig.titleKey, lang)} value={entry.title} onChange={event => updateItem(entry.id, { title: event.target.value })} />
+                <input list={mode==='cities'?'atlas-country-options':undefined} aria-label={t(activeConfig.placeKey,lang)} style={inputStyle} maxLength={140} placeholder={t(activeConfig.placeKey, lang)} value={entry.place} onChange={event => updateItem(entry.id, { place: event.target.value })} />
                 <input aria-label={t('dateFrom',lang)} style={inputStyle} maxLength={40} placeholder={t('dateFrom', lang)} value={entry.from} onChange={event => updateItem(entry.id, { from: event.target.value })} />
                 <input aria-label={t('dateTo',lang)} style={inputStyle} maxLength={40} placeholder={t('dateTo', lang)} value={entry.to} onChange={event => updateItem(entry.id, { to: event.target.value })} />
               </div>

@@ -177,6 +177,7 @@ try {
   const initial = Object.entries({
     book: JSON.stringify({'0-0':'Unpublished chapter'}),
     origins: JSON.stringify([{c:'France',p:100}]),
+    atlas: JSON.stringify([{id:'atlas-fixture',country:'FR',kind:'document',title:'Synthetic archive reference',year:'1998',note:'Synthetic private atlas note'}]),
     challenges: JSON.stringify([{id:'1',q:'A memory',ans:[{a:'Test',y:2025,text:'Unpublished answer'}]}]),
     pacte: 'true',
     mural: 'data:image/png;base64,' + photo.toString('base64'),
@@ -302,7 +303,7 @@ try {
     } finally { db.close(); }
   }, initial);
   assert.ok(same);
-  console.log('Chromium to WebKit: private book, origins, challenges, pact and mural restored exactly.');
+  console.log('Chromium to WebKit: private book, origins, atlas, challenges, pact and mural restored exactly.');
 
   await editor(target).fill(newer);
   await saved(target);

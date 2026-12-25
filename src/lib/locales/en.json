@@ -493,5 +493,7 @@
   "treeMemberRemoved": "Member removed",
   "treeLinkMe": "Link to me",
   "treeUnlink": "Unlink",
-  "decadeLabel": "Decade"
+  "decadeLabel": "Decade",
+  "atlasBirthCountry": "Country of birth (optional)",
+  "atlasUnknown": "Unknown"
 }

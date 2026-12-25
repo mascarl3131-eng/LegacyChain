@@ -10,6 +10,7 @@ create schema auth;create table auth.users(id uuid primary key);grant usage on s
 insert into auth.users values ${users.map(u=>"('"+u+"')").join(',')};`);
 const file=readdirSync('supabase/migrations').find(f=>f.endsWith('_legacychain_connect.sql'));
 await db.exec(readFileSync('supabase/migrations/'+file,'utf8'));
+await db.exec(readFileSync('supabase/migrations/'+readdirSync('supabase/migrations').find(f=>f.endsWith('_connect_country_consent.sql')),'utf8'));
 const query=async(s,args=[])=>(await db.query(s,args)).rows;
 const call=async(user,action,p={})=>(await query('select public.connect_operation($1,$2,$3::jsonb) result',[user,action,JSON.stringify(p)]))[0].result;
 for(const role of ['anon','authenticated']){
@@ -40,6 +41,17 @@ assert.equal(await call(b,'confirm',{id,consent:true}),null);
 assert.equal(await call(a,'confirm',{id,consent:false}),null);
 assert.equal((await call(a,'confirm',{id,consent:true})).ok,true);
 assert.equal((await call(b,'list'))[0].evidence.cm,173.45);
+assert.equal((await call(b,'list'))[0].peerCountry,null);
+assert.equal(await call(c,'shareCountry',{id,country:'FR',consent:true}),null);
+assert.equal(await call(a,'shareCountry',{id,country:'FR',consent:false}),null);
+assert.equal((await call(a,'shareCountry',{id,country:'FR',consent:true})).ok,true);
+assert.equal((await call(b,'list'))[0].peerCountry,'FR');
+assert.equal((await call(a,'list'))[0].peerCountry,null);
+assert.deepEqual(await call(c,'list'),[]);
+assert.equal((await call(b,'shareCountry',{id,country:'AU',consent:true})).ok,true);
+assert.equal((await call(a,'list'))[0].peerCountry,'AU');
+assert.equal((await call(b,'shareCountry',{id,country:null,consent:true})).ok,true);
+assert.equal((await call(a,'list'))[0].peerCountry,null);
 assert.equal((await call(a,'post',{id,kind:'ancestor',body:'Hypothetical ancestor'})).ok,true);
 assert.equal((await call(b,'post',{id,kind:'memory',body:'Synthetic story'})).ok,true);
 assert.deepEqual(await call(c,'list'),[]);

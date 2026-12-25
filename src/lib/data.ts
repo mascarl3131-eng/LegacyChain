@@ -38,6 +38,7 @@ export interface Challenge {
 export interface TreeNode {
   id: number;
   userId?: string;
+  birthCountry?: string;
   n: string;
   b: number;
   x: number;

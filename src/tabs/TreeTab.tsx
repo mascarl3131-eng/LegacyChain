@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Focus, List, Maximize2, MessageCircle, Network, Plus, Search, UserRound, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { t } from '@/lib/i18n';
+import { getCountryOptions } from '@/lib/countries';
 import { INITIAL_TREE, TREE_LINKS } from '@/lib/treeSeed';
 import type { TreeNode } from '@/lib/data';
 import { relativeMemberLabels } from '@/lib/treeRelationships';
@@ -72,11 +73,14 @@ function FamilyTree() {
   const [fn, setFn] = useState('');
   const [ln, setLn] = useState('');
   const [by, setBy] = useState('');
+  const [birthCountry,setBirthCountry]=useState('');
+  const countries=useMemo(()=>getCountryOptions(lang),[lang]);
   const [rel, setRel] = useState('child');
   const [relativeTo, setRelativeTo] = useState(treeNodes[3]?.id || treeNodes[0]?.id || 0);
   const [editFn, setEditFn] = useState('');
   const [editLn, setEditLn] = useState('');
   const [editBy, setEditBy] = useState('');
+  const [editCountry,setEditCountry]=useState('');
   const [editRel, setEditRel] = useState('child');
   const [editRelativeTo, setEditRelativeTo] = useState(0);
   const [cloudReady, setCloudReady] = useState(false);
@@ -295,6 +299,7 @@ function FamilyTree() {
         y: current?.y || 0,
         gen,
         userId: current?.userId,
+        birthCountry: editCountry || undefined,
       } as TreeNode,
     };
   };
@@ -357,6 +362,7 @@ function FamilyTree() {
     setEditFn(parts[0] || '');
     setEditLn(parts.slice(1).join(' '));
     setEditBy(String(selectedMem.b || ''));
+    setEditCountry(selectedMem.birthCountry||'');
     setEditRel(meta.relation);
     setEditRelativeTo(meta.referenceId);
   }
@@ -369,6 +375,7 @@ function FamilyTree() {
         id,
         n: `${fn.trim()} ${ln.trim() || ''}`.trim(),
         b: parseInt(by) || new Date().getFullYear(),
+        birthCountry: birthCountry||undefined,
         x: 295,
         y: 0,
         gen: DEFAULT_ROOT_GEN,
@@ -380,7 +387,7 @@ function FamilyTree() {
       void persistTree(nextNodes, nextLinks);
       setFn('');
       setLn('');
-      setBy('');
+      setBy('');setBirthCountry('');
       setShowAdd(false);
       setSelectedId(newNode.id);
       setRelativeTo(newNode.id);
@@ -399,6 +406,7 @@ function FamilyTree() {
       id,
       n: `${fn.trim()} ${ln.trim() || reference?.n.split(' ').slice(1).join(' ') || 'Doe'}`,
       b: parseInt(by) || new Date().getFullYear(),
+        birthCountry: birthCountry||undefined,
       x: 110 + sameGeneration.length * (CARD_WIDTH + CARD_GAP),
       y: 0,
       gen,
@@ -414,7 +422,7 @@ function FamilyTree() {
     void persistTree(nextNodes, nextLinks);
     setFn('');
     setLn('');
-    setBy('');
+    setBy('');setBirthCountry('');
     setShowAdd(false);
     setSelectedId(id);
     setRelativeTo(id);
@@ -796,6 +804,7 @@ function FamilyTree() {
             <input type="text" className="form-input" aria-label={t('firstName', lang)} value={fn} onChange={event => setFn(event.target.value)} placeholder={t('firstName', lang)} />
             <input type="text" className="form-input" aria-label={t('lastName', lang)} value={ln} onChange={event => setLn(event.target.value)} placeholder={t('lastName', lang)} />
             <input type="number" className="form-input" aria-label={t('birthYear', lang)} value={by} onChange={event => setBy(event.target.value)} placeholder={t('birthYear', lang)} min="1850" max={new Date().getFullYear()} />
+            <select className="form-select" aria-label={t('atlasBirthCountry',lang)} value={birthCountry} onChange={e=>setBirthCountry(e.target.value)}><option value="">{t('atlasBirthCountry',lang)}</option>{countries.map(c=><option key={c.code} value={c.code}>{c.name}</option>)}</select>
             <select className="form-select" aria-label={t('relation', lang)} value={rel} onChange={event => setRel(event.target.value)}>
               {['parent', 'child', 'sibling', 'grandparent', 'partner'].map(relation => <option key={relation} value={relation}>{t(relation, lang)}</option>)}
             </select>
@@ -833,6 +842,7 @@ function FamilyTree() {
               {t('birthYear', lang)}
               <input type="number" className="form-input" value={editBy} onChange={event => setEditBy(event.target.value)} min="1850" max={new Date().getFullYear()} />
             </label>
+            <label style={{display:'grid',gap:'.3rem',fontSize:'.75rem',color:'var(--text-muted)'}}>{t('atlasBirthCountry',lang)}<select className="form-select" value={editCountry} onChange={e=>setEditCountry(e.target.value)}><option value="">{t('atlasUnknown',lang)}</option>{countries.map(c=><option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
             <label style={{ display: 'grid', gap: '0.28rem', color: 'rgba(239,246,255,.38)', fontSize: '0.52rem', letterSpacing: '0.08em' }}>
               {t('relation', lang)}
               <select className="form-select" value={editRel} onChange={event => setEditRel(event.target.value)} disabled={!editableRelatives.length}>

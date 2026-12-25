@@ -2,6 +2,7 @@ import { supabase } from './supabase';
 import { draftStorage, draftStatus, flushDrafts, importDrafts, readBlob } from './vault';
 import { extension, kinds, mediaKey, type Kind } from './messageMediaDraft';
 import { hasUnsavedFile } from './messageSync';
+import {validAtlasEntries} from './atlasEntry';
 
 // v1: magic, 16-byte salt, 12-byte IV, then one authenticated ciphertext.
 // The encrypted part contains a length-prefixed JSON manifest and raw files.
@@ -9,7 +10,7 @@ import { hasUnsavedFile } from './messageSync';
 const utf8 = new TextEncoder();
 const magic = utf8.encode('LCBK0001');
 const maxBytes = 64 * 1024 * 1024;
-const sections = ['message-draft', 'book', 'mural', 'origins', 'challenges', 'pacte'] as const;
+const sections = ['message-draft', 'book', 'mural', 'origins', 'atlas', 'challenges', 'pacte'] as const;
 const queues = ['pending-tree', 'pending-journey', 'book-send'] as const;
 type Section = typeof sections[number];
 type Content = Partial<Record<Section, string>>;
@@ -120,6 +121,9 @@ function validate(values: unknown, userId: string, familyId: string): asserts va
         break;
       case 'origins':
         valid(Array.isArray(data) && data.every(row => object(row) && typeof row.c === 'string' && Number.isFinite(row.p)));
+        break;
+      case 'atlas':
+        valid(validAtlasEntries(data));
         break;
       case 'pacte':
         valid(typeof data === 'boolean');
