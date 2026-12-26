@@ -607,5 +607,15 @@
   "atlasSaveCountry": "国を保存",
   "atlasPeerCountry": "相手が共有した国",
   "atlasUnshare": "共有しない",
-  "atlasLinkMemory": "読める既存の思い出を関連付ける（任意）"
+  "atlasLinkMemory": "読める既存の思い出を関連付ける（任意）",
+  "shareApp": "LegacyChain を共有",
+  "shareAppScan": "スマートフォンのカメラでこのコードを読み取ってください。",
+  "shareAppPublic": "公開サイトへのリンクです。家族のデータは共有されません。",
+  "shareAppCopy": "リンクをコピー",
+  "shareAppSend": "リンクを共有",
+  "shareAppDownload": "QRコードを保存",
+  "shareAppCopyError": "リンクを選択してコピーしてください。",
+  "shareAppShareError": "共有できません。リンクをコピーしてください。",
+  "shareAppQRAlt": "LegacyChain のQRコード",
+  "shareAppUrl": "ウェブサイトのアドレス"
 }

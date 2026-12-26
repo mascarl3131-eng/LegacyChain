@@ -607,5 +607,15 @@
   "atlasSaveCountry": "Сохранить страну",
   "atlasPeerCountry": "Страна, которой поделился собеседник",
   "atlasUnshare": "Не делиться",
-  "atlasLinkMemory": "Связать доступное воспоминание (необязательно)"
+  "atlasLinkMemory": "Связать доступное воспоминание (необязательно)",
+  "shareApp": "Поделиться LegacyChain",
+  "shareAppScan": "Отсканируйте код камерой телефона.",
+  "shareAppPublic": "Это ссылка на общедоступный сайт. Семейные данные не передаются.",
+  "shareAppCopy": "Копировать ссылку",
+  "shareAppSend": "Поделиться ссылкой",
+  "shareAppDownload": "Сохранить QR-код",
+  "shareAppCopyError": "Выделите ссылку, чтобы скопировать её.",
+  "shareAppShareError": "Не удалось поделиться. Скопируйте ссылку.",
+  "shareAppQRAlt": "QR-код LegacyChain",
+  "shareAppUrl": "Адрес сайта"
 }

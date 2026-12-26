@@ -607,5 +607,15 @@
   "atlasSaveCountry": "Land speichern",
   "atlasPeerCountry": "Von Verbindung geteiltes Land",
   "atlasUnshare": "Nicht teilen",
-  "atlasLinkMemory": "Vorhandene lesbare Erinnerung verknüpfen (optional)"
+  "atlasLinkMemory": "Vorhandene lesbare Erinnerung verknüpfen (optional)",
+  "shareApp": "LegacyChain teilen",
+  "shareAppScan": "Scannen Sie diesen Code mit Ihrer Handykamera.",
+  "shareAppPublic": "Dieser Link führt zur öffentlichen Website. Es werden keine Familiendaten geteilt.",
+  "shareAppCopy": "Link kopieren",
+  "shareAppSend": "Link teilen",
+  "shareAppDownload": "QR-Code speichern",
+  "shareAppCopyError": "Wählen Sie den Link aus, um ihn zu kopieren.",
+  "shareAppShareError": "Teilen nicht verfügbar. Kopieren Sie den Link.",
+  "shareAppQRAlt": "QR-Code für LegacyChain",
+  "shareAppUrl": "Website-Adresse"
 }

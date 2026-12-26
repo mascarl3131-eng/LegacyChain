@@ -607,5 +607,15 @@
   "atlasSaveCountry": "देश सहेजें",
   "atlasPeerCountry": "जुड़े व्यक्ति द्वारा साझा देश",
   "atlasUnshare": "साझा न करें",
-  "atlasLinkMemory": "मौजूदा पठनीय याद जोड़ें (वैकल्पिक)"
+  "atlasLinkMemory": "मौजूदा पठनीय याद जोड़ें (वैकल्पिक)",
+  "shareApp": "LegacyChain साझा करें",
+  "shareAppScan": "अपने फ़ोन के कैमरे से यह कोड स्कैन करें।",
+  "shareAppPublic": "यह सार्वजनिक वेबसाइट का लिंक है। कोई पारिवारिक डेटा साझा नहीं होगा।",
+  "shareAppCopy": "लिंक कॉपी करें",
+  "shareAppSend": "लिंक साझा करें",
+  "shareAppDownload": "QR कोड सहेजें",
+  "shareAppCopyError": "कॉपी करने के लिए लिंक चुनें।",
+  "shareAppShareError": "साझा करना उपलब्ध नहीं है। लिंक कॉपी करें।",
+  "shareAppQRAlt": "LegacyChain का QR कोड",
+  "shareAppUrl": "वेबसाइट का पता"
 }

@@ -25,6 +25,7 @@
     "preview": "vite preview",
     "test:humanity-actions": "node scripts/test-humanity-actions-api.mjs && node scripts/test-humanity-actions.mjs && node scripts/test-voice-translation.mjs",
     "test:premium-v2": "node scripts/test-family-album-v2.mjs && node scripts/test-capsule-replies.mjs && node scripts/test-family-media.mjs && node scripts/test-book-v2.mjs && node scripts/test-book-v2-reader.mjs && node scripts/test-humanity-map-v2.mjs && node scripts/test-family-profile-api.mjs && node scripts/test-family-profiles-v2.mjs && node scripts/test-premium-offer-v2.mjs",
+    "test:share-app": "node scripts/test-share-app.mjs",
     "test:workspace": "node scripts/test-humanity-home.mjs && npm run test:humanity-actions && node scripts/test-workspace-visual.mjs && node scripts/test-premium-offer-visual.mjs final && node scripts/test-reader-mural-visual.mjs",
     "test:connect": "node scripts/test-origin-import.mjs && node supabase/tests/connect.mjs && node scripts/test-connect-browser.mjs",
     "test:atlas": "node scripts/test-atlas.mjs",

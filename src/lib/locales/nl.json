@@ -607,5 +607,15 @@
   "atlasSaveCountry": "Land opslaan",
   "atlasPeerCountry": "Land gedeeld door de verbinding",
   "atlasUnshare": "Niet delen",
-  "atlasLinkMemory": "Toegankelijke herinnering koppelen (optioneel)"
+  "atlasLinkMemory": "Toegankelijke herinnering koppelen (optioneel)",
+  "shareApp": "LegacyChain delen",
+  "shareAppScan": "Scan deze code met de camera van je telefoon.",
+  "shareAppPublic": "Dit is de link naar de openbare website. Er worden geen familiegegevens gedeeld.",
+  "shareAppCopy": "Link kopiëren",
+  "shareAppSend": "Link delen",
+  "shareAppDownload": "QR-code opslaan",
+  "shareAppCopyError": "Selecteer de link om deze te kopiëren.",
+  "shareAppShareError": "Delen is niet beschikbaar. Kopieer de link.",
+  "shareAppQRAlt": "QR-code voor LegacyChain",
+  "shareAppUrl": "Websiteadres"
 }

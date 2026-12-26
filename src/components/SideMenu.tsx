@@ -1,11 +1,12 @@
 import { useStore } from '@/lib/store';
 import { t, LANGS } from '@/lib/i18n';
 import type { TabName } from '@/lib/store';
-import { Diamond,Link2,X,Sparkles } from 'lucide-react';
-import { useEffect,useRef } from 'react';
+import { Diamond,Link2,X,Sparkles,QrCode } from 'lucide-react';
+import { useEffect,useRef,useState } from 'react';
 import GetAppButton from '@/components/GetAppButton';
 import ThemeControl from '@/components/ThemeControl';
 import DeviceBackup from '@/components/DeviceBackup';
+import ShareAppDialog from '@/components/ShareAppDialog';
 
 import { family, community } from '@/lib/workspaceNavigation';
 
@@ -32,6 +33,7 @@ export default function SideMenu() {
   } = useStore();
 
   const drawerRef = useRef<HTMLDivElement>(null);
+  const [shareOpen,setShareOpen]=useState(false);
   useEffect(() => {
     if (!sideMenuOpen) return;
     const previous = document.activeElement as HTMLElement | null;
@@ -84,6 +86,9 @@ export default function SideMenu() {
 
         <SectionTitle>{t('legacySection', lang)}</SectionTitle>
         {community.map(renderMenuItem)}
+        <button type="button" className="workspace-drawer-item" onClick={()=>{setShareOpen(true);setSideMenuOpen(false);}}>
+          <QrCode size={20} strokeWidth={1.65} aria-hidden="true"/>{t('shareApp',lang)}
+        </button>
 
         <Divider />
         <SectionTitle>{t('familySection', lang)}</SectionTitle>
@@ -146,6 +151,7 @@ export default function SideMenu() {
           <a href="/support.html" style={{ color: 'var(--menu-text)', fontSize: '.7rem' }}>{t('supportLabel',lang)}</a>
         </div>
       </div>
+      {shareOpen && <ShareAppDialog lang={lang} onClose={()=>setShareOpen(false)} returnFocusSelector='.workspace-menu-toggle'/>}
     </>
   );
 }

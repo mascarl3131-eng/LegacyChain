@@ -607,5 +607,15 @@
   "atlasSaveCountry": "Hifadhi nchi",
   "atlasPeerCountry": "Nchi iliyoshirikiwa na kiungo",
   "atlasUnshare": "Usishiriki",
-  "atlasLinkMemory": "Unganisha kumbukumbu inayosomeka (hiari)"
+  "atlasLinkMemory": "Unganisha kumbukumbu inayosomeka (hiari)",
+  "shareApp": "Shiriki LegacyChain",
+  "shareAppScan": "Changanua msimbo huu kwa kamera ya simu yako.",
+  "shareAppPublic": "Hiki ni kiungo cha tovuti ya umma. Hakuna data ya familia inayoshirikiwa.",
+  "shareAppCopy": "Nakili kiungo",
+  "shareAppSend": "Shiriki kiungo",
+  "shareAppDownload": "Hifadhi msimbo wa QR",
+  "shareAppCopyError": "Chagua kiungo ili ukinakili.",
+  "shareAppShareError": "Kushiriki hakupatikani. Nakili kiungo.",
+  "shareAppQRAlt": "Msimbo wa QR wa LegacyChain",
+  "shareAppUrl": "Anwani ya tovuti"
 }

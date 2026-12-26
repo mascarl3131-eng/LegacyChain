@@ -607,5 +607,15 @@
   "atlasSaveCountry": "국가 저장",
   "atlasPeerCountry": "상대가 공유한 국가",
   "atlasUnshare": "공유하지 않음",
-  "atlasLinkMemory": "읽을 수 있는 기존 추억 연결 (선택)"
+  "atlasLinkMemory": "읽을 수 있는 기존 추억 연결 (선택)",
+  "shareApp": "LegacyChain 공유",
+  "shareAppScan": "휴대전화 카메라로 이 코드를 스캔하세요.",
+  "shareAppPublic": "공개 웹사이트 링크입니다. 가족 데이터는 공유되지 않습니다.",
+  "shareAppCopy": "링크 복사",
+  "shareAppSend": "링크 공유",
+  "shareAppDownload": "QR 코드 저장",
+  "shareAppCopyError": "링크를 선택하여 복사하세요.",
+  "shareAppShareError": "공유할 수 없습니다. 링크를 복사하세요.",
+  "shareAppQRAlt": "LegacyChain QR 코드",
+  "shareAppUrl": "웹사이트 주소"
 }

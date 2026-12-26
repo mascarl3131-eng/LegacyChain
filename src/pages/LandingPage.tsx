@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, Crown, Dna, Globe2, Hourglass, Languages, Mic, Palette, TreePine, Trophy } from 'lucide-react';
+import { BookOpen, Crown, Dna, Globe2, Hourglass, Languages, Mic, Palette, TreePine, Trophy, QrCode } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { LANGS, t, TYPEWRITER_PHRASES, type LangCode } from '@/lib/i18n';
 import GetAppButton from '@/components/GetAppButton';
+import ShareAppDialog from '@/components/ShareAppDialog';
 import './landing.css';
 
 const features = [
@@ -40,6 +41,7 @@ function FamilyTree() {
 export default function LandingPage() {
   const { page, login, loginWithGoogle, lang, setLang, theme, setTheme } = useStore();
   const [name, setName] = useState('');
+  const [shareOpen,setShareOpen]=useState(false);
   const [counters, setCounters] = useState<{fam:number;msg:number;cap:number} | null>(null);
 
   // Live landing counters
@@ -90,8 +92,8 @@ export default function LandingPage() {
           <div className="entry">
             {import.meta.env.MODE === 'demo' ? (
               <p role="note">{lang === 'fr'
-                ? 'Démo • Accès invité uniquement. Utilise des données fictives. Connexion, partage et paiement désactivés.'
-                : 'Preview • Guest access only. Use sample data. Sign-in, sharing and payments are disabled.'}</p>
+                ? 'Démo • Accès invité uniquement. Utilise des données fictives. Connexion, partage familial et paiement désactivés.'
+                : 'Preview • Guest access only. Use sample data. Sign-in, family sharing and payments are disabled.'}</p>
             ) : <button className="primary-access" onClick={() => void loginWithGoogle()}>{t('googleLogin',lang)}</button>}
             <details>
               <summary>{t('yourName',lang)}</summary>
@@ -107,6 +109,7 @@ export default function LandingPage() {
           {id==='heritage' ? 'Heritage' : lang==='fr' ? 'Papier' : 'Paper'}
         </button>)}
         <GetAppButton/>
+        <button type="button" className="landing-share-trigger" onClick={()=>setShareOpen(true)}><QrCode size={18} aria-hidden="true"/>{t('shareApp',lang)}</button>
       </div>
       <section className="features">
         {features.map(([Icon,title,desc,premium]) => <article key={title}>
@@ -126,5 +129,6 @@ export default function LandingPage() {
         <a key={slug} href={`/legal/${slug}.html`}>{t(['privacyPolicy','termsPolicy','cookiesPolicy','dataDeletionPolicy','refundPolicy'][i],lang)}</a>)}
         <a href="/support.html">{t('supportLabel',lang)}</a></footer>
     </div>
+    {shareOpen && <ShareAppDialog lang={lang} onClose={()=>setShareOpen(false)} returnFocusSelector='.landing-share-trigger'/>}
   </main>;
 }

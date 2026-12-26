@@ -515,5 +515,15 @@
   "treeUnlink": "Unlink",
   "decadeLabel": "Decade",
   "atlasBirthCountry": "Country of birth (optional)",
-  "atlasUnknown": "Unknown"
+  "atlasUnknown": "Unknown",
+  "shareApp": "Share LegacyChain",
+  "shareAppScan": "Scan this code with your phone’s camera.",
+  "shareAppPublic": "This is the public website link. No family data is shared.",
+  "shareAppCopy": "Copy link",
+  "shareAppSend": "Share link",
+  "shareAppDownload": "Save QR code",
+  "shareAppCopyError": "Select the link to copy it.",
+  "shareAppShareError": "Sharing is unavailable. Copy the link instead.",
+  "shareAppQRAlt": "QR code for LegacyChain",
+  "shareAppUrl": "Website address"
 }

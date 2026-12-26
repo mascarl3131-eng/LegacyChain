@@ -607,5 +607,15 @@
   "atlasSaveCountry": "保存国家",
   "atlasPeerCountry": "连接者分享的国家",
   "atlasUnshare": "不分享",
-  "atlasLinkMemory": "关联现有可读回忆（可选）"
+  "atlasLinkMemory": "关联现有可读回忆（可选）",
+  "shareApp": "分享 LegacyChain",
+  "shareAppScan": "使用手机摄像头扫描此二维码。",
+  "shareAppPublic": "这是公开网站链接，不会分享任何家庭数据。",
+  "shareAppCopy": "复制链接",
+  "shareAppSend": "分享链接",
+  "shareAppDownload": "保存二维码",
+  "shareAppCopyError": "请选择链接进行复制。",
+  "shareAppShareError": "无法分享，请复制链接。",
+  "shareAppQRAlt": "LegacyChain 二维码",
+  "shareAppUrl": "网站地址"
 }

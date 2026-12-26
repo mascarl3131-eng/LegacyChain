@@ -607,5 +607,15 @@
   "atlasSaveCountry": "حفظ الدولة",
   "atlasPeerCountry": "الدولة التي شاركها الاتصال",
   "atlasUnshare": "عدم المشاركة",
-  "atlasLinkMemory": "ربط ذكرى متاحة للقراءة (اختياري)"
+  "atlasLinkMemory": "ربط ذكرى متاحة للقراءة (اختياري)",
+  "shareApp": "مشاركة LegacyChain",
+  "shareAppScan": "امسح هذا الرمز باستخدام كاميرا هاتفك.",
+  "shareAppPublic": "هذا رابط الموقع العام. لا تتم مشاركة أي بيانات عائلية.",
+  "shareAppCopy": "نسخ الرابط",
+  "shareAppSend": "مشاركة الرابط",
+  "shareAppDownload": "حفظ رمز QR",
+  "shareAppCopyError": "حدد الرابط لنسخه.",
+  "shareAppShareError": "المشاركة غير متاحة. انسخ الرابط.",
+  "shareAppQRAlt": "رمز QR لموقع LegacyChain",
+  "shareAppUrl": "عنوان الموقع"
 }
