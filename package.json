@@ -29,7 +29,8 @@
     "test:workspace": "node scripts/test-humanity-home.mjs && npm run test:humanity-actions && node scripts/test-workspace-visual.mjs && node scripts/test-premium-offer-visual.mjs final && node scripts/test-reader-mural-visual.mjs",
     "test:connect": "node scripts/test-origin-import.mjs && node supabase/tests/connect.mjs && node scripts/test-connect-browser.mjs",
     "test:atlas": "node scripts/test-atlas.mjs",
-    "test:capsules": "node scripts/test-capsule-replies.mjs"
+    "test:capsules": "node scripts/test-capsule-replies.mjs",
+    "test:family-mural": "node scripts/test-family-mural-api.mjs && node scripts/test-family-mural-browser.mjs"
   },
   "build": {
     "appId": "com.legacychain.app",

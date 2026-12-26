@@ -617,5 +617,21 @@
   "shareAppCopyError": "링크를 선택하여 복사하세요.",
   "shareAppShareError": "공유할 수 없습니다. 링크를 복사하세요.",
   "shareAppQRAlt": "LegacyChain QR 코드",
-  "shareAppUrl": "웹사이트 주소"
+  "shareAppUrl": "웹사이트 주소",
+  "muralCloudTitle": "공유 가족 벽화",
+  "muralCloudPrivate": "가족과 공유하기로 선택하기 전에는 그림이 이 기기에만 비공개로 저장됩니다.",
+  "muralCloudRefresh": "새로고침",
+  "muralCloudUnavailable": "공유 벽화를 사용할 수 없습니다. 로컬 그림은 유지됩니다.",
+  "muralCloudLoading": "공유 벽화를 불러오는 중…",
+  "muralCloudSaving": "공유 중…",
+  "muralCloudConflict": "다른 구성원이 벽화를 변경했습니다. 최신 버전을 확인하세요. 로컬 그림은 변경되지 않았습니다.",
+  "muralCloudPublished": "공유 버전",
+  "muralCloudEmpty": "아직 공유 버전이 없습니다.",
+  "muralCloudPublish": "내 벽화 공유",
+  "muralCloudCopy": "이 기기에서 사용",
+  "muralCloudRestore": "이전 그림 복원",
+  "muralCloudLocalError": "그림을 저장하거나 불러올 수 없습니다. 로컬 사본은 유지됩니다.",
+  "muralCloudShareConfirm": "이 그림을 가족과 공유하시겠습니까?",
+  "muralCloudReplaceConfirm": "표시된 공유 가족 벽화를 내 그림으로 바꾸시겠습니까?",
+  "muralCloudImportConfirm": "로컬 캔버스를 바꾸시겠습니까? 이전 그림은 복구 사본으로 유지됩니다."
 }

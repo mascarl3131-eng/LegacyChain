@@ -617,5 +617,21 @@
   "shareAppCopyError": "Wählen Sie den Link aus, um ihn zu kopieren.",
   "shareAppShareError": "Teilen nicht verfügbar. Kopieren Sie den Link.",
   "shareAppQRAlt": "QR-Code für LegacyChain",
-  "shareAppUrl": "Website-Adresse"
+  "shareAppUrl": "Website-Adresse",
+  "muralCloudTitle": "Geteiltes Familienbild",
+  "muralCloudPrivate": "Dein Bild bleibt auf diesem Gerät privat, bis du es mit deiner Familie teilen möchtest.",
+  "muralCloudRefresh": "Aktualisieren",
+  "muralCloudUnavailable": "Geteiltes Bild nicht verfügbar. Dein lokales Bild bleibt erhalten.",
+  "muralCloudLoading": "Geteiltes Bild wird geladen…",
+  "muralCloudSaving": "Wird geteilt…",
+  "muralCloudConflict": "Ein anderes Mitglied hat das Bild geändert. Prüfe die neueste Version; dein lokales Bild bleibt unverändert.",
+  "muralCloudPublished": "Geteilte Version",
+  "muralCloudEmpty": "Noch keine geteilte Version.",
+  "muralCloudPublish": "Mein Bild teilen",
+  "muralCloudCopy": "Auf diesem Gerät verwenden",
+  "muralCloudRestore": "Vorheriges Bild wiederherstellen",
+  "muralCloudLocalError": "Das Bild konnte nicht gespeichert oder geladen werden. Deine lokale Kopie bleibt erhalten.",
+  "muralCloudShareConfirm": "Dieses Bild mit deiner Familie teilen?",
+  "muralCloudReplaceConfirm": "Das angezeigte geteilte Familienbild durch dein Bild ersetzen?",
+  "muralCloudImportConfirm": "Lokale Leinwand ersetzen? Das vorherige Bild bleibt als Sicherung erhalten."
 }

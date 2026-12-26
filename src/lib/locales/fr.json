@@ -617,5 +617,21 @@
   "shareAppCopyError": "Sélectionnez le lien pour le copier.",
   "shareAppShareError": "Partage indisponible. Copiez le lien.",
   "shareAppQRAlt": "QR code vers LegacyChain",
-  "shareAppUrl": "Adresse du site"
+  "shareAppUrl": "Adresse du site",
+  "muralCloudTitle": "Fresque familiale partagée",
+  "muralCloudPrivate": "Ton dessin reste privé sur cet appareil tant que tu ne choisis pas de le partager avec ta famille.",
+  "muralCloudRefresh": "Actualiser",
+  "muralCloudUnavailable": "Fresque partagée indisponible. Ton dessin reste sur cet appareil.",
+  "muralCloudLoading": "Chargement de la fresque partagée…",
+  "muralCloudSaving": "Partage en cours…",
+  "muralCloudConflict": "Un membre a modifié la fresque. Consulte la dernière version : ton dessin local est intact.",
+  "muralCloudPublished": "Version partagée",
+  "muralCloudEmpty": "Aucune version partagée pour le moment.",
+  "muralCloudPublish": "Partager ma fresque",
+  "muralCloudCopy": "Utiliser sur cet appareil",
+  "muralCloudRestore": "Restaurer le dessin précédent",
+  "muralCloudLocalError": "Impossible de sauvegarder ou charger ce dessin. Ta copie locale est conservée.",
+  "muralCloudShareConfirm": "Partager ce dessin avec ta famille ?",
+  "muralCloudReplaceConfirm": "Remplacer la fresque familiale partagée affichée par ton dessin ?",
+  "muralCloudImportConfirm": "Remplacer la toile locale ? Le dessin précédent sera conservé en copie de secours."
 }

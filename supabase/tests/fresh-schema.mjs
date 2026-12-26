@@ -32,12 +32,13 @@ const connectUpgrade = [
   '20261225230743_legacychain_connect.sql',
   '20261225233010_connect_country_consent.sql'
 ];
-assert.deepEqual(migrations.slice(-2),connectUpgrade);
+const muralUpgrade='20261226033539_family_shared_mural.sql';
+assert.deepEqual(migrations.slice(-3),[...connectUpgrade,muralUpgrade]);
 async function apply(filename) {
   try {await db.exec(migration(filename.slice(0,-4)));console.log('OK',filename);}
   catch(error){console.error('FAILED',filename,error.message);await db.close();process.exit(1);}
 }
-for(const filename of migrations.slice(0,-2)) await apply(filename);
+for(const filename of migrations.slice(0,-3)) await apply(filename);
 assert.equal((await db.query("select count(*)::int n from pg_tables where schemaname='public' and rowsecurity")).rows[0].n,15);
 assert.equal((await db.query("select count(*)::int n from pg_publication_tables where pubname='supabase_realtime' and tablename='premium_entitlements'")).rows[0].n,1);
 await db.exec(`
@@ -81,6 +82,38 @@ for(const filename of connectUpgrade) await apply(filename);
 assert.deepEqual(await snapshot(),prior,'Connect upgrade changed existing synthetic records');
 assert.equal((await rows("select count(*)::int n from pg_tables where schemaname='public' and rowsecurity"))[0].n,18);
 console.log('Connect upgrade: all existing 15 public tables, users and media metadata unchanged.');
+await apply(muralUpgrade);
+assert.deepEqual(await snapshot(),prior,'Mural migration changed legacy records');
+assert.equal((await rows("select count(*)::int n from pg_tables where schemaname='public' and rowsecurity"))[0].n,19);
+const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jLqkAAAAASUVORK5CYII=';
+const mural=async(user,write=false,expected=null,image=null,founder=false)=>
+  (await db.query('select public.family_mural_operation($1,$2,$3,$4,$5,$6) result',[user,f,founder,write,expected,image])).rows[0].result;
+for(const role of ['anon','authenticated']){
+  assert.equal((await db.query("select has_table_privilege($1,'public.family_murals','select') allowed",[role])).rows[0].allowed,false);
+  assert.equal((await db.query("select has_function_privilege($1,'public.family_mural_operation(uuid,uuid,boolean,boolean,uuid,text)','execute') allowed",[role])).rows[0].allowed,false);
+}
+await db.exec('set role service_role');
+assert.deepEqual(await mural(a),{status:'ok',mural:null});
+assert.deepEqual(await mural(c,false,null,null,true),{status:'forbidden'});
+assert.deepEqual(await mural(b),{status:'premium'});
+assert.deepEqual(await mural(b,true,null,png),{status:'premium'});
+assert.deepEqual(await mural(a,true,null,'bad_image'),{status:'invalid'});
+const first=await mural(a,true,null,png);assert.equal(first.status,'ok');assert.equal(first.mural.png,png);
+assert.deepEqual(await mural(a,true,null,png),{status:'conflict'});
+assert.deepEqual(await mural(c,true,first.mural.revision,png,true),{status:'forbidden'});
+await db.exec('reset role');
+await db.exec("insert into public.premium_entitlements(user_id,stripe_checkout_session_id) values ('"+b+"','mural_qa_checkout')");
+await db.exec('set role service_role');
+assert.deepEqual(await mural(b),first);
+const next=await mural(b,true,first.mural.revision,png);assert.equal(next.status,'ok');assert.notEqual(next.mural.revision,first.mural.revision);
+assert.deepEqual(await mural(a,true,first.mural.revision,png),{status:'conflict'});
+assert.deepEqual(await mural(a),next);
+await db.exec('reset role');
+await db.exec("update public.premium_entitlements set status='revoked' where user_id='"+b+"'");
+await db.exec('set role service_role');
+assert.deepEqual(await mural(b),{status:'premium'});
+await db.exec('reset role');
+console.log('Mural upgrade: existing data unchanged, RLS/service-only RPC, membership, Premium, two-device version checks, stale writes and revoked Premium passed.');
 for (const role of ['anon','authenticated']) {
  const permissions=await rows("select has_function_privilege('"+role+"','public.accept_family_invitation(text,uuid,text)','execute') can");
  assert.equal(permissions[0].can,false);

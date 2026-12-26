@@ -617,5 +617,21 @@
   "shareAppCopyError": "Chagua kiungo ili ukinakili.",
   "shareAppShareError": "Kushiriki hakupatikani. Nakili kiungo.",
   "shareAppQRAlt": "Msimbo wa QR wa LegacyChain",
-  "shareAppUrl": "Anwani ya tovuti"
+  "shareAppUrl": "Anwani ya tovuti",
+  "muralCloudTitle": "Mchoro wa familia ulioshirikiwa",
+  "muralCloudPrivate": "Mchoro wako unabaki wa faragha kwenye kifaa hiki hadi uchague kuushiriki na familia yako.",
+  "muralCloudRefresh": "Onyesha upya",
+  "muralCloudUnavailable": "Mchoro ulioshirikiwa haupatikani. Mchoro wako wa ndani umehifadhiwa.",
+  "muralCloudLoading": "Inapakia mchoro ulioshirikiwa…",
+  "muralCloudSaving": "Inashiriki…",
+  "muralCloudConflict": "Mwanafamilia mwingine amebadilisha mchoro. Angalia toleo jipya; mchoro wako wa ndani haujabadilika.",
+  "muralCloudPublished": "Toleo lililoshirikiwa",
+  "muralCloudEmpty": "Hakuna toleo lililoshirikiwa bado.",
+  "muralCloudPublish": "Shiriki mchoro wangu",
+  "muralCloudCopy": "Tumia kwenye kifaa hiki",
+  "muralCloudRestore": "Rejesha mchoro uliopita",
+  "muralCloudLocalError": "Imeshindwa kuhifadhi au kupakia mchoro. Nakala yako ya ndani imehifadhiwa.",
+  "muralCloudShareConfirm": "Shiriki mchoro huu na familia yako?",
+  "muralCloudReplaceConfirm": "Badilisha mchoro wa familia unaoonyeshwa kwa mchoro wako?",
+  "muralCloudImportConfirm": "Badilisha turubai ya ndani? Mchoro uliopita utahifadhiwa kama nakala ya kurejesha."
 }

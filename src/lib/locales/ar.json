@@ -617,5 +617,21 @@
   "shareAppCopyError": "حدد الرابط لنسخه.",
   "shareAppShareError": "المشاركة غير متاحة. انسخ الرابط.",
   "shareAppQRAlt": "رمز QR لموقع LegacyChain",
-  "shareAppUrl": "عنوان الموقع"
+  "shareAppUrl": "عنوان الموقع",
+  "muralCloudTitle": "جدارية العائلة المشتركة",
+  "muralCloudPrivate": "يبقى رسمك خاصًا على هذا الجهاز حتى تختار مشاركته مع عائلتك.",
+  "muralCloudRefresh": "تحديث",
+  "muralCloudUnavailable": "الجدارية المشتركة غير متاحة. رسمك المحلي محفوظ.",
+  "muralCloudLoading": "جارٍ تحميل الجدارية المشتركة…",
+  "muralCloudSaving": "جارٍ المشاركة…",
+  "muralCloudConflict": "عدّل عضو آخر الجدارية. راجع أحدث نسخة؛ رسمك المحلي لم يتغير.",
+  "muralCloudPublished": "النسخة المشتركة",
+  "muralCloudEmpty": "لا توجد نسخة مشتركة بعد.",
+  "muralCloudPublish": "مشاركة جداريتي",
+  "muralCloudCopy": "الاستخدام على هذا الجهاز",
+  "muralCloudRestore": "استعادة الرسم السابق",
+  "muralCloudLocalError": "تعذر حفظ الرسم أو تحميله. تم الاحتفاظ بنسختك المحلية.",
+  "muralCloudShareConfirm": "مشاركة هذا الرسم مع عائلتك؟",
+  "muralCloudReplaceConfirm": "استبدال جدارية العائلة المشتركة المعروضة برسمك؟",
+  "muralCloudImportConfirm": "استبدال اللوحة المحلية؟ سيتم الاحتفاظ بالرسم السابق كنسخة استرداد."
 }

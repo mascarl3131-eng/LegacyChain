@@ -617,5 +617,21 @@
   "shareAppCopyError": "Выделите ссылку, чтобы скопировать её.",
   "shareAppShareError": "Не удалось поделиться. Скопируйте ссылку.",
   "shareAppQRAlt": "QR-код LegacyChain",
-  "shareAppUrl": "Адрес сайта"
+  "shareAppUrl": "Адрес сайта",
+  "muralCloudTitle": "Общая семейная фреска",
+  "muralCloudPrivate": "Ваш рисунок остаётся приватным на этом устройстве, пока вы не решите поделиться им с семьёй.",
+  "muralCloudRefresh": "Обновить",
+  "muralCloudUnavailable": "Общая фреска недоступна. Локальный рисунок сохранён.",
+  "muralCloudLoading": "Загрузка общей фрески…",
+  "muralCloudSaving": "Публикация…",
+  "muralCloudConflict": "Другой участник изменил фреску. Проверьте последнюю версию; локальный рисунок не изменился.",
+  "muralCloudPublished": "Общая версия",
+  "muralCloudEmpty": "Общей версии пока нет.",
+  "muralCloudPublish": "Поделиться моей фреской",
+  "muralCloudCopy": "Использовать на этом устройстве",
+  "muralCloudRestore": "Восстановить предыдущий рисунок",
+  "muralCloudLocalError": "Не удалось сохранить или загрузить рисунок. Локальная копия сохранена.",
+  "muralCloudShareConfirm": "Поделиться этим рисунком с семьёй?",
+  "muralCloudReplaceConfirm": "Заменить отображаемую общую семейную фреску вашим рисунком?",
+  "muralCloudImportConfirm": "Заменить локальный холст? Предыдущий рисунок будет сохранён как резервная копия."
 }

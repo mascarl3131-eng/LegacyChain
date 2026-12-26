@@ -617,5 +617,21 @@
   "shareAppCopyError": "请选择链接进行复制。",
   "shareAppShareError": "无法分享，请复制链接。",
   "shareAppQRAlt": "LegacyChain 二维码",
-  "shareAppUrl": "网站地址"
+  "shareAppUrl": "网站地址",
+  "muralCloudTitle": "共享家庭壁画",
+  "muralCloudPrivate": "在你选择与家人分享之前，画作仅保留在此设备上。",
+  "muralCloudRefresh": "刷新",
+  "muralCloudUnavailable": "共享壁画暂不可用。本地画作仍保留。",
+  "muralCloudLoading": "正在加载共享壁画…",
+  "muralCloudSaving": "正在分享…",
+  "muralCloudConflict": "另一位成员修改了壁画。请查看最新版本；本地画作未改变。",
+  "muralCloudPublished": "共享版本",
+  "muralCloudEmpty": "暂无共享版本。",
+  "muralCloudPublish": "分享我的壁画",
+  "muralCloudCopy": "在此设备上使用",
+  "muralCloudRestore": "恢复上一幅画作",
+  "muralCloudLocalError": "无法保存或加载画作。本地副本仍保留。",
+  "muralCloudShareConfirm": "与家人分享这幅画作吗？",
+  "muralCloudReplaceConfirm": "用你的画作替换当前显示的家庭共享壁画吗？",
+  "muralCloudImportConfirm": "替换本地画布吗？之前的画作将保留为恢复副本。"
 }

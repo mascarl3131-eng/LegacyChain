@@ -1,9 +1,11 @@
-import { draftStorage } from '../lib/vault';
+import { draftStorage, flushDrafts } from '../lib/vault';
 import { useRef, useState, useEffect, useCallback } from 'react';
 import { Download, Redo2, RotateCcw, Save, Trash2, Undo2 } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { t } from '@/lib/i18n';
 import MessageMedia from '@/components/MessageMedia';
+import MuralCloudPanel from '@/components/MuralCloudPanel';
+import '@/components/mural-cloud.css';
 
 type Tool = 'brush' | 'glow' | 'eraser';
 
@@ -12,8 +14,16 @@ const PAPER_COLORS=['#285C53','#294B72','#835926','#99515D','#695A87','#23302C']
 const baseColor=(tone:'heritage'|'paper')=>tone==='paper'?'#FFFCF5':'#04030A';
 
 export default function MuralTab() {
+  const { session, activeFamilyId, premium } = useStore();
+  // Never reuse a canvas, history or network preview across account/family scopes.
+  return <MuralEditor key={JSON.stringify([session?.user.id ?? 'guest',activeFamilyId,premium])}/>;
+}
+
+function MuralEditor() {
   const { lang, premium, theme, user, familyName, msgs, setUpgradeOpen, session, activeFamilyId, showNotif } = useStore();
   const muralKey = 'legacychain-mural-' + JSON.stringify([session?.user.id ?? 'guest', activeFamilyId]);
+  const recoveryKey = 'legacychain-mural-recovery-' + JSON.stringify([session?.user.id ?? 'guest',activeFamilyId]);
+  const [hasRecovery,setHasRecovery]=useState(()=>!!draftStorage.getItem(recoveryKey));
   const familyMedia = msgs.filter(message => message.photo || message.audioUrl || message.videoUrl);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [tool, setTool] = useState<Tool>('brush');
@@ -64,7 +74,7 @@ export default function MuralTab() {
         const stored = draftStorage.getItem(muralKey);
         if (stored) {
           const image = new Image();
-          image.onload = () => { ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+          image.onload = () => { if(!canvas.isConnected)return; canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;canvas.style.height='auto';ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
             const pixel=ctx.getImageData(0,0,1,1).data;const tone=pixel[0]+pixel[1]+pixel[2]>450?'paper':'heritage';setCanvasTone(tone);setColor(current=>(tone==='paper'?PAPER_COLORS:COLORS).includes(current)?current:(tone==='paper'?PAPER_COLORS[0]:COLORS[0]));saveSnapshot(false); };
           image.src = stored;
         } else {
@@ -141,6 +151,8 @@ export default function MuralTab() {
     if (!ctx) return;
     const image = new Image();
     image.onload = () => {
+      if(!canvas.isConnected)return;
+      canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;canvas.style.height='auto';
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
       const pixel=ctx.getImageData(0,0,1,1).data;const tone=pixel[0]+pixel[1]+pixel[2]>450?'paper':'heritage';setCanvasTone(tone);setColor(current=>(tone==='paper'?PAPER_COLORS:COLORS).includes(current)?current:(tone==='paper'?PAPER_COLORS[0]:COLORS[0]));
@@ -152,6 +164,38 @@ export default function MuralTab() {
     image.src = snapshot;
   };
 
+  const currentSnapshot=()=>canvasRef.current?.toDataURL('image/png')??null;
+  // Explicit import is never an automatic replacement. Preserve the previous
+  // local canvas durably before changing it and keep it available after reload.
+  const importImage=async(png:string)=>{
+    const canvas=canvasRef.current;
+    if(!canvas||!png.startsWith('data:image/png;base64,iVBORw0KGgo'))return false;
+    const previous=canvas.toDataURL('image/png');
+    const image=new Image();
+    await new Promise<void>((resolve,reject)=>{image.onload=()=>resolve();image.onerror=()=>reject(new Error('PNG'));image.src=png;});
+    if(!canvas.isConnected||canvasRef.current!==canvas||canvas.toDataURL('image/png')!==previous||isDrawing.current
+      ||!image.naturalWidth||!image.naturalHeight||image.naturalWidth>2200||image.naturalHeight>1800||
+      image.naturalWidth*image.naturalHeight>3000000)return false;
+    // Keep the most recent pre-import drawing in a durable recovery slot.
+    draftStorage.setItem(recoveryKey,previous);
+    await flushDrafts(recoveryKey);
+    if(!canvas.isConnected||canvasRef.current!==canvas||canvas.toDataURL('image/png')!==previous||isDrawing.current)return false;
+    const ctx=canvas.getContext('2d');
+    if(!ctx)return false;
+    canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;canvas.style.height='auto';
+    ctx.drawImage(image,0,0);
+    const pixel=ctx.getImageData(0,0,1,1).data;
+    const tone=pixel[0]+pixel[1]+pixel[2]>450?'paper':'heritage';
+    setCanvasTone(tone);setColor(tone==='paper'?PAPER_COLORS[0]:COLORS[0]);
+    saveSnapshot();
+    setHasRecovery(true);
+    await flushDrafts(muralKey);
+    return true;
+  };
+  const restoreLocal=async()=>{
+    const previous=draftStorage.getItem(recoveryKey);
+    return previous?importImage(previous):false;
+  };
   const addText = () => {
     if (!premium) return;
     const txt = prompt(t('addTextPrompt', lang));
@@ -245,6 +289,8 @@ export default function MuralTab() {
       <div style={{ fontSize: '.83rem', color: 'var(--text-muted)', textAlign: 'center', marginTop: '0.5rem' }}>
         <RotateCcw size={10} style={{ display: 'inline', marginRight: 4 }} /> {t('muralAutosave', lang)} · {t('signed', lang)} : {user?.first} · {new Date().getFullYear()}
       </div>
+
+      <MuralCloudPanel snapshot={currentSnapshot} importImage={importImage} restoreLocal={restoreLocal} hasRecovery={hasRecovery}/>
 
       <section className="glass-card" style={{ marginTop: '1rem' }}>
         <div style={{ color: '#00FFD1', fontSize: '.83rem', letterSpacing: '.12em', marginBottom: '.3rem' }}>{t('familyMediaGallery', lang)}</div>

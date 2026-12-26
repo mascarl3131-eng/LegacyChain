@@ -617,5 +617,21 @@
   "shareAppCopyError": "リンクを選択してコピーしてください。",
   "shareAppShareError": "共有できません。リンクをコピーしてください。",
   "shareAppQRAlt": "LegacyChain のQRコード",
-  "shareAppUrl": "ウェブサイトのアドレス"
+  "shareAppUrl": "ウェブサイトのアドレス",
+  "muralCloudTitle": "共有の家族壁画",
+  "muralCloudPrivate": "家族に共有することを選ぶまで、絵はこの端末にだけ保存されます。",
+  "muralCloudRefresh": "更新",
+  "muralCloudUnavailable": "共有壁画を利用できません。端末の絵は保持されます。",
+  "muralCloudLoading": "共有壁画を読み込み中…",
+  "muralCloudSaving": "共有中…",
+  "muralCloudConflict": "別のメンバーが壁画を変更しました。最新版を確認してください。端末の絵は変更されていません。",
+  "muralCloudPublished": "共有バージョン",
+  "muralCloudEmpty": "共有バージョンはまだありません。",
+  "muralCloudPublish": "自分の壁画を共有",
+  "muralCloudCopy": "この端末で使用",
+  "muralCloudRestore": "前の絵を復元",
+  "muralCloudLocalError": "絵を保存または読み込めませんでした。端末のコピーは保持されます。",
+  "muralCloudShareConfirm": "この絵を家族と共有しますか？",
+  "muralCloudReplaceConfirm": "表示中の共有壁画を自分の絵に置き換えますか？",
+  "muralCloudImportConfirm": "端末のキャンバスを置き換えますか？前の絵は復元用コピーとして保存されます。"
 }

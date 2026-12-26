@@ -6,7 +6,7 @@ import { registerHooks } from 'node:module';
 // Run after a Vite build. All database and browser API traffic stays offline.
 registerHooks({
   resolve(specifier, context, next) {
-    return next(specifier.replace('/_lib/server.js', '/_lib/server.ts'), context);
+    return next(specifier.replace('/_lib/server.js','/_lib/server.ts').replace('/_lib/family-mural.js','/_lib/family-mural.ts').replace('./server.js','./server.ts'), context);
   },
 });
 const { default: books } = await import('../api/family-books.ts');

@@ -525,5 +525,21 @@
   "shareAppCopyError": "Select the link to copy it.",
   "shareAppShareError": "Sharing is unavailable. Copy the link instead.",
   "shareAppQRAlt": "QR code for LegacyChain",
-  "shareAppUrl": "Website address"
+  "shareAppUrl": "Website address",
+  "muralCloudTitle": "Shared family mural",
+  "muralCloudPrivate": "Your drawing stays private on this device until you choose to share it with your family.",
+  "muralCloudRefresh": "Refresh",
+  "muralCloudUnavailable": "Shared mural unavailable. Your local drawing stays safe.",
+  "muralCloudLoading": "Loading the shared mural…",
+  "muralCloudSaving": "Sharing…",
+  "muralCloudConflict": "Another member changed the mural. Review the latest version; your local drawing is unchanged.",
+  "muralCloudPublished": "Shared version",
+  "muralCloudEmpty": "No shared version yet.",
+  "muralCloudPublish": "Share my mural",
+  "muralCloudCopy": "Use on this device",
+  "muralCloudRestore": "Restore previous drawing",
+  "muralCloudLocalError": "Could not save or load this drawing. Your local copy is kept.",
+  "muralCloudShareConfirm": "Share this drawing with your family?",
+  "muralCloudReplaceConfirm": "Replace the currently displayed shared family mural with your drawing?",
+  "muralCloudImportConfirm": "Replace the local canvas? The previous drawing will be kept as a recovery copy."
 }

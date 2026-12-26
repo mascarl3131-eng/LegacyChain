@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 registerHooks({
   resolve(specifier, context, next) {
-    if (specifier.includes('/_lib/') && specifier.endsWith('.js')) specifier = specifier.replace(/js$/, 'ts');
+    if ((specifier.includes('/_lib/') || specifier === './server.js') && specifier.endsWith('.js')) specifier = specifier.replace(/js$/, 'ts');
     return next(specifier, context);
   },
 });

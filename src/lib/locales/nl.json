@@ -617,5 +617,21 @@
   "shareAppCopyError": "Selecteer de link om deze te kopiëren.",
   "shareAppShareError": "Delen is niet beschikbaar. Kopieer de link.",
   "shareAppQRAlt": "QR-code voor LegacyChain",
-  "shareAppUrl": "Websiteadres"
+  "shareAppUrl": "Websiteadres",
+  "muralCloudTitle": "Gedeeld familiecanvas",
+  "muralCloudPrivate": "Je tekening blijft privé op dit apparaat totdat je ervoor kiest deze met je familie te delen.",
+  "muralCloudRefresh": "Vernieuwen",
+  "muralCloudUnavailable": "Gedeeld canvas niet beschikbaar. Je lokale tekening blijft bewaard.",
+  "muralCloudLoading": "Gedeeld canvas laden…",
+  "muralCloudSaving": "Delen…",
+  "muralCloudConflict": "Een ander familielid heeft het canvas gewijzigd. Bekijk de nieuwste versie; je lokale tekening is niet gewijzigd.",
+  "muralCloudPublished": "Gedeelde versie",
+  "muralCloudEmpty": "Nog geen gedeelde versie.",
+  "muralCloudPublish": "Mijn canvas delen",
+  "muralCloudCopy": "Op dit apparaat gebruiken",
+  "muralCloudRestore": "Vorige tekening herstellen",
+  "muralCloudLocalError": "De tekening kon niet worden opgeslagen of geladen. Je lokale kopie blijft bewaard.",
+  "muralCloudShareConfirm": "Deze tekening met je familie delen?",
+  "muralCloudReplaceConfirm": "Het getoonde gedeelde familiecanvas vervangen door je tekening?",
+  "muralCloudImportConfirm": "Het lokale canvas vervangen? De vorige tekening wordt als herstelkopie bewaard."
 }

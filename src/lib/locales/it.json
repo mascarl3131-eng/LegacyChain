@@ -617,5 +617,21 @@
   "shareAppCopyError": "Seleziona il link per copiarlo.",
   "shareAppShareError": "Condivisione non disponibile. Copia il link.",
   "shareAppQRAlt": "Codice QR di LegacyChain",
-  "shareAppUrl": "Indirizzo del sito"
+  "shareAppUrl": "Indirizzo del sito",
+  "muralCloudTitle": "Murale di famiglia condiviso",
+  "muralCloudPrivate": "Il tuo disegno resta privato su questo dispositivo finché non scegli di condividerlo con la famiglia.",
+  "muralCloudRefresh": "Aggiorna",
+  "muralCloudUnavailable": "Murale condiviso non disponibile. Il disegno locale è al sicuro.",
+  "muralCloudLoading": "Caricamento del murale condiviso…",
+  "muralCloudSaving": "Condivisione…",
+  "muralCloudConflict": "Un altro membro ha modificato il murale. Controlla l’ultima versione; il disegno locale non è cambiato.",
+  "muralCloudPublished": "Versione condivisa",
+  "muralCloudEmpty": "Nessuna versione condivisa per ora.",
+  "muralCloudPublish": "Condividi il mio murale",
+  "muralCloudCopy": "Usa su questo dispositivo",
+  "muralCloudRestore": "Ripristina disegno precedente",
+  "muralCloudLocalError": "Impossibile salvare o caricare il disegno. La copia locale viene conservata.",
+  "muralCloudShareConfirm": "Condividere questo disegno con la famiglia?",
+  "muralCloudReplaceConfirm": "Sostituire il murale condiviso visualizzato con il tuo disegno?",
+  "muralCloudImportConfirm": "Sostituire la tela locale? Il disegno precedente sarà conservato come copia di recupero."
 }

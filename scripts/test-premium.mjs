@@ -5,7 +5,7 @@ import { Readable } from 'node:stream';
 // Run with Node 22.18+ via node scripts/test-premium.mjs. Never load .env.
 registerHooks({
   resolve(specifier, context, next) {
-    if (specifier.endsWith('/_lib/server.js')) specifier = specifier.replace(/js$/, 'ts');
+    specifier = specifier.replace('/_lib/server.js','/_lib/server.ts').replace('/_lib/family-mural.js','/_lib/family-mural.ts').replace('./server.js','./server.ts');
     return next(specifier, context);
   },
 });

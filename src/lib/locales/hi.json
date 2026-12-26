@@ -617,5 +617,21 @@
   "shareAppCopyError": "कॉपी करने के लिए लिंक चुनें।",
   "shareAppShareError": "साझा करना उपलब्ध नहीं है। लिंक कॉपी करें।",
   "shareAppQRAlt": "LegacyChain का QR कोड",
-  "shareAppUrl": "वेबसाइट का पता"
+  "shareAppUrl": "वेबसाइट का पता",
+  "muralCloudTitle": "साझा पारिवारिक भित्तिचित्र",
+  "muralCloudPrivate": "जब तक आप परिवार से साझा नहीं करते, आपका चित्र इस डिवाइस पर निजी रहता है।",
+  "muralCloudRefresh": "रीफ़्रेश करें",
+  "muralCloudUnavailable": "साझा भित्तिचित्र उपलब्ध नहीं है। आपका स्थानीय चित्र सुरक्षित है।",
+  "muralCloudLoading": "साझा भित्तिचित्र लोड हो रहा है…",
+  "muralCloudSaving": "साझा किया जा रहा है…",
+  "muralCloudConflict": "किसी अन्य सदस्य ने भित्तिचित्र बदला है। नवीनतम संस्करण देखें; आपका स्थानीय चित्र नहीं बदला है।",
+  "muralCloudPublished": "साझा संस्करण",
+  "muralCloudEmpty": "अभी कोई साझा संस्करण नहीं है।",
+  "muralCloudPublish": "मेरा भित्तिचित्र साझा करें",
+  "muralCloudCopy": "इस डिवाइस पर उपयोग करें",
+  "muralCloudRestore": "पिछला चित्र पुनर्स्थापित करें",
+  "muralCloudLocalError": "चित्र सहेजा या लोड नहीं किया जा सका। स्थानीय प्रति सुरक्षित है।",
+  "muralCloudShareConfirm": "यह चित्र परिवार से साझा करें?",
+  "muralCloudReplaceConfirm": "दिख रहे साझा पारिवारिक भित्तिचित्र को अपने चित्र से बदलें?",
+  "muralCloudImportConfirm": "स्थानीय कैनवास बदलें? पिछला चित्र पुनर्प्राप्ति प्रति के रूप में रखा जाएगा।"
 }
