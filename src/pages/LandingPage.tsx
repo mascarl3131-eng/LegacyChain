@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, Crown, Dna, Globe2, Hourglass, Languages, LockKeyhole, Mail, Mic, Palette, TreePine, Trophy, QrCode, Route, Images, UsersRound } from 'lucide-react';
+import { BookOpen, Crown, Dna, Globe2, Hourglass, Languages, LockKeyhole, LockKeyholeOpen, Mail, Mic, Palette, TreePine, Trophy, QrCode, Route, Images, UsersRound } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { LANGS, t, type LangCode } from '@/lib/i18n';
 import GetAppButton from '@/components/GetAppButton';
@@ -27,7 +27,7 @@ function CapsulePreview({lang}: {lang: LangCode}) {
   return <section className="capsule-preview" data-sealed={sealed} aria-label={t('landingSampleLabel', lang)}>
     <div className="capsule-preview-top"><span>{t('landingSampleLabel',lang)}</span><Hourglass size={18} aria-hidden="true"/></div>
     <div className="capsule-object" aria-hidden="true">
-      <div className="capsule-envelope"><span className="envelope-flap"/><span className="envelope-seal"><LockKeyhole size={25} strokeWidth={1.5}/></span></div>
+      <div className="capsule-envelope"><span className="envelope-flap"/><span className="envelope-seal">{sealed ? <LockKeyhole size={25} strokeWidth={1.8}/> : <LockKeyholeOpen size={25} strokeWidth={1.8}/>}</span></div>
     </div>
     <div className="capsule-date"><small>{t('unlockYr',lang)}</small><strong>{year}</strong></div>
     <p className="capsule-example-message" aria-live="polite">{t(sealed ? 'landingSampleSealed' : 'landingSampleMessage',lang)}</p>

@@ -38,10 +38,18 @@ try {
     const guestBox=await guest.boundingBox(); assert.ok(guestBox&&guestBox.y+guestBox.height<=await page.evaluate(()=>innerHeight),'guest access should be visible above fold');
     const panel=page.locator('.capsule-preview');
     const sample=panel.getByRole('button');
+    const seal=panel.locator('.envelope-seal');
+    assert.equal(await seal.locator('svg.lucide-lock-keyhole-open').count(),1);
+    assert.equal(await seal.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(167, 52, 57)');
     await sample.click();
     assert.equal(await panel.getAttribute('data-sealed'),'true');
+    assert.equal(await seal.locator('svg.lucide-lock-keyhole').count(),1);
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.envelope-seal')).backgroundColor==='rgb(35, 115, 78)');
+    await panel.screenshot({path:path.join(out,c.name+'-capsule-sealed.png')});
     await sample.click();
     assert.equal(await panel.getAttribute('data-sealed'),'false');
+    assert.equal(await seal.locator('svg.lucide-lock-keyhole-open').count(),1);
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.envelope-seal')).backgroundColor==='rgb(167, 52, 57)');
     assert.equal(await page.locator('.landing-page').evaluate(el=>el.scrollWidth>el.clientWidth+1),false);
     await panel.screenshot({path:path.join(out,c.name+'-capsule.png')});
     await page.locator('.features').screenshot({path:path.join(out,c.name+'-features.png')});
