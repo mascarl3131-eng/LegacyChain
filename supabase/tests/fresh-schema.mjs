@@ -28,11 +28,17 @@ assert.ok(migrations.includes('20260621_family_spaces.sql'));
 assert.ok(migrations.includes('20260621_family_messages_storage.sql'));
 const move=migrations.splice(migrations.indexOf('20260621_family_spaces.sql'),1);
 migrations.splice(migrations.indexOf('20260621_family_messages_storage.sql'),0,...move);
-for(const filename of migrations) {
+const connectUpgrade = [
+  '20261225230743_legacychain_connect.sql',
+  '20261225233010_connect_country_consent.sql'
+];
+assert.deepEqual(migrations.slice(-2),connectUpgrade);
+async function apply(filename) {
   try {await db.exec(migration(filename.slice(0,-4)));console.log('OK',filename);}
   catch(error){console.error('FAILED',filename,error.message);await db.close();process.exit(1);}
 }
-assert.equal((await db.query("select count(*)::int n from pg_tables where schemaname='public' and rowsecurity")).rows[0].n,18);
+for(const filename of migrations.slice(0,-2)) await apply(filename);
+assert.equal((await db.query("select count(*)::int n from pg_tables where schemaname='public' and rowsecurity")).rows[0].n,15);
 assert.equal((await db.query("select count(*)::int n from pg_publication_tables where pubname='supabase_realtime' and tablename='premium_entitlements'")).rows[0].n,1);
 await db.exec(`
 insert into families(id,name,owner_id) values('${f}','QA','${a}');
@@ -47,6 +53,34 @@ insert into family_messages(family_id,author_id,author_name,message,emotion,mess
 insert into storage.objects select n,'family-media','${f}/${a}/'||n from generate_series(1,4) n;
 `);
 const rows=async sql=>(await db.query(sql)).rows;
+// Simulate the upgrade of a populated pre-Connect installation, never the hosted database.
+await db.exec(`
+insert into public.premium_entitlements(user_id,stripe_checkout_session_id) values ('${a}','qa_checkout');
+insert into public.premium_purchases(session_id,user_id,purchased_at,status) values ('qa_checkout','${a}',now(),'active');
+insert into public.premium_checkouts(user_id) values ('${b}');
+insert into public.family_books(family_id,author_id,author_name,data) values ('${f}','${a}','QA','{"fixture":"chapter"}');
+insert into public.family_trees(family_id,nodes,links,updated_by) values ('${f}','[{"fixture":"member"}]','[]','${a}');
+insert into public.family_journeys(family_id,cities,cars,updated_by) values ('${f}','[{"fixture":"city"}]','[]','${a}');
+insert into public.humanity_messages(id,author_id,display_name,country,message,emotion,audience)
+ values ('${id(7)}','${a}','QA','France','Public fixture','hope','humanity');
+insert into public.humanity_reactions(message_id,user_id,reaction) values ('${id(7)}','${b}','love');
+insert into public.humanity_reports(message_id,reporter_id,reason) values ('${id(7)}','${b}','Fixture report');
+insert into public.bug_reports(reporter_id,category,description) values ('${a}','data','Fixture ticket');
+insert into public.page_views(created_at) values(now());
+`);
+const oldTables=(await rows("select tablename from pg_tables where schemaname='public' order by tablename")).map(r=>r.tablename);
+assert.equal(oldTables.length,15);
+const snapshot=async()=>Object.fromEntries(await Promise.all([...oldTables.map(t=>['public',t]),['auth','users'],['storage','objects'],['storage','buckets']].map(async ([schema,table])=>{
+  const key=schema+'.'+table;
+  const values=await rows('select to_jsonb(t) as data from "'+schema+'"."'+table+'" t order by to_jsonb(t)::text');
+  assert.ok(values.length>0,'Missing upgrade fixture for '+key);
+  return [key,values];
+})));
+const prior=await snapshot();
+for(const filename of connectUpgrade) await apply(filename);
+assert.deepEqual(await snapshot(),prior,'Connect upgrade changed existing synthetic records');
+assert.equal((await rows("select count(*)::int n from pg_tables where schemaname='public' and rowsecurity"))[0].n,18);
+console.log('Connect upgrade: all existing 15 public tables, users and media metadata unchanged.');
 for (const role of ['anon','authenticated']) {
  const permissions=await rows("select has_function_privilege('"+role+"','public.accept_family_invitation(text,uuid,text)','execute') can");
  assert.equal(permissions[0].can,false);
