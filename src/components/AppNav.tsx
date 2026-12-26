@@ -1,10 +1,10 @@
 import { useRef, useCallback } from 'react';
 import { useStore } from '@/lib/store';
 import { t } from '@/lib/i18n';
-import { Menu, Diamond } from 'lucide-react';
+import { Menu, Diamond, MessageCircleQuestion } from 'lucide-react';
 import { workspaceItems } from '@/lib/workspaceNavigation';
 
-export default function AppNav() {
+export default function AppNav({ onReport }: {onReport: () => void}) {
   const { user, session, premium, setSideMenuOpen, setPage, lang, tab } = useStore();
   const longPressRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -61,6 +61,10 @@ export default function AppNav() {
 
       <span className="workspace-page-label">{t(workspaceItems.find(item => item.id === tab)?.label || 'navHumanity',lang)}</span>
       <div className="workspace-account" style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+        <button type="button" className="workspace-assistance" onClick={onReport}
+          aria-label={t('reportBug', lang)} title={t('reportBug', lang)}>
+          <MessageCircleQuestion size={21} strokeWidth={1.65} aria-hidden="true"/>
+        </button>
         <button
           type="button"
           onClick={() => setSideMenuOpen(true)}

@@ -144,11 +144,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const photoPath = String(body.photoPath || '') || null;
     const audioPath = String(body.audioPath || '') || null;
     const videoPath = String(body.videoPath || '') || null;
-    const requestId = body.requestId;
-    if (requestId !== undefined && (typeof requestId !== 'string' ||
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(requestId))) {
+    const rawRequestId = body.requestId;
+    if (rawRequestId !== undefined && (typeof rawRequestId !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(rawRequestId))) {
       return res.status(400).json({ error: 'Invalid request ID' });
     }
+    const requestId = typeof rawRequestId === 'string' ? rawRequestId : undefined;
 
     if (unlockYear === undefined || adulthoodYear === undefined) {
       return res.status(400).json({ error: 'Invalid year' });

@@ -30,7 +30,7 @@ export default function WorkspaceIntro(){
       <div className="workspace-intro-actions">
         {(session ? actions.slice(0,2) : actions).map(({id,label,desc,icon:Icon}) => <button key={id} type="button" onClick={() => {dismiss();setTab(id);}}>
           <Icon aria-hidden="true" size={21} strokeWidth={1.65}/>
-          <div><strong>{t(label,lang)}</strong><small>{t(desc,lang)}</small></div>
+          <div title={t(desc,lang)}><strong>{t(label,lang)}</strong><small>{t(desc,lang)}</small></div>
           <ArrowUpRight aria-hidden="true" size={15}/>
         </button>)}
         {session && <button type="button" onClick={() => {dismiss();setInviteOpen(true);}}><UserPlus aria-hidden="true" size={21}/><div><strong>{t('inviteBtn',lang)}</strong><small>{t('inviteDesc',lang)}</small></div><ArrowUpRight size={15} aria-hidden="true"/></button>}

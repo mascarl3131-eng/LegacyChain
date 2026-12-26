@@ -39,6 +39,8 @@ export interface TreeNode {
   id: number;
   userId?: string;
   birthCountry?: string;
+  biography?: string;
+  portraitMemoryId?: string;
   n: string;
   b: number;
   x: number;

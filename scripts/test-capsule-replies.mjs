@@ -23,9 +23,9 @@ try{
  await page.getByLabel(d.yourMsg,{exact:true}).fill('Synthetic future capsule, no answers.');
  await page.getByLabel(d.chooseExactYear,{exact:true}).selectOption(String(new Date().getFullYear()+5));
  await page.getByRole('button',{name:d.sealBtn,exact:true}).click();
- const capsule=page.locator('.glass-card').filter({has:page.getByText('Synthetic future capsule, no answers.',{exact:true})}).filter({has:page.getByRole('button',{name:/READ/i})});await capsule.waitFor();assert.equal(await capsule.getByRole('button',{name:/REPLY/i}).count(),0);
+ const opening=new Intl.DateTimeFormat('en',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(new Date().getFullYear()+5,0,1)));const capsule=page.locator('.family-memory-card[data-memory-kind=capsule]').filter({has:page.getByText(opening,{exact:true})}).first();await capsule.waitFor();assert.equal(await capsule.getByRole('button',{name:/REPLY/i}).count(),0);assert.equal(await capsule.getByText('Synthetic future capsule, no answers.',{exact:true}).count(),0);
  assert.equal(await capsule.getByRole('button',{name:/READ/i}).count(),1);
- await capsule.getByRole('button',{name:/READ/i}).click();await page.getByRole('dialog').waitFor();assert.equal(await page.getByRole('dialog').getByText('Synthetic future capsule, no answers.',{exact:true}).count(),1);await page.getByRole('dialog').getByRole('button',{name:d.close,exact:true}).click();
+ await capsule.getByRole('button',{name:/READ/i}).click();await page.getByRole('dialog').waitFor();await page.getByRole('dialog').getByText('Synthetic future capsule, no answers.',{exact:true}).waitFor();assert.ok(await page.getByRole('dialog').getByText(d.capsulePreview,{exact:true}).isVisible());await page.getByRole('dialog').getByRole('button',{name:d.close,exact:true}).click();
  await ordinary.getByRole('button',{name:/REPLY/i}).click();assert.match(await page.getByLabel(d.yourMsg,{exact:true}).inputValue(),/Marie/);
  assert.deepEqual(errors,[]);console.log('Capsule replies hidden; sealed legacy messages protected; regular reply and capsule reader preserved.');
  await context.close();

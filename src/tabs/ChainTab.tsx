@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { Camera, Check, Edit2, Mic, RotateCcw, Trash2, Video, X } from 'lucide-react';
+import { Camera, Check, Edit2, FileText, Image, LockKeyhole, Mic, Plus, RotateCcw, Search, Trash2, Video, X } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { useOnline } from '@/lib/connectivity';
 import { useMessageDraft } from '@/lib/messageSync';
@@ -8,12 +8,12 @@ import { extension, type Kind, MAX_MEDIA_BYTES } from '@/lib/messageMediaDraft';
 import { BANNED_WORDS } from '@/lib/data';
 import UnlockYearPicker from '@/components/UnlockYearPicker';
 import MessageMedia from '@/components/MessageMedia';
+import CapsuleCover from '@/components/CapsuleCover';
+import { capsulePresentation } from '@/lib/capsulePresentation';
 import AudioPlayer from '@/components/AudioPlayer';
+import './family-album-v2.css';
 
 const EMOJIS = ['hope', 'love', 'wisdom', 'memory', 'warning'];
-const EMO_COLORS: Record<string, string> = {
-  hope: '#00FFD1', love: '#FF6B9D', wisdom: '#C084FC', memory: '#FFB347', warning: '#FF2D55',
-};
 const VIDEO_MIME_TYPES = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
 
 function getSupportedVideoMimeType() {
@@ -50,6 +50,14 @@ export default function ChainTab() {
   // A new message shifts every offset. Never join pages from different polls.
   const older = history?.head === head ? history : null;
   const visibleMessages = older ? [...msgs, ...older.items] : msgs;
+  const [albumQuery, setAlbumQuery] = useState('');
+  const [albumFilter, setAlbumFilter] = useState<'all'|'standard'|'photo'|'audio'|'video'|'birth'|'capsule'>('all');
+  const albumMessages = visibleMessages.filter(m => {
+    const sealed = m.type === 'capsule' || m.lock != null;
+    const matchType = albumFilter==='all' || (albumFilter==='capsule' ? sealed : albumFilter==='birth' ? m.type==='birth' : albumFilter==='photo' ? Boolean(m.photo) && !sealed : albumFilter==='audio' ? Boolean(m.audioUrl) && !sealed : albumFilter==='video' ? Boolean(m.videoUrl) && !sealed : !sealed && m.type==='standard' && !m.photo && !m.audioUrl && !m.videoUrl);
+    const query = albumQuery.trim().toLocaleLowerCase(lang);
+    return matchType && (!query || [m.a,String(m.y),m.baby??'',sealed?'':m.text].some(v=>v.toLocaleLowerCase(lang).includes(query)));
+  });
   async function loadOlder() {
     if (!session || !activeFamilyId || !familyVerified || loadingOlder) return;
     setLoadingOlder(true);
@@ -384,55 +392,50 @@ export default function ChainTab() {
 
   return (
     <div>
-      <h2 className="font-display interior-title">
-        {t('chainTitle', lang)}
-      </h2>
-      <div style={{ fontSize: '.78rem', color: 'var(--text-muted)', letterSpacing: '0.1em', marginBottom: '1.5rem' }}>
-        {familyName.toUpperCase()} · {new Date().getFullYear()}
-      </div>
-
-            <div className="family-compose-shortcut">
-        <button type="button" className="family-premium-action" onClick={() => {
+      <header className="family-album-header">
+        <div>
+          <span className="family-album-kicker">{familyName} · {new Date().getFullYear()}</span>
+          <h2 className="font-display interior-title">{t('chainTitle',lang)}</h2>
+          <p className="family-album-subtitle">{t('albumSubtitle',lang)}</p>
+        </div>
+        <button type="button" className="family-premium-action family-album-compose" onClick={() => {
           const editor=document.getElementById('family-compose');
           editor?.scrollIntoView({block:'start'});
           editor?.querySelector<HTMLElement>('select')?.focus({preventScroll:true});
-        }}>{t('sealMsg',lang)}</button>
+        }}><Plus aria-hidden="true" size={19}/>{t('sealMsg',lang)}</button>
+      </header>
+      <div className="family-album-toolbar">
+        <label className="family-album-search">
+          <Search aria-hidden="true" size={19}/>
+          <input type="search" aria-label={t('albumSearch',lang)} placeholder={t('albumSearch',lang)} value={albumQuery} onChange={e=>setAlbumQuery(e.target.value)}/>
+        </label>
+        <select className="form-select" aria-label={t('albumFilter',lang)} value={albumFilter} onChange={e=>setAlbumFilter(e.target.value as typeof albumFilter)}>
+          {([['all','viewAllVoices'],['standard','standard'],['photo','photo'],['audio','audio'],['video','video'],['birth','birth'],['capsule','capsule']] as const).map(([id,key])=><option key={id} value={id}>{t(key,lang)}</option>)}
+        </select>
       </div>
-      {/* Timeline */}
-      <div>
-        {visibleMessages.map((m, i) => (
-          <div key={m.id} className="chain-timeline-item" style={{ position: 'relative', marginBottom: '1.4rem', paddingInlineStart: '2.2rem' }}>
-            {i < visibleMessages.length - 1 && (
-              <div style={{
-                content: '""',
-                position: 'absolute',
-                insetInlineStart: 9,
-                top: 26,
-                bottom: '-1.4rem',
-                width: 1,
-                background: 'linear-gradient(to bottom,rgba(0,255,209,0.25),transparent)',
-              }} />
-            )}
-            <div className="chain-timeline-dot" style={{
-              position: 'absolute', insetInlineStart: 4, top: 14, width: 11, height: 11, borderRadius: '50%',
-              border: `2px solid ${EMO_COLORS[m.e] || '#00FFD1'}`, background: '#04030A',
-              boxShadow: `0 0 7px ${EMO_COLORS[m.e] || '#00FFD1'}66`,
-            }} />
-            <div className="glass-card chain-message-card">
-              {m.type === 'birth' && m.baby && (
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', background: 'rgba(255,179,71,0.08)', border: '1px solid rgba(255,179,71,0.28)', color: '#FFB347', fontSize: '.78rem', padding: '0.22rem 0.6rem', borderRadius: 20, marginBottom: '0.6rem' }}>
-                  👶 {m.baby} · {m.dy || '—'} · {t('inYears', lang).replace('{count}', String((m.dy || new Date().getFullYear()) - new Date().getFullYear()))}
+      <p className="family-album-count" role="status">{new Intl.NumberFormat(lang).format(albumMessages.length)} / {new Intl.NumberFormat(lang).format(visibleMessages.length)} · {t('albumLoaded',lang)}</p>
+      {albumMessages.length===0 && <p className="family-album-empty">{t(visibleMessages.length?'albumNoMatches':'noMessages',lang)}</p>}
+      <section className="family-album-timeline" aria-label={t('chainTitle',lang)}>
+        {albumMessages.map((m,i) => {
+          const capsule=capsulePresentation(m,lang);
+          const sealed=Boolean(capsule);
+          const media=m.photo?'photo':m.audioUrl?'audio':m.videoUrl?'video':'standard';
+          const kind=sealed?'capsule':m.type==='birth'?'birth':media;
+          const Icon=sealed?LockKeyhole:media==='photo'?Image:media==='audio'?Mic:media==='video'?Video:FileText;
+          return (
+          <div key={m.id} className="chain-timeline-item album-timeline-item">
+            {i < albumMessages.length-1 && <span className="album-timeline-line" aria-hidden="true"/>}
+            <span className="chain-timeline-dot album-timeline-date" aria-hidden="true"><Icon size={16} strokeWidth={1.8}/></span>
+            <article className="glass-card chain-message-card family-memory-card" data-memory-kind={kind}>
+              <header className="family-memory-header chain-message-meta">
+                <div className="family-memory-avatar" aria-hidden="true">{Array.from(m.a.trim())[0]?.toLocaleUpperCase(lang)||'L'}</div>
+                <div className="family-memory-person">
+                  <strong>{m.a}</strong>
+                  <span>{m.y} · {t(kind,lang)}</span>
                 </div>
-              )}
-              {m.type === 'capsule' && (
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', background: 'rgba(255,179,71,0.07)', border: '1px solid rgba(255,179,71,0.26)', color: '#FFB347', fontSize: '.78rem', padding: '0.22rem 0.6rem', borderRadius: 20, marginBottom: '0.6rem' }}>
-                  ⊙ {t('capsule', lang)}
-                </div>
-              )}
-              <div className="chain-message-meta" style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.55rem' }}>
-                <span style={{ fontSize: '.78rem', color: '#00FFD1', letterSpacing: '0.08em' }}>{m.a}</span>
-                <span style={{ fontSize: '.78rem', color: 'var(--text-muted)' }}>{m.y}</span>
-              </div>
+                <span className="family-memory-emotion">{t(`e${m.e.charAt(0).toUpperCase() + m.e.slice(1)}`,lang)}</span>
+              </header>
+              {m.type==='birth' && m.baby && <p className="family-memory-birth">{m.baby} · {m.dy||'—'}</p>}
               {editingMessageId === m.id ? (
                 <div style={{ margin: '.65rem 0' }}>
                   <textarea aria-label={t('editMessage',lang)} className="form-textarea" value={editingMessageText} onChange={event => setEditingMessageText(event.target.value)} maxLength={500} rows={4} />
@@ -448,21 +451,19 @@ export default function ChainTab() {
                     </button>
                   </div>
                 </div>
-              ) : (
-                <div className="chain-message-text" style={{ fontSize: '1rem', lineHeight: 1.7, color: 'var(--text)' }}>{m.text}</div>
+              ) : capsule ? <CapsuleCover message={m} lang={lang}/> : (
+                <div className="chain-message-text family-memory-text" dir="auto">{m.text}</div>
               )}
-              <MessageMedia message={m} lang={lang} compact />
-              {m.lock && <div style={{ fontSize: '.78rem', color: 'var(--text-muted)', marginTop: '0.28rem' }}>🔒 {t('sealedUntil', lang)} {m.lock}</div>}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.65rem', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '.78rem', letterSpacing: '0.1em', padding: '0.15rem 0.5rem', borderRadius: 3, background: 'rgba(0,255,209,0.05)', border: '1px solid rgba(0,255,209,0.13)', color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t(`e${m.e.charAt(0).toUpperCase() + m.e.slice(1)}`, lang)}</span>
-                {m.canEdit && editingMessageId !== m.id && <button className="btn-sec" style={{ fontSize: '.78rem', padding: '0.22rem 0.5rem', color: '#00FFD1' }} onClick={() => startEditMessage(m)}><Edit2 size={12} /> {t('editMessage', lang)}</button>}
-                <button className="btn-sec" style={{ fontSize: '.78rem', padding: '0.22rem 0.5rem' }} onClick={() => setImmersiveMsg(m)}>👁 {t('read', lang)}</button>
-                {m.type !== 'capsule' && m.lock == null && <button className="btn-sec" style={{ fontSize: '.78rem', padding: '0.22rem 0.5rem' }} onClick={() => replyTo(m)}>↩ {t('reply', lang)}</button>}
+              {!capsule && <MessageMedia message={m} lang={lang} album />}
+              <div className="family-memory-actions">
+                {m.canEdit && editingMessageId !== m.id && <button type="button" className="btn-sec" onClick={() => startEditMessage(m)}><Edit2 size={15} aria-hidden="true" /> {t('editMessage',lang)}</button>}
+                <button type="button" className="btn-sec family-memory-read" aria-label={capsule?t(capsule.sealed?'capsulePreview':'capsuleOpen',lang)+' · '+t('read',lang):undefined} onClick={() => setImmersiveMsg(m)}>{capsule?.sealed?<LockKeyhole size={16} aria-hidden="true"/>:<FileText size={16} aria-hidden="true"/>} {t(capsule?(capsule.sealed?'capsulePreview':'capsuleOpen'):'read',lang)}</button>
+                {!sealed && <button type="button" className="btn-sec" onClick={() => replyTo(m)}>{t('reply',lang)}</button>}
               </div>
-            </div>
+            </article>
           </div>
-        ))}
-      </div>
+        );})}
+      </section>
 
       {session && msgs.length >= 200 && !older?.done && (
         <button type="button" className="btn-sec" disabled={loadingOlder || !familyVerified} onClick={() => void loadOlder()}>
@@ -506,7 +507,8 @@ export default function ChainTab() {
         )}
 
         {msgType === 'capsule' && (
-          <div>
+          <div className="capsule-composer">
+            <CapsuleCover message={{type:'capsule',lock:unlockYr?Number(unlockYr):null}} lang={lang}/>
             <div style={{ marginBottom: '0.85rem' }}>
               <label style={{ display: 'block', fontSize: '.78rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>{t('capName', lang)}</label>
               <input aria-label={t('capName',lang)} type="text" className="form-input" value={capName} onChange={e => edit({ capName: e.target.value })} />
@@ -582,7 +584,7 @@ export default function ChainTab() {
             </div>
             {draft.audio && !isRecording ? (
               <div style={{ display: 'grid', gap: '.55rem' }}>
-                {audioPreviewUrl && <AudioPlayer src={audioPreviewUrl} />}
+                {audioPreviewUrl && <AudioPlayer src={audioPreviewUrl} lang={lang} />}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.45rem' }}>
                   <button type="button" className="btn-sec" onClick={() => void toggleRecording()} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '.35rem' }}>
                     <RotateCcw size={13} /> {t('recordAgain', lang)}

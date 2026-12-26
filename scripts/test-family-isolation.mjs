@@ -409,7 +409,7 @@ try {
   await mobile.waitForFunction(() => document.querySelector('audio[src*="/qa-media/"]')?.currentTime > 0.1);
   await mobile.locator('button video').first().click();
   await mobile.waitForFunction(() => {
-    const video = document.querySelector('[role="dialog"] video');
+    const video = document.querySelector('dialog[open] video, [role="dialog"] video');
     return video?.videoWidth > 0 && video.currentTime > 0.1;
   });
   assert.ok(received.length);

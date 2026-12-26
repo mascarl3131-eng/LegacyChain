@@ -4,7 +4,7 @@ import {preview} from 'vite';
 import {join} from 'node:path';
 import {homedir} from 'node:os';
 import {mkdirSync} from 'node:fs';
-const origin='http://127.0.0.1:4277',out=join(homedir(),'LegacyChain-QA','humanity-actions');mkdirSync(out,{recursive:true});
+const origin='http://127.0.0.1:4277',out=join(process.env.LEGACYCHAIN_QA_DIR || join(homedir(),'LegacyChain-QA'),'humanity-actions');mkdirSync(out,{recursive:true});
 const server=await preview({preview:{host:'127.0.0.1',port:4277,strictPort:true}});
 try{
  for(const c of [{engine:chromium,name:'desktop-heritage',theme:'heritage',viewport:{width:1440,height:900},lang:'en'},{engine:webkit,name:'iphone-paper',theme:'paper',...devices['iPhone 15'],lang:'fr'}]){

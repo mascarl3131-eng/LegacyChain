@@ -1,6 +1,6 @@
-import { canReadPublicVoice } from './_lib/visibility.js';
-import type { ApiRequest, ApiResponse } from './_lib/http.js';
-import { getAdminSupabase, getAuthenticatedUser } from './_lib/server.js';
+import { canReadPublicVoice } from './visibility.js';
+import type { ApiRequest, ApiResponse } from './http.js';
+import { getAdminSupabase, getAuthenticatedUser, getBearerToken } from './server.js';
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
@@ -8,6 +8,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   const reason = String(req.body?.reason || '').trim().slice(0, 500);
   const visitorId = String(req.body?.visitorId || '').slice(0, 100);
   const user = await getAuthenticatedUser(req);
+  if (getBearerToken(req) && !user) return res.status(401).json({ error: 'Authentication required' });
   if (!messageId || reason.length < 3 || (!user && !visitorId)) return res.status(400).json({ error: 'Invalid report' });
 
   const admin = getAdminSupabase();
@@ -26,6 +27,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     visitor_id: user ? null : visitorId,
     reason,
   });
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return res.status(500).json({ error: 'Report unavailable' });
   return res.status(201).json({ ok: true });
 }

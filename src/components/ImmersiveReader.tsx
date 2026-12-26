@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '@/lib/store';
 import { t } from '@/lib/i18n';
-import { BookOpen, Volume2, VolumeX, X } from 'lucide-react';
+import { BookOpen, LockKeyhole, MailOpen, Volume2, VolumeX, X } from 'lucide-react';
+import { capsulePresentation } from '@/lib/capsulePresentation';
+import './capsule-reader-v2.css';
 
 export default function ImmersiveReader() {
   const { immersiveMsg, setImmersiveMsg, lang } = useStore();
@@ -110,6 +112,7 @@ export default function ImmersiveReader() {
   };
 
   if (!immersiveMsg) return null;
+  const capsule=capsulePresentation(immersiveMsg,lang);
 
   return (
     <dialog ref={readerRef} className="immersive-reader" aria-labelledby="reader-author"
@@ -119,8 +122,8 @@ export default function ImmersiveReader() {
         <button type="button" aria-label={t('close',lang)} onClick={() => setImmersiveMsg(null)}><X size={22} aria-hidden="true"/>{t('close',lang)}</button>
         <button type="button" aria-pressed={soundOn} onClick={toggleSound}>{soundOn ? <Volume2 size={20} aria-hidden="true"/> : <VolumeX size={20} aria-hidden="true"/>}{t('sound',lang)}{soundOn ? ' · '+t('soundOn',lang) : ''}</button>
       </div>
-      <article className="reader-leaf">
-        <BookOpen size={31} strokeWidth={1.4} aria-hidden="true"/>
+      <article className={'reader-leaf'+(capsule?' capsule-reader-leaf '+(capsule.sealed?'is-sealed':'is-open'):'')}>
+        {capsule ? <div className="capsule-reader-status">{capsule.sealed?<LockKeyhole size={26} aria-hidden="true"/>:<MailOpen size={28} aria-hidden="true"/>}<span>{t(capsule.sealed?'capsulePreview':'capsuleOpen',lang)}</span><strong>{capsule.date??t('capsuleNoDate',lang)}</strong>{capsule.sealed&&<small>{t('capsuleStillSealed',lang)}</small>}</div> : <BookOpen size={31} strokeWidth={1.4} aria-hidden="true"/>}
         <h2 id="reader-author">{immersiveMsg.a} <span>· {immersiveMsg.y}</span></h2>
         <p>{immersiveMsg.text}</p>
         {immersiveMsg.photo && <img src={immersiveMsg.photo} alt={t('familyPhoto',lang)}/>}

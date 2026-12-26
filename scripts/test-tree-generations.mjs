@@ -27,7 +27,7 @@ assert.equal(relation(2,2),'treeReferencePerson');
 process.env.VITE_SUPABASE_URL='https://fixture.invalid';
 process.env.VITE_SUPABASE_ANON_KEY='local-fixture-not-a-real-key';
 const origin='http://127.0.0.1:4263';
-const out=join(homedir(),'LegacyChain-QA','tree-generations');
+const out=join(process.env.LEGACYCHAIN_QA_DIR || join(homedir(),'LegacyChain-QA'),'tree-generations');
 mkdirSync(out,{recursive:true});
 const server=await createServer({mode:'demo',server:{host:'127.0.0.1',port:4263,strictPort:true}});
 await server.listen();

@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Edit2, Flag, Heart, MoreHorizontal, Search, Trash2, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowDown, BookOpen, Check, ChevronLeft, ChevronRight, Edit2, Feather, Flag, Globe2, Heart, MoreHorizontal, Search, Trash2, X } from 'lucide-react';
+import VoiceLandscape from '@/components/VoiceLandscape';
+import './voices-v2.css';
 import { useStore } from '@/lib/store';
 import { t, loadLanguage } from '@/lib/i18n';
 import { BANNED_WORDS, getDemoHumanity, demoCountryCodes } from '@/lib/data';
 import { getCountryOptions } from '@/lib/countries';
 import HumanityWorldMap from '@/components/HumanityWorldMap';
+import {voiceCountryLabel} from '@/lib/voiceMapCountries';
 import UnlockYearPicker from '@/components/UnlockYearPicker';
 import VoiceTranslation from '@/components/VoiceTranslation';
 
@@ -45,6 +48,7 @@ export default function HumanityTab() {
   const [facetYears, setFacetYears] = useState<number[]>([]);
   const [facetCountryCounts, setFacetCountryCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
+  const [voicesRevision, setVoicesRevision] = useState(0);
   const [sampleMode, setSampleMode] = useState(false);
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -56,6 +60,12 @@ export default function HumanityTab() {
   const [viewMode, setViewMode] = useState<'all' | 'country' | 'year'>('all');
   const [page, setPage] = useState(1);
   const pendingLikes = useRef(new Set<string>());
+  const composer = useRef<HTMLElement>(null);
+  const feed = useRef<HTMLDivElement>(null);
+  const jump = (element: HTMLElement | null) => {
+    element?.focus({preventScroll:true});
+    element?.scrollIntoView({block:'start'});
+  };
   const [busyLikes, setBusyLikes] = useState<Record<string, boolean>>({});
   const [burst, setBurst] = useState<string | null>(null);
   const sampleLikes = useRef(new Set<string>());
@@ -69,7 +79,8 @@ export default function HumanityTab() {
   const [editingVoiceId, setEditingVoiceId] = useState('');
   const [editingVoiceText, setEditingVoiceText] = useState('');
   const countryOptions = useMemo(() => getCountryOptions(lang), [lang]);
-  const displayCountry = (name:string,code?:string|null) => countryOptions.find(item=>code?item.code===code:item.canonicalName===name)?.name??name;
+  const displayCountry = useCallback((name:string,code?:string|null) =>
+    countryOptions.find(item=>code?item.code===code:item.canonicalName===name)?.name??voiceCountryLabel(name,lang,code), [countryOptions,lang]);
   const currentYear = new Date().getFullYear();
 
   useEffect(() => {
@@ -118,7 +129,7 @@ export default function HumanityTab() {
         if (!active) return;
         // One explicitly illustrative foreign-language voice demonstrates the toggle
         // using the exact, already translated sample strings. Real voices never use this fixture.
-        let foreignLang: 'en'|'fr' = lang==='en'?'fr':'en';
+        const foreignLang = lang==='en'?'fr':'en';
         let foreignSample: ReturnType<typeof getDemoHumanity>[number] | undefined;
         try { await loadLanguage(foreignLang); foreignSample=getDemoHumanity(foreignLang)[0]; } catch { /* Offline language file unavailable. */ }
         if (!active) return;
@@ -143,7 +154,7 @@ export default function HumanityTab() {
     };
     void loadVoices();
     return () => { active = false; };
-  }, [audience, country, debouncedQuery, emotion, lang, page, session, sort, year]);
+  }, [audience, country, debouncedQuery, emotion, lang, page, session, sort, year, voicesRevision]);
 
   const filtered = useMemo(() => {
     if (!sampleMode) return voices;
@@ -160,7 +171,7 @@ export default function HumanityTab() {
       : sort === 'oldest'
         ? +new Date(a.created_at) - +new Date(b.created_at)
         : +new Date(b.created_at) - +new Date(a.created_at));
-  }, [audience, country, emotion, query, sampleMode, sort, voices, year, lang]);
+  }, [audience, country, emotion, query, sampleMode, sort, voices, year, displayCountry]);
   const effectiveTotal = sampleMode ? filtered.length : total;
   const pageCount = Math.max(1, Math.ceil(effectiveTotal / PER_PAGE));
   const displayed = sampleMode ? filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE) : filtered;
@@ -270,6 +281,7 @@ export default function HumanityTab() {
     if (!response.ok) return showNotif(data.error || t('publishError', lang), '#FF6B6B');
     setVoices(items => items.filter(item => item.id !== voice.id));
     setTotal(value => Math.max(0, value - 1));
+    setVoicesRevision(value=>value+1);
     showNotif(t('voiceDeleted', lang), '#FFB347');
   };
 
@@ -299,28 +311,39 @@ export default function HumanityTab() {
       setVoices(items => [{ ...data.message, can_edit: ownerCanEdit, can_delete: isAdmin }, ...items].slice(0, PER_PAGE));
       setTotal(value => value + 1);
     }
+    setVoicesRevision(value=>value+1);
     showNotif(t('voiceSealed', lang), '#00FFD1');
   };
 
   return (
     <div className="humanity-workspace">
       <header className="humanity-heading">
+        <VoiceLandscape/>
         <h1 className="font-display">{t('hvTitle', lang)}</h1>
         <p>{t('hvSub', lang)}</p>
-        <div className="humanity-stats"><strong>{total}</strong> {t('recentVoices', lang)} · <strong style={{ color: 'var(--teal)' }}>{facetCountries.length}</strong> {t('countries', lang)}</div>
-        {sampleMode && <div style={{ color: 'var(--amber)', fontSize: '.52rem', marginTop: '.45rem' }}>{t('sampleVoicesNotice', lang)}</div>}
+        <div className="voice-overview">
+          <button type="button" className="voice-read-link" onClick={()=>jump(feed.current)}>
+            <BookOpen size={17} aria-hidden="true"/>{t('read',lang)}<ArrowDown size={15} aria-hidden="true"/>
+          </button>
+          <div className="humanity-stats">
+            <span>{total} {t('recentVoices', lang)}</span>
+            <span>{facetCountries.length} {t('countries', lang)}</span>
+          </div>
+        </div>
       </header>
+      {sampleMode && <p className="voice-sample">{t('sampleVoicesNotice', lang)}</p>}
 
       <div className="humanity-columns">
-      <section className="glass-card humanity-compose" aria-label={t('leaveVoice',lang)}>
-        <h2 className="humanity-compose-title">{t('leaveVoice', lang)}</h2>
+      <section className="glass-card humanity-compose" ref={composer} tabIndex={-1} aria-label={t('leaveVoice',lang)}>
+        <h2 className="humanity-compose-title"><Feather aria-hidden="true" size={21}/>{t('leaveVoice', lang)}</h2>
+        <div className="voice-public-note"><Globe2 size={17} aria-hidden="true"/><span id="voice-visibility">{t('publicVoice',lang)}</span></div>
         <select aria-label={t('selectCountry',lang)} className="form-select" value={hCountryCode} onChange={event => setHCountryCode(event.target.value)} style={{ marginBottom: '.55rem' }}>
           <option value="">{t('selectCountry', lang)}</option>
           {countryOptions.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
         </select>
         <input aria-label={t('yourName',lang)} className="form-input" value={hName} onChange={event => setHName(event.target.value)} placeholder={`${t('yourName', lang)} (${t('optional', lang)})`} style={{ marginBottom: '.55rem' }} />
         <select aria-label={t('allAudiences',lang)} className="form-select" value={hAudience} onChange={event => setHAudience(event.target.value)} style={{ marginBottom: '.55rem' }}>{AUDIENCES.map(item => <option key={item} value={item}>{t(AUDIENCE_KEYS[item], lang)}</option>)}</select>
-        <textarea aria-label={t('yourMsg',lang)} className="form-textarea" value={hMsg} onChange={event => setHMsg(event.target.value)} maxLength={500} placeholder={t('yourMsg', lang)} />
+        <textarea aria-label={t('yourMsg',lang)} aria-describedby="voice-visibility" className="form-textarea" value={hMsg} onChange={event => setHMsg(event.target.value)} maxLength={500} placeholder={t('yourMsg', lang)} />
         <div className="humanity-counter">{hMsg.length}/500</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.3rem', margin: '.55rem 0' }}>{EMOTIONS.map(item => <button key={item} aria-pressed={item === hEmo} className={`emo-btn sel-${item === hEmo ? item : ''}`} onClick={() => setHEmo(item)}>{t(`e${item[0].toUpperCase()}${item.slice(1)}`, lang)}</button>)}</div>
         <div style={{ marginBottom: '.55rem' }}>
@@ -330,7 +353,6 @@ export default function HumanityTab() {
           <UnlockYearPicker lang={lang} value={hUnlockYr} onChange={setHUnlockYr} />
         </div>
         <div className="glass-card" style={{ padding: '.65rem .75rem', marginBottom: '.55rem', borderColor: 'rgba(0,255,209,.16)', background: 'rgba(0,255,209,.04)' }}>
-          <div style={{ color: 'var(--menu-active)', fontSize: '.77rem', letterSpacing: '.05em', marginBottom: '.2rem' }}>{t('publicVoice', lang)}</div>
           <div style={{ color: 'var(--text-muted)', fontSize: '.83rem', lineHeight: 1.55 }}>{t('featureHumanityDesc', lang)}</div>
         </div>
         {session && <label style={{ display: 'flex', alignItems: 'center', gap: '.45rem', color: 'var(--text-muted)', fontSize: '.82rem', marginBottom: '.6rem' }}><input type="checkbox" checked={showProfile} onChange={event => setShowProfile(event.target.checked)} /> {t('showPublicProfile', lang)} ({user?.first})</label>}
@@ -340,7 +362,8 @@ export default function HumanityTab() {
       </section>
 
       <div className="humanity-explore">
-      <HumanityWorldMap counts={facetCountryCounts} selectedCountry={country} onSelect={value => { setViewMode('country'); selectCountry(value); }} />
+      <HumanityWorldMap counts={facetCountryCounts} selectedCountry={country} lang={lang} sampleMode={sampleMode}
+        onSelect={value => { setViewMode(value ? 'country' : 'all'); setYear(''); selectCountry(value); }} />
 
       <div className="glass-card" style={{ marginTop: '.75rem', padding: '.8rem' }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: '.35rem', marginBottom: '.65rem' }}>
@@ -376,7 +399,9 @@ export default function HumanityTab() {
         </div>
       </div>
 
-      <div style={{ marginTop: '.75rem' }}>
+      <div className="voice-feed" ref={feed} tabIndex={-1} role="region" aria-label={t('navHumanity',lang)}>
+        <button type="button" className="voice-write-link" onClick={()=>jump(composer.current)}><Feather size={16} aria-hidden="true"/>{t('leaveVoice',lang)}</button>
+        {sampleMode && <p className="voice-sample">{t('sampleVoicesNotice',lang)}</p>}
         {loading ? <div className="glass-card" style={{ textAlign: 'center' }}>{t('loadingVoices', lang)}</div> : displayed.map(voice => {
           const activeReaction = Boolean(voice.viewer_liked);
           const canDeleteVoice = Boolean(voice.can_delete || isAdmin);

@@ -43,7 +43,7 @@ export default async function handler(req: ApiRequest,res: ApiResponse) {
         if(body.kind==='photo'){
           if(typeof body.photo!=='string'||body.photo.length>350000||!/^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(body.photo))return res.status(400).json({error:'invalid'});
           const bytes=Buffer.from(body.photo,'base64');
-          if(bytes.length>262144||bytes.length<100||bytes[0]!==255||bytes[1]!==216||bytes.at(-2)!==255||bytes.at(-1)!==217)return res.status(400).json({error:'invalid'});
+          if(bytes.length>262144||bytes.length<100||bytes[0]!==255||bytes[1]!==216||bytes[bytes.length - 2]!==255||bytes[bytes.length - 1]!==217)return res.status(400).json({error:'invalid'});
           payload.photo=body.photo;
         }
       }else if(action==='deletePost'||action==='getPhoto'){

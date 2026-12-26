@@ -1,16 +1,19 @@
 import { draftStorage } from '../lib/vault';
 import { useFamilyDraft } from '@/lib/familySync';
 import { useOnline } from '../lib/connectivity';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Focus, List, Maximize2, MessageCircle, Network, Plus, Search, UserRound, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Focus, Layers, List, Maximize2, Network, Plus, Search, Users, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { t } from '@/lib/i18n';
 import { getCountryOptions } from '@/lib/countries';
 import { INITIAL_TREE, TREE_LINKS } from '@/lib/treeSeed';
-import type { TreeNode } from '@/lib/data';
+import { getDemoMsgs, type TreeNode } from '@/lib/data';
 import { relativeMemberLabels } from '@/lib/treeRelationships';
-import MessageMedia from '@/components/MessageMedia';
+import FamilyMemberProfile, { memberInitials } from '@/components/FamilyMemberProfile';
+import { memoriesForProfile, portraitCandidates } from '@/lib/profileMemories';
+import { profileCopy, profileExtraCopy } from '@/lib/profileCopy';
 import './premium-interior.css';
+import './tree-v2.css';
 
 const GEN_COLORS = ['#C084FC', '#00FFD1', '#FFB347'];
 const CARD_WIDTH = 152;
@@ -20,22 +23,13 @@ const ROW_GAP = 142;
 const CANVAS_PAD_X = 72;
 const CANVAS_PAD_Y = 45;
 const DEFAULT_ROOT_GEN = 1;
-const normalizePersonName = (name: string) => name
-  .normalize('NFD')
-  .replace(/[\u0300-\u036f]/g, '')
-  .replace(/[^\p{L}\p{N}\s'-]/gu, ' ')
-  .trim()
-  .replace(/\s+/g, ' ')
-  .toLocaleLowerCase();
-const firstNameOf = (name: string) => normalizePersonName(name).split(' ')[0] || '';
-const genColor = (gen: number) => GEN_COLORS[Math.abs(gen) % GEN_COLORS.length];
 export default function TreeTab() {
   const {session, activeFamilyId} = useStore();
   return <FamilyTree key={session ? JSON.stringify([session.user.id, activeFamilyId]) : 'guest'} />;
 }
 
 function FamilyTree() {
-  const { lang, msgs, session, activeFamilyId, showNotif } = useStore();
+  const { lang, msgs, session, activeFamilyId, showNotif, setImmersiveMsg } = useStore();
   const { draft, raw, save, discard, loaded: markLoaded } = useFamilyDraft('tree');
   const revision = useRef<string | null>(draft?.revision ?? null);
   const online = useOnline();
@@ -69,6 +63,7 @@ function FamilyTree() {
   const [generation, setGeneration] = useState<'all' | number>('all');
   const [query, setQuery] = useState('');
   const [zoom, setZoom] = useState(1);
+  const previousZoom = useRef(1);
   const [isPanning, setIsPanning] = useState(false);
   const [fn, setFn] = useState('');
   const [ln, setLn] = useState('');
@@ -81,6 +76,8 @@ function FamilyTree() {
   const [editLn, setEditLn] = useState('');
   const [editBy, setEditBy] = useState('');
   const [editCountry,setEditCountry]=useState('');
+  const [editBiography,setEditBiography]=useState('');
+  const [editPortrait,setEditPortrait]=useState('');
   const [editRel, setEditRel] = useState('child');
   const [editRelativeTo, setEditRelativeTo] = useState(0);
   const [cloudReady, setCloudReady] = useState(false);
@@ -91,6 +88,7 @@ function FamilyTree() {
 
   const selectedMem = treeNodes.find(node => node.id === selectedId) || null;
   const focusMem = treeNodes.find(node => node.id === focusId) || null;
+  if (focusId !== null && !focusMem) setFocusId(null);
   const editableRelatives = selectedMem ? treeNodes.filter(node => node.id !== selectedMem.id) : [];
 
   useEffect(() => {
@@ -112,6 +110,21 @@ function FamilyTree() {
   const treeNodeMap = useMemo(() => new Map(treeNodes.map(node => [node.id, node])), [treeNodes]);
   const generationValues = useMemo(() => [...new Set(treeNodes.map(node => node.gen))].sort((a, b) => a - b), [treeNodes]);
   const generationIndex = useMemo(() => new Map(generationValues.map((gen, index) => [gen, index])), [generationValues]);
+  // Fit a pair of relatives on narrow screens without scaling down their text.
+  const [viewportWidth, setViewportWidth] = useState(0);
+  const hasCanvas = loaded && view === 'tree' && visibleNodes.length > 0;
+  useLayoutEffect(() => {
+    const scroller = canvasScrollerRef.current;
+    if (!hasCanvas || !scroller) return;
+    const measure = () => setViewportWidth(scroller.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, [hasCanvas]);
+  const compact = viewportWidth > 0 && viewportWidth < 400;
+  const cardGap = compact ? 18 : CARD_GAP;
+  const cardWidth = compact ? Math.max(124, Math.min(CARD_WIDTH, Math.floor((viewportWidth - cardGap - 24) / 2))) : CARD_WIDTH;
   const layout = useMemo(() => {
     const nodeMap = new Map(treeNodes.map(node => [node.id, node]));
     const childrenByParent = new Map<number, number[]>();
@@ -138,7 +151,7 @@ function FamilyTree() {
 
     generationValues.forEach(gen => {
       const count = (groups.get(gen) || []).length;
-      canvasWidth = Math.max(canvasWidth, (count * CARD_WIDTH) + (Math.max(0, count - 1) * CARD_GAP) + CANVAS_PAD_X * 2);
+      canvasWidth = Math.max(canvasWidth, (count * cardWidth) + (Math.max(0, count - 1) * cardGap) + CANVAS_PAD_X * 2);
     });
     generationValues.forEach(gen => {
       const anchor = (node: TreeNode) => {
@@ -161,12 +174,12 @@ function FamilyTree() {
           }
         }
       }
-      const totalWidth = items.length ? (items.length * CARD_WIDTH) + ((items.length - 1) * CARD_GAP) : 0;
+      const totalWidth = items.length ? (items.length * cardWidth) + ((items.length - 1) * cardGap) : 0;
       const startX = Math.max(CANVAS_PAD_X, (canvasWidth - totalWidth) / 2);
       const row = generationIndex.get(gen) || 0;
       items.forEach((node, index) => {
         positions.set(node.id, {
-          x: Math.round(startX + index * (CARD_WIDTH + CARD_GAP)),
+          x: Math.round(startX + index * (cardWidth + cardGap)),
           y: Math.round(CANVAS_PAD_Y + row * ROW_GAP),
         });
       });
@@ -177,40 +190,59 @@ function FamilyTree() {
       canvasWidth,
       canvasHeight: Math.max(390, CANVAS_PAD_Y * 2 + generationValues.length * CARD_HEIGHT + Math.max(0, generationValues.length - 1) * (ROW_GAP - CARD_HEIGHT)),
     };
-  }, [generationIndex, generationValues, links, treeNodes]);
+  }, [cardGap, cardWidth, generationIndex, generationValues, links, treeNodes]);
 
-  // A singular search result may be outside the viewport of a large tree.
-  // Center that result without changing its saved coordinates or relationships.
-  useEffect(() => {
-    if (view !== 'tree' || !query.trim() || visibleNodes.length !== 1) return;
+  // Depend only on coordinates so identical server refreshes never undo a manual pan.
+  const target = query.trim() && visibleNodes.length === 1 ? visibleNodes[0].id
+    : focusId !== null && visibleIds.has(focusId) ? focusId : undefined;
+  const position = target !== undefined ? layout.positions.get(target) : undefined;
+  const centerX = position ? position.x + cardWidth / 2 : layout.canvasWidth / 2;
+  const centerY = position ? position.y + CARD_HEIGHT / 2 : null;
+  const row = generation === 'all' ? 0 : generationIndex.get(generation) ?? 0;
+  // Canvas coordinates use a physical left origin, including in RTL locales.
+  // Preserve the panned viewport on zoom unless a specific member has focus.
+  useLayoutEffect(() => {
     const scroller = canvasScrollerRef.current;
-    const pos = layout.positions.get(visibleNodes[0].id);
-    if (!scroller || !pos) return;
+    if (!hasCanvas || !scroller) return;
+    const ratio = zoom / previousZoom.current;
+    previousZoom.current = zoom;
+    if (centerY === null && ratio !== 1) {
+      scroller.scrollTo({
+        left: (scroller.scrollLeft + scroller.clientWidth / 2) * ratio - scroller.clientWidth / 2,
+        top: (scroller.scrollTop + scroller.clientHeight / 2) * ratio - scroller.clientHeight / 2,
+        behavior: 'auto',
+      });
+      return;
+    }
     scroller.scrollTo({
-      left: Math.max(0, (pos.x + CARD_WIDTH / 2) * zoom - scroller.clientWidth / 2),
-      top: Math.max(0, (pos.y + CARD_HEIGHT / 2) * zoom - scroller.clientHeight / 2),
+      left: centerX * zoom - scroller.clientWidth / 2,
+      top: centerY !== null ? centerY * zoom - scroller.clientHeight / 2 : row * ROW_GAP * zoom,
       behavior: 'auto',
     });
-  }, [view, query, visibleNodes, layout, zoom]);
+  }, [hasCanvas, viewportWidth, generation, row, centerX, centerY, zoom]);
 
-  // Reuse the exact existing access/matching rule instead of re-scanning messages
-  // on each pan, zoom, filter or selection render.
-  const nodeMessages = useMemo(() => new Map(treeNodes.map(node => {
-    const nodeName = normalizePersonName(node.n);
-    const nodeFirst = firstNameOf(node.n);
-    return [node.id, msgs.filter(message => {
-      if (node.userId && message.authorId) return message.authorId === node.userId;
-      if (session) return false;
-      const authorName = normalizePersonName(message.a);
-      const authorFirst = firstNameOf(message.a);
-      return authorName === nodeName || (!!nodeFirst && authorFirst === nodeFirst);
-    })] as const;
-  })), [treeNodes, msgs, session]);
+  // Account IDs, not display names, establish authorship. The untouched
+  // fictional tree uses explicit fixture IDs only.
+  const nodeMessages = useMemo(() => {
+    const sample = isDemoTree ? getDemoMsgs(lang) : [];
+    return new Map(treeNodes.map(node => [node.id,memoriesForProfile(node,msgs,session?.user.id??null,isDemoTree,sample)]));
+  }, [treeNodes, msgs, session?.user.id, isDemoTree, lang]);
+  const profileConnections = useMemo(() => {
+    if (selectedId===null) return [];
+    const ids=new Set<number>();
+    for (const [from,to] of links) {
+      if (from===selectedId && to!==selectedId) ids.add(to);
+      if (to===selectedId && from!==selectedId) ids.add(from);
+    }
+    return treeNodes.filter(node=>ids.has(node.id));
+  },[selectedId,links,treeNodes]);
   const getNodeMsgs = (node: TreeNode) => nodeMessages.get(node.id) ?? [];
 
-  const generationLabel = (gen: number) =>
-    t('treeGeneration', lang) + ' ' + new Intl.NumberFormat(lang).format(gen - (generationValues[0] ?? gen) + 1);
+  const numberFormat = useMemo(() => new Intl.NumberFormat(lang), [lang]);
+  const generationNumber = (gen: number) => numberFormat.format(gen - (generationValues[0] ?? gen) + 1);
+  const generationLabel = (gen: number) => t('treeGeneration', lang) + ' ' + generationNumber(gen);
   const relationLabels = useMemo(() => focusId===null ? new Map() : relativeMemberLabels(focusId,treeNodes,links), [treeNodes,links,focusId]);
+  const profileRelationLabels = useMemo(() => selectedId===null ? new Map() : relativeMemberLabels(selectedId,treeNodes,links), [treeNodes,links,selectedId]);
   const relationText = (node: TreeNode) => {
     const key = relationLabels.get(node.id);
     return key ? t(key, lang) : '';
@@ -228,25 +260,6 @@ function FamilyTree() {
     setSelectedId(null);
     window.requestAnimationFrame(() => centerTree());
   };
-  const focusPosition = focusMem ? layout.positions.get(focusMem.id) : undefined;
-  const focusX = focusPosition?.x;
-  const focusY = focusPosition?.y;
-  useEffect(() => {
-    if (view !== 'tree' || focusX === undefined || focusY === undefined) return;
-    const frame = requestAnimationFrame(() => {
-      const scroller = canvasScrollerRef.current;
-      if(!scroller) return;
-      scroller.scrollTo({
-        left: Math.max(0,(focusX+CARD_WIDTH/2)*zoom-scroller.clientWidth/2),
-        top: Math.max(0,(focusY+CARD_HEIGHT/2)*zoom-scroller.clientHeight/2),
-        behavior:'auto',
-      });
-    });
-    return () => cancelAnimationFrame(frame);
-  },[focusId,focusX,focusY,view,zoom]);
-  useEffect(() => {
-    if(focusId !== null && !focusMem) setFocusId(null);
-  },[focusId,focusMem]);
 
   const getRelationMeta = useCallback((memberId: number) => {
     const outgoing = links.find(([from]) => from === memberId);
@@ -363,6 +376,8 @@ function FamilyTree() {
     setEditLn(parts.slice(1).join(' '));
     setEditBy(String(selectedMem.b || ''));
     setEditCountry(selectedMem.birthCountry||'');
+    setEditBiography(selectedMem.biography||'');
+    setEditPortrait(selectedMem.portraitMemoryId||'');
     setEditRel(meta.relation);
     setEditRelativeTo(meta.referenceId);
   }
@@ -435,7 +450,7 @@ function FamilyTree() {
     const previous = getRelationMeta(selectedMem.id);
     const relationChanged = previous.referenceId !== referenceId || previous.relation !== editRel;
     const nextNodes = treeNodes.map(item => item.id === selectedMem.id
-      ? { ...item, ...node, gen: relationChanged ? node.gen : item.gen } : item);
+      ? { ...item, ...node, biography: editBiography.trim().slice(0,500)||undefined, portraitMemoryId: editPortrait||undefined, gen: relationChanged ? node.gen : item.gen } : item);
     let nextLinks = links;
     if (relationChanged) {
       const involves = (from: number, to: number, other: number) =>
@@ -457,11 +472,13 @@ function FamilyTree() {
 
   const linkSelectedToCurrentUser = () => {
     if (!selectedMem || !session?.user.id) return;
+    setEditPortrait('');
     const nextNodes = treeNodes.map(node => {
-      if (node.id === selectedMem.id) return { ...node, userId: session.user.id };
+      if (node.id === selectedMem.id) return { ...node, userId: session.user.id, portraitMemoryId: undefined };
       if (node.userId === session.user.id) {
         const nextNode = { ...node };
         delete nextNode.userId;
+        delete nextNode.portraitMemoryId;
         return nextNode;
       }
       return node;
@@ -473,10 +490,12 @@ function FamilyTree() {
 
   const unlinkSelectedFromCurrentUser = () => {
     if (!selectedMem || !session?.user.id || selectedMem.userId !== session.user.id) return;
+    setEditPortrait('');
     const nextNodes = treeNodes.map(node => {
       if (node.id !== selectedMem.id) return node;
       const nextNode = { ...node };
       delete nextNode.userId;
+        delete nextNode.portraitMemoryId;
       return nextNode;
     });
     setTreeNodes(nextNodes);
@@ -623,39 +642,39 @@ function FamilyTree() {
   if (!loaded) return <p role="status">{lang === 'fr' ? 'Connexion à l’arbre familial… Nouvelle tentative automatique.' : 'Connecting to the family tree… Retrying automatically.'}</p>;
 
   return (
-    <section className="family-tree-screen" aria-labelledby="family-tree-title">
+    <section className="family-tree-screen tree-v2" aria-labelledby="family-tree-title">
       <header className="interior-heading">
         <div>
           <h2 id="family-tree-title" className="font-display interior-title">{t('treeTitle', lang)}</h2>
-          <p className="interior-subtitle">{t('treeSub', lang)}</p>
+          <p className="sr-only">{t('treeSub', lang)}</p>
+          <div className="tree-count">
+            <span><Users size={16} aria-hidden="true" /><strong>{numberFormat.format(treeNodes.length)}</strong> {t('membersCount', lang)}</span>
+            <span><Layers size={16} aria-hidden="true" /><strong>{numberFormat.format(generationValues.length)}</strong> {t('generationsCount', lang)}</span>
+          </div>
         </div>
-        <div className="tree-count">
-          <strong>{treeNodes.length}</strong> {t('membersCount', lang)}<br />
-          {generationValues.length} {t('generationsCount', lang)}
+        <div className="tree-search-row">
+          <div className="tree-search-field">
+            <Search size={18} aria-hidden="true" />
+            <input type="search" aria-label={t('searchMember', lang)} className="form-input" value={query} onChange={event => setQuery(event.target.value)} placeholder={t('searchMember', lang)} />
+          </div>
+          <button type="button" className="btn-sec" onClick={() => setView(view === 'tree' ? 'list' : 'tree')} aria-pressed={view === 'list'}>
+            {view === 'tree' ? <List size={18} aria-hidden="true" /> : <Network size={18} aria-hidden="true" />} {view === 'tree' ? t('listView', lang) : t('treeView', lang)}
+          </button>
         </div>
       </header>
 
-      <div className="tree-search-row">
-        <div style={{ position: 'relative', flex: '1 1 170px' }}>
-          <Search size={14} style={{ position: 'absolute', left: 10, top: 11, color: 'rgba(239,246,255,0.3)' }} />
-          <input type="search" aria-label={t('searchMember', lang)} className="form-input" value={query} onChange={event => setQuery(event.target.value)} placeholder={t('searchMember', lang)} style={{ paddingLeft: 32, minHeight: 36 }} />
-        </div>
-        <button type="button" className="btn-sec" onClick={() => setView(view === 'tree' ? 'list' : 'tree')} aria-pressed={view === 'list'} style={{ minHeight: 36, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-          {view === 'tree' ? <List size={14} /> : <Network size={14} />} {view === 'tree' ? t('listView', lang) : t('treeView', lang)}
-        </button>
-      </div>
-
       <div className="tree-reference-bar" aria-live="polite">
         {focusMem ? <><span><Focus size={17} aria-hidden="true" /> <span>{t('treeReference',lang)} <strong>{focusMem.n}</strong></span></span>
-          <button type="button" className="btn-sec" onClick={clearFocus}>{t('treeClearFocus',lang)}</button></> :
+          <div className="tree-reference-actions">{selectedMem && <a className="btn-sec tree-profile-jump" href="#tree-selected-profile" onClick={event=>{event.preventDefault();const panel=document.getElementById('tree-selected-profile');panel?.focus({preventScroll:true});panel?.scrollIntoView({block:'start',behavior:'auto'});}}>{profileCopy(lang).profile}</a>}<button type="button" className="btn-sec" onClick={clearFocus}>{t('treeClearFocus',lang)}</button></div></> :
           <span><Focus size={17} aria-hidden="true" /> {t('treeFocusHint',lang)}</span>}
       </div>
       <div className="tree-generation-filters">
         {(['all', ...generationValues] as const).map(item => {
           const active = generation === item;
           return (
-            <button key={item} type="button" className="btn-sec" onClick={() => setGeneration(item)} aria-pressed={active}>
-              {item === 'all' ? t('allGenerations', lang) : generationLabel(item)}
+            <button key={item} type="button" className="btn-sec" onClick={() => setGeneration(item)} aria-pressed={active}
+              aria-label={item === 'all' ? t('allGenerations', lang) : generationLabel(item)}>
+              {item === 'all' ? t('allGenerations', lang) : <><span className="tree-filter-prefix">{t('treeGeneration', lang)} </span>{generationNumber(item)}</>}
             </button>
           );
         })}
@@ -667,7 +686,7 @@ function FamilyTree() {
           {treeNodes.length > 0 && <button type="button" className="btn-sec" onClick={() => { setQuery(''); setGeneration('all'); }}>{t('clear', lang)}</button>}
         </div>
       ) : view === 'tree' ? (
-        <div ref={viewportRef} className="glass-card" style={{ padding: 0, overflow: 'hidden', marginTop: '0.75rem', position: 'relative' }}>
+        <div ref={viewportRef} className="glass-card tree-viewport">
           <div className="tree-zoom-controls" role="group" aria-label={t('treeControls', lang)}>
             <button type="button" className="btn-sec" onClick={() => setZoom(value => Math.min(1.9, value + 0.12))} aria-label={t('zoomIn', lang)} title={t('zoomIn', lang)} disabled={zoom >= 1.9}><ZoomIn size={19} aria-hidden="true" /></button>
             <button type="button" className="btn-sec" onClick={() => setZoom(value => Math.max(0.35, value - 0.12))} aria-label={t('zoomOut', lang)} title={t('zoomOut', lang)} disabled={zoom <= 0.35}><ZoomOut size={19} aria-hidden="true" /></button>
@@ -680,6 +699,7 @@ function FamilyTree() {
           <div
             ref={canvasScrollerRef}
             className="tree-canvas-scroller"
+            dir="ltr"
             tabIndex={0} role="region" aria-label={t('treeTitle', lang)}
             data-testid="tree-pan-canvas"
             onPointerDown={startPan}
@@ -701,7 +721,7 @@ function FamilyTree() {
             <div style={{ width: layout.canvasWidth * zoom, height: layout.canvasHeight * zoom, position: 'relative', marginInline: 'auto', overflow: 'hidden' }}>
               <div style={{ width: layout.canvasWidth, height: layout.canvasHeight, transform: `scale(${zoom})`, transformOrigin: 'top left', transition: 'transform .2s ease', position: 'relative' }}>
                 {generationValues.map((gen, row) => (
-                  <div key={gen} className="tree-generation-row" data-reference={focusMem?.gen===gen} style={{top:CANVAS_PAD_Y+row*ROW_GAP-38}}>
+                  <div key={gen} className="tree-generation-row" dir={lang === 'ar' ? 'rtl' : 'ltr'} data-reference={focusMem?.gen===gen} style={{top:CANVAS_PAD_Y+row*ROW_GAP-38}}>
                     <span>{generationLabel(gen)}</span>
                   </div>
                 ))}
@@ -717,11 +737,11 @@ function FamilyTree() {
                     const left = fromPos.x <= toPos.x ? fromPos : toPos;
                     const right = fromPos.x <= toPos.x ? toPos : fromPos;
                     const y = left.y + CARD_HEIGHT / 2;
-                    return <line key={index} x1={left.x + CARD_WIDTH} y1={y} x2={right.x} y2={y} stroke="var(--tree-peer-line)" strokeWidth="1.6" strokeDasharray="5 4" strokeLinecap="round" />;
+                    return <line key={index} x1={left.x + cardWidth} y1={y} x2={right.x} y2={y} stroke="var(--tree-peer-line)" strokeWidth="1.6" strokeDasharray="5 4" strokeLinecap="round" />;
                   }
                   const upper = a.gen < b.gen ? fromPos : toPos;
                   const lower = a.gen < b.gen ? toPos : fromPos;
-                  const startX = upper.x + CARD_WIDTH/2, endX = lower.x + CARD_WIDTH/2;
+                  const startX = upper.x + cardWidth/2, endX = lower.x + cardWidth/2;
                   const startY = upper.y+CARD_HEIGHT, endY = lower.y;
                   const bend = startY + Math.min(ROW_GAP-CARD_HEIGHT,endY-startY)/2;
                   return <path key={index} d={'M '+startX+' '+startY+' V '+bend+' H '+endX+' V '+endY} fill="none" stroke="var(--tree-parent-line)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />;
@@ -729,7 +749,6 @@ function FamilyTree() {
                 </svg>
 
                 {visibleNodes.map(node => {
-                  const color = genColor(node.gen);
                   const nodeMsgs = getNodeMsgs(node);
                   const active = focusId === node.id;
                   const pos = layout.positions.get(node.id) || { x: node.x, y: node.y };
@@ -737,25 +756,21 @@ function FamilyTree() {
                   <button
                     type="button"
                     key={node.id}
+                    dir={lang === 'ar' ? 'rtl' : 'ltr'}
                     className="tree-member-card" data-generation={Math.abs(node.gen) % GEN_COLORS.length}
                     aria-label={[node.n,node.b,relationText(node),nodeMsgs.length ? nodeMsgs.length + ' ' + t('messages',lang) : '',generationLabel(node.gen)].filter(Boolean).join(' ')}
                     aria-pressed={active}
                     title={node.n}
                     onClick={() => selectFocus(node.id)}
                     style={{
-                      position: 'absolute', left: pos.x, top: pos.y, width: CARD_WIDTH, minHeight: CARD_HEIGHT,
-                      cursor: 'pointer', padding: '0.55rem', textAlign: 'start',
+                      position: 'absolute', left: pos.x, top: pos.y, width: cardWidth, minHeight: CARD_HEIGHT,
                     }}
                   >
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                      <span className="tree-member-avatar" style={{ width: 28, height: 28, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: `${color}18`, color, flexShrink: 0 }}><UserRound size={15} /></span>
-                      <span style={{ minWidth: 0 }}>
-                        <strong className="tree-member-name">{node.n}{' '}</strong>
-                        <small className="tree-member-year">{' '}{node.b}{' '}</small>
-                      </span>
-                    </span>
-                    {relationText(node) && <small className="tree-relative-label">{relationText(node)}</small>}
+                    <strong className="tree-member-name" dir="auto">{node.n}</strong>{' '}
+                    <small className="tree-member-year">{node.b}</small>
+                    {relationText(node) && <small className="tree-relative-label">{' '}{relationText(node)}</small>}
                     {nodeMsgs.length > 0 && <span className="tree-message-badge" aria-hidden="true">{' '}{nodeMsgs.length}</span>}
+                    <span className="tree-member-avatar" aria-hidden="true" data-initials={memberInitials(node.n)}/>
                   </button>
                 );
                 })}
@@ -769,12 +784,11 @@ function FamilyTree() {
             const members = visibleNodes.filter(node => node.gen===gen);
             if(!members.length)return null;
             return <section className="tree-list-generation" key={gen} aria-label={generationLabel(gen)}><h3>{generationLabel(gen)}</h3>{members.map(node => (
-            <button key={node.id} type="button" onClick={() => selectFocus(node.id)} aria-pressed={focusId===node.id} className="glass-card tree-list-member" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', textAlign: 'left', cursor: 'pointer', color: '#EFF6FF' }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                <UserRound size={18} color={genColor(node.gen)} />
-                <span><strong style={{ display: 'block', fontSize: '0.7rem' }}>{node.n}</strong><small style={{ color: 'rgba(239,246,255,0.35)' }}>{generationLabel(node.gen)} · {node.b}{relationText(node) && ' · '+relationText(node)}</small></span>
+            <button key={node.id} type="button" onClick={() => selectFocus(node.id)} aria-pressed={focusId===node.id} className="glass-card tree-list-member member-list-row">
+              <span className="member-list-name"><span className="member-list-avatar" data-generation={Math.abs(node.gen)%3} aria-hidden="true">{memberInitials(node.n)}</span>
+                <span><strong dir="auto">{node.n}</strong><small>{generationLabel(node.gen)} · {node.b}{relationText(node) && ' · '+relationText(node)}</small></span>
               </span>
-              <span style={{ fontSize: '0.56rem', color: '#00FFD1' }}>{getNodeMsgs(node).length} {t('messages', lang)}</span>
+              <span className="member-list-count">{numberFormat.format(getNodeMsgs(node).length)} {t('messages', lang)}</span>
             </button>
           ))}</section>})}
         </div>
@@ -818,17 +832,17 @@ function FamilyTree() {
       )}
 
       {selectedMem && (
-        <div className="glass-card tree-edit-panel" style={{ marginTop: '0.9rem', borderColor: `${genColor(selectedMem.gen)}55` }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: '0.7rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-              <span style={{ width: 38, height: 38, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: `${genColor(selectedMem.gen)}18`, color: genColor(selectedMem.gen) }}><UserRound size={19} /></span>
-              <div><strong style={{ display: 'block', color: '#EFF6FF', fontSize: '0.75rem' }}>{selectedMem.n}</strong><small style={{ color: 'rgba(239,246,255,.35)' }}>{generationLabel(selectedMem.gen)} · {selectedMem.b}</small></div>
-            </div>
-            <button type="button" aria-label={t('close', lang)} onClick={() => setSelectedId(null)} style={{ border: 0, background: 'transparent', color: 'rgba(239,246,255,.4)', cursor: 'pointer' }}><X size={16} /></button>
-          </div>
-          <div style={{ color: '#00FFD1', fontSize: '0.62rem', letterSpacing: '0.12em', marginBottom: '0.6rem' }}>
-            {t('editMemberLabel',lang)}
-          </div>
+        <div className="member-profile-layout">
+          <FamilyMemberProfile key={selectedMem.id} member={selectedMem} lang={lang}
+            generation={generationLabel(selectedMem.gen)}
+            country={countries.find(country=>country.code===selectedMem.birthCountry)?.name}
+            memories={getNodeMsgs(selectedMem)} connections={profileConnections}
+            sample={isDemoTree} viewerId={session?.user.id??null}
+            onSelect={id=>{selectFocus(id);requestAnimationFrame(()=>document.getElementById('tree-selected-profile')?.focus({preventScroll:true}));}}
+            onClose={()=>setSelectedId(null)} onRead={setImmersiveMsg}
+            detailFor={node=>{const key=profileRelationLabels.get(node.id);return key?t(key,lang):generationLabel(node.gen);}}/>
+          <div className="glass-card tree-edit-panel member-profile-edit">
+            <h3>{t('editMemberLabel',lang)}</h3>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem', marginBottom: '0.8rem' }}>
             <label style={{ display: 'grid', gap: '0.28rem', color: 'rgba(239,246,255,.38)', fontSize: '0.52rem', letterSpacing: '0.08em' }}>
               {t('firstName', lang)}
@@ -842,7 +856,18 @@ function FamilyTree() {
               {t('birthYear', lang)}
               <input type="number" className="form-input" value={editBy} onChange={event => setEditBy(event.target.value)} min="1850" max={new Date().getFullYear()} />
             </label>
-            <label style={{display:'grid',gap:'.3rem',fontSize:'.75rem',color:'var(--text-muted)'}}>{t('atlasBirthCountry',lang)}<select className="form-select" value={editCountry} onChange={e=>setEditCountry(e.target.value)}><option value="">{t('atlasUnknown',lang)}</option>{countries.map(c=><option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
+            <label style={{display:'grid',gap:'.3rem',fontSize:'.75rem',color:'var(--text-muted)'}}>{t('atlasBirthCountry',lang)}<select className="form-select" aria-label={t('atlasBirthCountry',lang)} value={editCountry} onChange={e=>setEditCountry(e.target.value)}><option value="">{t('atlasUnknown',lang)}</option>{countries.map(c=><option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
+            <div className="member-profile-edit-fields">
+              <label>{profileExtraCopy(lang).bio}<textarea className="form-input" aria-label={profileExtraCopy(lang).bio} rows={4} dir="auto" maxLength={500} value={editBiography} onChange={e=>setEditBiography(e.target.value)}/></label>
+              <small>{profileExtraCopy(lang).private} · {editBiography.length}/500</small>
+              <label>{profileExtraCopy(lang).portrait}<select className="form-select" aria-label={profileExtraCopy(lang).portrait} value={editPortrait} onChange={e=>setEditPortrait(e.target.value)}>
+                <option value="">{profileExtraCopy(lang).initials}</option>
+                {editPortrait&&!portraitCandidates(selectedMem,getNodeMsgs(selectedMem),session?.user.id??null).some(m=>m.id===editPortrait)&&<option value={editPortrait}>{profileExtraCopy(lang).unavailable}</option>}
+                {portraitCandidates(selectedMem,getNodeMsgs(selectedMem),session?.user.id??null).map(m=><option key={m.id} value={m.id}>{m.y} · {m.text.slice(0,70)}</option>)}
+              </select></label>
+              <small>{profileExtraCopy(lang).photoHint}</small>
+              {portraitCandidates(selectedMem,getNodeMsgs(selectedMem),session?.user.id??null).filter(m=>m.id===editPortrait).map(m=><img key={m.id} src={m.photo!} alt={t('familyPhoto',lang)} className="member-profile-photo-preview"/>)}
+            </div>
             <label style={{ display: 'grid', gap: '0.28rem', color: 'rgba(239,246,255,.38)', fontSize: '0.52rem', letterSpacing: '0.08em' }}>
               {t('relation', lang)}
               <select className="form-select" value={editRel} onChange={event => setEditRel(event.target.value)} disabled={!editableRelatives.length}>
@@ -886,13 +911,7 @@ function FamilyTree() {
             <button type="button" className="btn-primary" onClick={saveMember}>{t('saveMember', lang)}</button>
             <button type="button" className="btn-sec" onClick={deleteMember} style={{ borderColor: 'rgba(255,107,107,0.5)', color: '#FFB4B4' }}>{t('deleteMember', lang)}</button>
           </div>
-          {getNodeMsgs(selectedMem).length ? getNodeMsgs(selectedMem).map(message => (
-            <div key={message.id} style={{ padding: '0.7rem 0', borderTop: '1px solid rgba(0,255,209,0.13)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.56rem', color: '#00FFD1', marginBottom: '0.3rem' }}><MessageCircle size={12} /> {message.y}</div>
-              <div style={{ fontSize: '0.65rem', lineHeight: 1.65, color: 'rgba(239,246,255,0.72)' }}>{message.text}</div>
-              <MessageMedia message={message} lang={lang} />
-            </div>
-          )) : <div style={{ fontSize: '0.65rem', color: 'rgba(239,246,255,0.3)', paddingTop: '0.4rem' }}>{t('noMessages', lang)}</div>}
+          </div>
         </div>
       )}
     </section>

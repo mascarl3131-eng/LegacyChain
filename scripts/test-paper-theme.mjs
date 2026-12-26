@@ -7,7 +7,7 @@ import {homedir} from 'node:os';
 process.env.VITE_SUPABASE_URL='https://fixture.invalid';process.env.VITE_SUPABASE_ANON_KEY='fixture-anon';
 const origin='http://127.0.0.1:4275', tag=process.argv[2]??'candidate', out=join(homedir(),'LegacyChain-QA','paper-'+tag);mkdirSync(out,{recursive:true});
 const axePath=process.env.LEGACYCHAIN_AXE_PATH;
-const server=await createServer({mode:'demo',server:{host:'127.0.0.1',port:4275,strictPort:true},plugins:[{name:'paper-local-premium-fixture',enforce:'pre',transform(code,id){if(id.endsWith('/src/lib/store.tsx'))return code.replace('premium: premium || premiumPreview,','premium: true,')}}]});
+const server=await createServer({mode:'demo',cacheDir:'node_modules/.vite-paper-audit-v2',server:{host:'127.0.0.1',port:4275,strictPort:true,watch:null,hmr:false},plugins:[{name:'paper-local-premium-fixture',enforce:'pre',transform(code,id){if(id.endsWith('/src/lib/store.tsx'))return code.replace('premium: premium || premiumPreview,','premium: true,')}}]});
 await server.listen();
 const results=[];
 const d=JSON.parse(readFileSync('src/lib/locales/en.json','utf8'));Object.assign(d,JSON.parse(readFileSync('src/lib/connectEnglish.json','utf8')));
@@ -24,7 +24,7 @@ try{
    };
    await page.goto(origin);await page.getByRole('button',{name:d.guestLogin,exact:true}).waitFor();await capture('landing');
    await page.getByRole('button',{name:d.guestLogin,exact:true}).click();await page.getByRole('button',{name:/^Papier |^Paper /}).first().click();
-   await page.locator('.workspace-intro').waitFor();await capture('intro');await page.locator('.workspace-intro button').first().click();
+   await page.locator('.workspace-intro').waitFor();await page.locator('.app-scroll-region progress').waitFor({state:'hidden'});await capture('intro');await page.locator('.workspace-intro button').first().click();
    const nav=async(name)=>{if(c.name==='desktop')await page.locator('.workspace-sidebar').getByRole('button',{name,exact:true}).click();else{await page.getByRole('button',{name:'Menu',exact:true}).click();await page.locator('.workspace-drawer').getByRole('button',{name,exact:true}).click();}await page.locator('.app-scroll-region progress').waitFor({state:'hidden'});};
    for(const [name,label] of [['humanity',d.navHumanity],['family',d.navFamilyLegacy],['tree',d.navTree],['connect',d.navOrigins],['journey',d.lifeJourneyTab],['book',d.navBook],['challenges',d.navChal]]) {
     await nav(label);await page.locator('.app-scroll-region').evaluate(e=>e.scrollTop=0);await capture(name);

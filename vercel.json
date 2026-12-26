@@ -22,6 +22,8 @@
     }
   ],
   "rewrites": [
+    { "source": "/api/humanity-reactions", "destination": "/api/humanity-actions?operation=reaction" },
+    { "source": "/api/humanity-reports", "destination": "/api/humanity-actions?operation=report" },
     { "source": "/api/create-checkout-session", "destination": "/api/checkout-session?action=create" },
     { "source": "/api/verify-checkout-session", "destination": "/api/checkout-session?action=verify" },
     { "source": "/admin", "destination": "/" },

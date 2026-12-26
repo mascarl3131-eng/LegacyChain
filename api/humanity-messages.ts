@@ -47,7 +47,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     if (year >= 1900 && year <= 2200) {
       query = query.gte('created_at', `${year}-01-01T00:00:00Z`).lt('created_at', `${year + 1}-01-01T00:00:00Z`);
     }
-    if (search) query = query.or(`message.ilike.%${search.replaceAll(',', ' ')}%,country.ilike.%${search.replaceAll(',', ' ')}%`);
+    if (search) query = query.or(`message.ilike.%${search.replace(/,/g, ' ')}%,country.ilike.%${search.replace(/,/g, ' ')}%`);
     if (sort === 'popular') query = query.order('reaction_count', { ascending: false }).order('created_at', { ascending: false });
     else query = query.order('created_at', { ascending: sort === 'oldest' });
 

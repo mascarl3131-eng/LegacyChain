@@ -86,7 +86,7 @@ await page.getByRole('button').filter({ has: page.locator('svg.lucide-chevron-ri
 await page.getByText('2 / 3', { exact: true }).waitFor();
 if (await page.locator('article').count() !== 20) throw new Error('La deuxième page ne contient pas 20 voix.');
 
-await page.locator('select.form-select[aria-label]').filter({has: page.locator('option').filter({hasText:/^France$/})}).selectOption({ label: 'France' });
+await page.getByRole('combobox',{name:'Tous les pays',exact:true}).selectOption({ label: 'France' });
 await page.waitForFunction(() => document.querySelectorAll('article').length === 15);
 if (await page.locator('article').count() !== 15) throw new Error('Le filtre par pays ne retourne pas les 15 voix attendues.');
 await page.locator('input[placeholder*="Rechercher"]').fill('numéro 1');

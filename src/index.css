@@ -905,6 +905,17 @@
 /* Heritage workspace: editorial hierarchy, persistent navigation and safe touch targets. */
 .workspace-sidebar { display:none; }
 .workspace-brand { display:flex; align-items:center; gap:.55rem; white-space:nowrap; }
+.workspace-assistance {display:grid;place-items:center;min-width:44px;min-height:44px;color:var(--menu-active);border-radius:50%}
+.workspace-assistance:hover {background:var(--menu-bg-soft)}
+@media(max-width:480px){
+ .app-nav .workspace-account {gap:.2rem!important}
+ .app-nav .workspace-brand {font-size:clamp(.68rem,3.5vw,.95rem)!important;gap:.3rem}
+ .app-nav .workspace-brand svg {width:16px}
+}
+@media(max-width:360px){
+ .app-nav .workspace-brand svg {display:none}
+ .app-nav.app-nav {padding-inline:6px}
+}
 .workspace-menu-toggle { align-items:center; justify-content:center; color:var(--menu-active); width:44px; height:44px; }
 .workspace-page-label,.workspace-account-name { display:none; }
 .workspace-eyebrow { color:var(--menu-active); font-size:.72rem; font-weight:700; letter-spacing:.09em; text-transform:uppercase; overflow-wrap:anywhere; }

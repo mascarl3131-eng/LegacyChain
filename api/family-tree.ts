@@ -5,6 +5,8 @@ type TreeNodeRow = {
   id: number;
   userId?: string;
   birthCountry?: string;
+  biography?: string;
+  portraitMemoryId?: string;
   n: string;
   b: number;
   x?: number;
@@ -47,6 +49,8 @@ function sanitizeNodes(value: unknown): TreeNodeRow[] {
         id: Math.max(1, asInt(row.id, index + 1)),
         userId: asUuid(row.userId),
         birthCountry: typeof row.birthCountry==='string' && /^[A-Z]{2}$/.test(row.birthCountry) ? row.birthCountry : undefined,
+        biography: asText(row.biography, 500) || undefined,
+        portraitMemoryId: asUuid(row.portraitMemoryId),
         n: asText(row.n, 120),
         b: asInt(row.b, new Date().getFullYear()),
         x: asInt(row.x, 0),
@@ -55,6 +59,27 @@ function sanitizeNodes(value: unknown): TreeNodeRow[] {
       };
     })
     .filter(item => item.n);
+}
+
+type PortraitRow = {id:string;author_id:string;photo_path:string|null;unlock_year:number|null;message_type:string};
+export function validPortrait(node:TreeNodeRow, row:PortraitRow|undefined, familyId:string, year=new Date().getUTCFullYear()) {
+  if (!row || !node.userId || row.id !== node.portraitMemoryId || row.author_id !== node.userId || !row.photo_path) return false;
+  const prefix = familyId+'/'+row.author_id+'/';
+  return row.photo_path.startsWith(prefix) && /^[a-zA-Z0-9_-]+[.][a-zA-Z0-9]+$/.test(row.photo_path.slice(prefix.length)) &&
+    (row.unlock_year === null ? row.message_type !== 'capsule' : Number.isInteger(row.unlock_year) && row.unlock_year <= year);
+}
+async function verifyPortraits(admin:ReturnType<typeof getAdminSupabase>, familyId:string, nodes:TreeNodeRow[]) {
+  const ids = [...new Set(nodes.flatMap(node => node.portraitMemoryId && node.userId ? [node.portraitMemoryId] : []))];
+  if (!ids.length) { for(const node of nodes) delete node.portraitMemoryId; return true; }
+  const rows = new Map<string,PortraitRow>();
+  // Keep PostgREST filter URLs bounded for large family trees.
+  for (let offset=0; offset<ids.length; offset+=50) {
+    const {data,error} = await admin.from('family_messages').select('id,author_id,photo_path,unlock_year,message_type').eq('family_id',familyId).in('id',ids.slice(offset,offset+50));
+    if(error) return false;
+    for(const row of data||[]) rows.set(row.id,row);
+  }
+  for(const node of nodes) if(!validPortrait(node,rows.get(node.portraitMemoryId??''),familyId)) delete node.portraitMemoryId;
+  return true;
 }
 
 function sanitizeLinks(value: unknown, nodes: TreeNodeRow[]): TreeLinkRow[] {
@@ -93,6 +118,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     }
   }
   if (req.method === 'GET') {
+    if (!await verifyPortraits(admin,familyId,previous)) return res.status(500).json({error:'Unable to verify family portraits'});
     return res.status(200).json({
       nodes: previous, links: sanitizeLinks(tree?.links, previous),
       role: member.role, updatedAt: tree?.updated_at || null,
@@ -117,6 +143,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (nodes.some(node => others.get(node.id) !== (node.userId === user.id ? undefined : node.userId))) {
     return res.status(403).json({ error: 'Cannot change another member’s account link' });
   }
+  if (!await verifyPortraits(admin,familyId,nodes)) return res.status(500).json({error:'Unable to verify family portraits'});
   const row = {
     family_id: familyId, nodes, links: sanitizeLinks(body.links, nodes), updated_by: user.id,
     updated_at: new Date(Math.max(Date.now(), revision ? Date.parse(revision) + 1 : 0)).toISOString(),

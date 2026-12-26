@@ -1,6 +1,5 @@
 import { useOnline } from '../lib/connectivity';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Bug } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { t } from '@/lib/i18n';
 import { getDemoMsgs, getDemoHumanity } from '@/lib/data';
@@ -106,7 +105,7 @@ export default function AppPage() {
 
   return (
     <div style={{ position: 'fixed', inset: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-      <AppNav />
+      <AppNav onReport={() => setBugReportOpen(true)} />
       <WorkspaceNav />
       <SideMenu />
 
@@ -132,20 +131,6 @@ export default function AppPage() {
       <BottomTicker />
       <MobileTabBar />
       <InstallAppPrompt />
-      <button
-        type="button"
-        onClick={() => setBugReportOpen(true)}
-        aria-label={t('reportBug', lang)}
-        title={t('reportBug', lang)}
-        style={{
-          position: 'fixed', right: 14, bottom: 78, zIndex: 120,
-          width: 44, height: 44, borderRadius: '50%', display: 'grid', placeItems: 'center',
-          border: '1px solid var(--menu-border)', background: 'var(--menu-bg)',
-          color: 'var(--menu-active)', cursor: 'pointer', boxShadow: '0 8px 24px rgba(0,0,0,.2)',
-        }}
-      >
-        <Bug size={18} />
-      </button>
       {bugReportOpen && <BugReportModal key={session?.user.id ?? 'guest'} open onClose={() => setBugReportOpen(false)} />}
     </div>
   );

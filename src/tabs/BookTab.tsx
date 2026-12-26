@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BookOpen, CheckCircle2, Clock3, LockKeyhole, Save, UserRound } from 'lucide-react';
+import { BookOpen, CheckCircle2, LockKeyhole, Save, UserRound } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { useOnline } from '@/lib/connectivity';
 import { rememberRevision, useBookQueue } from '@/lib/bookSync';
 import { t } from '@/lib/i18n';
 import { getBookChs } from '@/lib/bookPrompts';
+import { BookV2Cover, BookV2Reader } from './BookV2';
 import './premium-interior.css';
+import './book-v2.css';
 
 type FamilyBook = {
   authorId: string;
@@ -23,11 +25,9 @@ export default function BookTab() {
 
   return (
     <section className="book-premium-screen" aria-labelledby="book-premium-title">
-      <h2 id="book-premium-title" className="font-display interior-title">{t('bookTitle', lang)}</h2>
       {premium ? <BookEditor key={JSON.stringify([session?.user.id, activeFamilyId, !!raw, connected])} connected={connected} /> : (
-                <div className="glass-card book-locked-card feature-preview">
-          <div className="feature-preview-mark"><BookOpen size={32} strokeWidth={1.5} aria-hidden="true"/></div>
-          <p>{t('featureBookDesc', lang)}</p>
+        <div className="book-v2-locked">
+          <BookV2Cover lang={lang} subtitle={t('featureBookDesc', lang)} />
           <ol className="book-preview-chapters">
             {getBookChs(lang).map((chapter,index) => <li key={index}>
               <span className="book-preview-number">{String(index+1).padStart(2,'0')}</span>
@@ -58,6 +58,7 @@ function BookEditor({ connected }: { connected: boolean }) {
   const [loadFailed, setLoadFailed] = useState(false);
   const [conflict, setConflict] = useState(false);
   const [previewCloud, setPreviewCloud] = useState(false);
+  const [reading, setReading] = useState(false);
   const cloudCopy = familyBooks.find(book => book.authorId === currentAuthorId);
   const tooLong = Object.values(bookData).some(answer => answer.length > 3000);
   const ownName = user?.name || user?.first || t('anonymous', lang);
@@ -81,6 +82,16 @@ function BookEditor({ connected }: { connected: boolean }) {
   const totalFields = chs.reduce((sum, item) => sum + item.fields.length, 0);
   const completedFields = chs.reduce((sum, item, ci) => sum + item.fields.filter((_, fi) => (visibleData[`${ci}-${fi}`] || "").trim().length >= 10).length, 0);
   const completion = Math.round((completedFields / totalFields) * 100);
+  const selectedAuthorName = selectedBook?.authorName || ownName;
+  const selectedSaved = canEditSelected ? Boolean(savedAt) : Boolean(selectedBook?.updatedAt);
+  const openChapter = (index: number) => {
+    setChapter(index);
+    requestAnimationFrame(() => {
+      const heading = document.getElementById("book-chapter-"+index);
+      heading?.scrollIntoView({ block: 'start', behavior: 'instant' });
+      heading?.focus({ preventScroll: true });
+    });
+  };
 
   useEffect(() => {
     if (!cloudEnabled || loaded || loadFailed) return;
@@ -148,41 +159,22 @@ function BookEditor({ connected }: { connected: boolean }) {
 
   return (
     <div>
-      <p className="interior-subtitle book-subtitle">{t('bookSub', lang)}</p>
-
       {visibleBooks.length > 1 && (
-        <div style={{ display: 'flex', gap: '0.45rem', marginBottom: '1rem', overflowX: 'auto', paddingBottom: '0.15rem' }}>
-          {visibleBooks.map(book => {
-            const active = selectedBook?.authorId === book.authorId;
-            return (
-              <button
-                key={book.authorId}
-                type="button"
-                onClick={() => {
-                  setSelectedAuthorId(book.authorId);
-                  if (book.authorId !== currentAuthorId) setEditingOwnBook(false);
-                }}
-                className="btn-sec book-author"
-                aria-pressed={active}
-                style={{
-                  flex: '0 0 auto',
-                  minHeight: 38,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.35rem',
-                  borderColor: active ? '#00FFD1' : undefined,
-                  color: active ? '#00FFD1' : undefined,
-                  background: active ? 'rgba(0,255,209,.06)' : undefined,
-                }}
-              >
-                <UserRound size={13} /> {book.authorId === currentAuthorId ? (t('myBook',lang)) : book.authorName}
-              </button>
-            );
-          })}
+        <div className="book-v2-authors">
+          {visibleBooks.map(book => (
+            <button key={book.authorId} type="button" className="btn-sec book-author"
+              aria-pressed={selectedBook?.authorId === book.authorId}
+              onClick={() => {
+                setSelectedAuthorId(book.authorId);
+                if (book.authorId !== currentAuthorId) setEditingOwnBook(false);
+              }}>
+              <UserRound size={16} aria-hidden="true" /> {book.authorId === currentAuthorId ? t('myBook', lang) : book.authorName}
+            </button>
+          ))}
         </div>
       )}
-
-      <div className="glass-card book-progress-card">
+      <BookV2Cover lang={lang} author={selectedAuthorName} subtitle={t('bookSub', lang)} progress={(
+      <div className="book-progress-card">
         <div>
           <div className="book-progress-heading">
             <span>{t('bookProgress', lang)}</span>
@@ -196,12 +188,17 @@ function BookEditor({ connected }: { connected: boolean }) {
           </div>
         </div>
         <div className="book-save-status" role="status">
-          {savedAt ? <CheckCircle2 size={19} style={{ margin: '0 auto 0.25rem' }} /> : <Save size={19} style={{ margin: '0 auto 0.25rem' }} />}
+          {selectedSaved ? <CheckCircle2 size={19} aria-hidden="true" style={{ margin: '0 auto 0.25rem' }} /> : <Save size={19} aria-hidden="true" style={{ margin: '0 auto 0.25rem' }} />}
           <div>
-            {savedAt ? (cloudEnabled ? (t('familySaved',lang)) : t('savedLocally', lang)) : (t('draftLabel',lang))}
+            {selectedSaved ? (cloudEnabled ? t('familySaved',lang) : t('savedLocally', lang)) : (canEditSelected ? t('draftLabel',lang) : t('read',lang))}
           </div>
         </div>
       </div>
+      )}>
+        <button type="button" className="book-v2-read-action" disabled={!loaded} onClick={() => setReading(true)}>
+          <BookOpen size={18} aria-hidden="true" /> {t('read', lang)}
+        </button>
+      </BookV2Cover>
 
       {pending && <div className="glass-card" role="status" style={{ marginBottom: '1rem' }}>
         <p>{connected ? t('saving', lang) : lang === 'fr' ? 'Livre enregistré sur cet appareil. Envoi à la famille dès la reconnexion.' : 'Book saved on this device. It will sync with your family when connected.'}</p>
@@ -229,63 +226,60 @@ function BookEditor({ connected }: { connected: boolean }) {
           </button>
         </div>
       )}
-      <div className="book-chapters" role="group" aria-label={t('bookChapters', lang)}>
-        {chs.map((ch, i) => (
-          <button type="button" key={i} className="book-chapter-button"
-            aria-label={t('chapterAbbr', lang) + (i + 1) + ': ' + ch.t}
-            aria-current={i === chapter ? 'step' : undefined}
-            onClick={() => setChapter(i)}>
-            <span>{i + 1}</span>
-          </button>
-        ))}
-      </div>
-      <div className="book-chapter-track" aria-hidden="true">
-        <div style={{ width: ((chapter + 1) / chs.length) * 100 + '%' }} />
-      </div>
-
-      {chs.map((ch, ci) => ci === chapter ? (
-        <section key={ci} className="book-chapter-panel" aria-labelledby={`book-chapter-${ci}`}>
-          <h3 id={`book-chapter-${ci}`} className="font-display book-chapter-title">
-            {t('chapterAbbr', lang)}{ci + 1} - {ch.t}
-          </h3>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', alignItems: 'flex-start', marginBottom: '1.3rem' }}>
-            <p className="book-chapter-description">{ch.s}</p>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', whiteSpace: 'nowrap', color: 'rgba(255,179,71,.6)', fontSize: '0.52rem' }}>
-              <Clock3 size={12} /> {Math.max(3, ch.fields.length * 2)} min
-            </span>
+      <div className="book-v2-spread">
+        <aside className="book-v2-contents">
+          <h3 className="book-v2-contents-title">{t('bookChapters', lang)}</h3>
+          <div className="book-chapters book-v2-chapters" role="group" aria-label={t('bookChapters', lang)}>
+            {chs.map((ch, i) => {
+              const filled = ch.fields.filter((_, fi) => (visibleData[`${i}-${fi}`] || '').trim().length >= 10).length;
+              return <button type="button" key={i} className="book-chapter-button"
+                aria-current={i === chapter ? 'step' : undefined}
+                onClick={() => openChapter(i)}>
+                <span className="font-display book-v2-chapter-number">{String(i + 1).padStart(2, '0')}</span>
+                <span className="book-v2-chapter-name">{ch.t}
+                  <small className="book-v2-chapter-count">{filled}/{ch.fields.length}</small>
+                </span>
+              </button>;
+            })}
           </div>
+        </aside>
+        <div className="book-v2-page">
+          {chs.map((ch, ci) => ci === chapter ? (
+            <section key={ci} className="book-chapter-panel" aria-labelledby={`book-chapter-${ci}`}>
+              <header className="book-v2-page-header">
+                <span className="font-display book-v2-page-number">{t('chapterAbbr', lang)} {String(ci + 1).padStart(2, '0')}</span>
+                <h3 id={`book-chapter-${ci}`} className="font-display book-chapter-title" tabIndex={-1}>{ch.t}</h3>
+                <p className="book-chapter-description">{ch.s}</p>
+              </header>
 
-          {ch.fields.map((f, fi) => (
-            <div key={fi} style={{ marginBottom: '0.85rem' }}>
-              <label className="book-prompt-label" htmlFor={`book-prompt-${ci}-${fi}`}>
-                {f.l.toUpperCase()}
-              </label>
-              <textarea
-                id={`book-prompt-${ci}-${fi}`} aria-label={f.l}
-                aria-invalid={(visibleData[`${ci}-${fi}`] || '').length > 3000}
-                className="form-textarea"
-                style={{ minHeight: 112, opacity: fieldsEditable ? 1 : 0.9 }}
-                placeholder={f.p}
-                value={visibleData[`${ci}-${fi}`] || ''}
-                onChange={e => updateField(ci, fi, e.target.value)}
-                readOnly={!fieldsEditable}
-              />
-              {fieldsEditable && <small className="book-character-count">{(visibleData[`${ci}-${fi}`] || '').length} / 3000</small>}
-            </div>
-          ))}
+              {ch.fields.map((f, fi) => (
+                <div key={fi} className="book-v2-prompt">
+                  <label className="font-display book-prompt-label" htmlFor={`book-prompt-${ci}-${fi}`}>{f.l}</label>
+                  <textarea
+                    id={`book-prompt-${ci}-${fi}`} aria-label={f.l}
+                    aria-invalid={(visibleData[`${ci}-${fi}`] || '').length > 3000}
+                    className="form-textarea font-display"
+                    placeholder={f.p}
+                    value={visibleData[`${ci}-${fi}`] || ''}
+                    onChange={e => updateField(ci, fi, e.target.value)}
+                    readOnly={!fieldsEditable}
+                  />
+                  {fieldsEditable && <small className="book-character-count">{(visibleData[`${ci}-${fi}`] || '').length} / 3000</small>}
+                </div>
+              ))}
 
-          <div style={{ display: 'flex', gap: '0.65rem', marginTop: '1.1rem' }}>
-            {ci > 0 && <button className="btn-sec" style={{ flex: 1 }} onClick={() => setChapter(ci - 1)}>{t('prevChapter', lang)}</button>}
-            {ci < chs.length - 1 ? (
-              <button className="btn-primary" style={{ flex: 1 }} onClick={() => setChapter(ci + 1)}>{t('nextChapter', lang)}</button>
-            ) : null}
-          </div>
-        </section>
-      ) : null)}
+              <div className="book-v2-page-actions">
+                {ci > 0 && <button className="btn-sec" onClick={() => openChapter(ci - 1)}>{t('prevChapter', lang)}</button>}
+                {ci < chs.length - 1 && <button className="btn-primary" onClick={() => openChapter(ci + 1)}>{t('nextChapter', lang)}</button>}
+              </div>
+            </section>
+          ) : null)}
+        </div>
+      </div>
 
       {canEditSelected && tooLong && <p role="alert">{lang === 'fr' ? 'Une réponse dépasse 3 000 caractères. Raccourcis-la avant de sauvegarder.' : 'An answer exceeds 3000 characters. Shorten it before saving.'}</p>}
       {canEditSelected && (
-        <div style={{ display: 'flex', gap: '0.65rem', marginTop: '1.5rem' }}>
+        <div className="book-v2-save-actions">
           <button className="btn-sec" disabled={!loaded || previewCloud || !!pending} style={{ flex: 1 }} onClick={() => setEditingOwnBook(true)}>
             {t('editLabel',lang)}
           </button>
@@ -294,6 +288,8 @@ function BookEditor({ connected }: { connected: boolean }) {
           </button>
         </div>
       )}
+      {reading && <BookV2Reader chapters={chs} data={visibleData} initialChapter={chapter}
+        author={selectedAuthorName} lang={lang} close={() => setReading(false)} />}
     </div>
   );
 }

@@ -93,7 +93,7 @@ async function support(req: ApiRequest, res: ApiResponse, params: URLSearchParam
     if (typeof id !== 'string' || !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id)) {
       return res.status(400).json({ error: 'Invalid reference' });
     }
-    if (req.body && Object.hasOwn(req.body, 'reply')) {
+    if (req.body && Object.prototype.hasOwnProperty.call(req.body, 'reply')) {
       const reply = req.body.reply;
       if (req.method !== 'POST' || expectedStatus !== 'reviewing' || typeof reply !== 'string' ||
           !reply.trim() || reply.length > 3000 || reply.includes('\0') ||

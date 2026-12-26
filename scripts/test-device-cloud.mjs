@@ -218,7 +218,7 @@ try {
   await fresh.page.waitForFunction(() => document.querySelector('audio[src*="token=new"]')?.currentTime > 0.1);
   await fresh.content.locator('button video').first().click();
   await fresh.page.waitForFunction(() => {
-    const video = document.querySelector('[role="dialog"] video[src*="token=new"]');
+    const video = document.querySelector('dialog[open] video[src*="token=new"], [role="dialog"] video[src*="token=new"]');
     return video?.videoWidth > 0 && video.currentTime > 0.1;
   });
   console.log('New phone restored memory 201 and decoded all original attachments through renewed URLs.');
