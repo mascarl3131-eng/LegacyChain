@@ -76,19 +76,19 @@ export default function ChallengesTab() {
         const ci = challenges.findIndex(item => item.id === ch.id);
         const chip = DECADE_CHIPS[ci % 3];
         return (
-          <div key={ch.id} className="glass-card" style={{ marginBottom: '0.9rem' }}>
+          <div key={ch.id} className="glass-card challenge-card" style={{ marginBottom: '0.9rem' }}>
             <span style={{
               display: 'inline-block', fontSize: '.78rem', letterSpacing: '0.14em', padding: '0.16rem 0.55rem', borderRadius: 3, marginBottom: '0.5rem',
               background: chip.bg, color: chip.color, border: `1px solid ${chip.border}`,
             }}>
               {t('decadeLabel',lang)} {chip.label.slice(0,-1)}
             </span>
-            <div style={{ fontSize: '1.15rem', color: 'var(--text)', marginBottom: '0.9rem', lineHeight: 1.6, fontStyle: 'italic' }}>
+            <div className="challenge-question" style={{ fontSize: '1.15rem', color: 'var(--text)', marginBottom: '0.9rem', lineHeight: 1.6, fontStyle: 'italic' }}>
               "{ch.q}"
             </div>
 
             {ch.ans.map((a, ai) => (
-              <div key={ai} style={{ padding: '0.7rem 0', borderTop: '1px solid rgba(0,255,209,0.13)' }}>
+              <div key={ai} className="challenge-answer" style={{ padding: '0.7rem 0', borderTop: '1px solid rgba(0,255,209,0.13)' }}>
                 <div style={{ fontSize: '.78rem', color: 'var(--text-muted)', marginBottom: '0.3rem' }}>{a.a} · {a.y}</div>
                 <div style={{ fontSize: '1rem', lineHeight: 1.65, color: 'var(--text)' }}>{a.text}</div>
               </div>

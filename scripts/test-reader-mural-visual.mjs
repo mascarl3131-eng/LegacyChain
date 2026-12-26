@@ -52,7 +52,9 @@ for(const c of [
   await canvas.waitFor();await canvas.evaluate(el=>new Promise(resolve=>{if(el.dataset.init)return resolve();const o=new MutationObserver(()=>{if(el.dataset.init){o.disconnect();resolve()}});o.observe(el,{attributes:true})}));
   await capture('mural');
   const original=await canvas.evaluate(el=>el.toDataURL());
-  const swatch=page.getByRole('button',{name:'#FFB347',exact:true});
+  const corner=await canvas.evaluate(el=>Array.from(el.getContext('2d').getImageData(0,0,1,1).data));
+  if(c.theme==='paper')assert.deepEqual(corner,[255,252,245,255],'New Paper mural should use light paper');else assert.ok(corner.slice(0,3).reduce((s,v)=>s+v,0)<100,'Heritage mural remains dark');
+  const swatch=page.getByRole('button',{name:c.theme==='paper'?'#835926':'#FFB347',exact:true});
   await swatch.click();
   assert.equal(await swatch.getAttribute('aria-pressed'),'true');
   const size=await swatch.boundingBox();assert.ok(size.width>=44&&size.height>=44);
@@ -60,6 +62,11 @@ for(const c of [
   const drawn=await canvas.evaluate(el=>el.toDataURL());assert.notEqual(drawn,original);
   await page.getByRole('button',{name:'Undo',exact:true}).click();await page.waitForFunction(original=>document.querySelector('.mural-canvas').toDataURL()===original,original);
   await page.getByRole('button',{name:'Redo',exact:true}).click();await page.waitForFunction(drawn=>document.querySelector('.mural-canvas').toDataURL()===drawn,drawn);
+  if(c.theme==='paper'){
+    await menu.click();await drawer.locator('.theme-option').filter({hasText:'Heritage'}).click();await page.waitForFunction(()=>document.documentElement.dataset.theme==='heritage');assert.equal(await canvas.evaluate(el=>el.toDataURL()),drawn);
+    await drawer.locator('.theme-option').filter({hasText:'Papier'}).click();await page.waitForFunction(()=>document.documentElement.dataset.theme==='paper');assert.equal(await canvas.evaluate(el=>el.toDataURL()),drawn);
+    await drawer.getByRole('button',{name:/^close$/i}).first().click().catch(()=>page.keyboard.press('Escape'));
+  }
   assert.deepEqual(errors,[]);
   console.log('PASS',c.name,'invitation and reader modal, local canvas draw, accessible palette, undo and redo');
   await ctx.close();

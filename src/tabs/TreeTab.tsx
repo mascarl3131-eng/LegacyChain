@@ -738,7 +738,7 @@ function FamilyTree() {
                     type="button"
                     key={node.id}
                     className="tree-member-card" data-generation={Math.abs(node.gen) % GEN_COLORS.length}
-                    aria-label={[node.n,node.b,generationLabel(node.gen),relationText(node),nodeMsgs.length ? nodeMsgs.length + ' ' + t('messages',lang) : ''].filter(Boolean).join(' ')}
+                    aria-label={[node.n,node.b,relationText(node),nodeMsgs.length ? nodeMsgs.length + ' ' + t('messages',lang) : '',generationLabel(node.gen)].filter(Boolean).join(' ')}
                     aria-pressed={active}
                     title={node.n}
                     onClick={() => selectFocus(node.id)}

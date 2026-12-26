@@ -74,7 +74,7 @@ export default function MessageMedia({
       </div>
 
       {photoOpen && message.photo && (
-        <div role="dialog" aria-modal="true" aria-label={t('familyPhoto', lang)} style={{ position: 'fixed', inset: 0, zIndex: 1600, display: 'grid', placeItems: 'center', padding: '1rem', background: 'rgba(0,0,0,.9)', backdropFilter: 'blur(8px)' }}>
+        <div className="media-photo-dialog" role="dialog" aria-modal="true" aria-label={t('familyPhoto', lang)} style={{ position: 'fixed', inset: 0, zIndex: 1600, display: 'grid', placeItems: 'center', padding: '1rem', background: 'rgba(0,0,0,.9)', backdropFilter: 'blur(8px)' }}>
           <button type="button" onClick={() => setPhotoOpen(false)} aria-label={t('close', lang)} style={{ position: 'absolute', inset: 0, width: '100%', border: 0, background: 'transparent', cursor: 'zoom-out' }} />
           <img src={message.photo} alt={t('familyPhoto', lang)} style={{ position: 'relative', zIndex: 1, maxWidth: 'min(94vw,1000px)', maxHeight: '86vh', objectFit: 'contain', borderRadius: 12, boxShadow: '0 24px 80px rgba(0,0,0,.7)' }} />
           <button type="button" onClick={() => setPhotoOpen(false)} aria-label={t('close', lang)} style={{ position: 'absolute', zIndex: 2, top: 18, right: 18, width: 38, height: 38, borderRadius: '50%', border: '1px solid rgba(255,255,255,.25)', background: 'rgba(4,3,10,.75)', color: '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer' }}><X size={18} /></button>

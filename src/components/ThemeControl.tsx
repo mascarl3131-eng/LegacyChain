@@ -4,7 +4,7 @@ import { useStore, type ThemeName } from '@/lib/store';
 
 const THEME_OPTIONS: { id: ThemeName; label: string; desc: string; colors: string[] }[] = [
   { id: 'heritage', label: 'Heritage', desc: 'heritageThemeDesc', colors: ['#F7F1DF', '#E6C36A', '#8FD6B7'] },
-  { id: 'paper', label: 'Papier', desc: 'paperThemeDesc', colors: ['#FFF8EA', '#6F4E37', '#174C7A'] },
+  { id: 'paper', label: 'Papier', desc: 'paperThemeDesc', colors: ['#FDFCF7', '#285C53', '#835926'] },
 ];
 
 export default function ThemeControl() {
@@ -18,6 +18,7 @@ export default function ThemeControl() {
           <button
             key={option.id}
             type="button"
+            className="theme-option" aria-label={option.label+" "+t(option.desc,lang)} aria-pressed={active}
             onClick={() => setTheme(option.id)}
             style={{
               width: '100%',

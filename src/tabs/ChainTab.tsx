@@ -401,7 +401,7 @@ export default function ChainTab() {
       {/* Timeline */}
       <div>
         {visibleMessages.map((m, i) => (
-          <div key={m.id} style={{ position: 'relative', marginBottom: '1.4rem', paddingInlineStart: '2.2rem' }}>
+          <div key={m.id} className="chain-timeline-item" style={{ position: 'relative', marginBottom: '1.4rem', paddingInlineStart: '2.2rem' }}>
             {i < visibleMessages.length - 1 && (
               <div style={{
                 content: '""',
@@ -413,12 +413,12 @@ export default function ChainTab() {
                 background: 'linear-gradient(to bottom,rgba(0,255,209,0.25),transparent)',
               }} />
             )}
-            <div style={{
+            <div className="chain-timeline-dot" style={{
               position: 'absolute', insetInlineStart: 4, top: 14, width: 11, height: 11, borderRadius: '50%',
               border: `2px solid ${EMO_COLORS[m.e] || '#00FFD1'}`, background: '#04030A',
               boxShadow: `0 0 7px ${EMO_COLORS[m.e] || '#00FFD1'}66`,
             }} />
-            <div className="glass-card">
+            <div className="glass-card chain-message-card">
               {m.type === 'birth' && m.baby && (
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', background: 'rgba(255,179,71,0.08)', border: '1px solid rgba(255,179,71,0.28)', color: '#FFB347', fontSize: '.78rem', padding: '0.22rem 0.6rem', borderRadius: 20, marginBottom: '0.6rem' }}>
                   👶 {m.baby} · {m.dy || '—'} · {t('inYears', lang).replace('{count}', String((m.dy || new Date().getFullYear()) - new Date().getFullYear()))}
@@ -429,7 +429,7 @@ export default function ChainTab() {
                   ⊙ {t('capsule', lang)}
                 </div>
               )}
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.55rem' }}>
+              <div className="chain-message-meta" style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.55rem' }}>
                 <span style={{ fontSize: '.78rem', color: '#00FFD1', letterSpacing: '0.08em' }}>{m.a}</span>
                 <span style={{ fontSize: '.78rem', color: 'var(--text-muted)' }}>{m.y}</span>
               </div>
@@ -449,7 +449,7 @@ export default function ChainTab() {
                   </div>
                 </div>
               ) : (
-                <div style={{ fontSize: '1rem', lineHeight: 1.7, color: 'var(--text)' }}>{m.text}</div>
+                <div className="chain-message-text" style={{ fontSize: '1rem', lineHeight: 1.7, color: 'var(--text)' }}>{m.text}</div>
               )}
               <MessageMedia message={m} lang={lang} compact />
               {m.lock && <div style={{ fontSize: '.78rem', color: 'var(--text-muted)', marginTop: '0.28rem' }}>🔒 {t('sealedUntil', lang)} {m.lock}</div>}

@@ -40,3 +40,26 @@
 @media(min-width:1000px){.app-content-frame[data-tab=origins]:has(.atlas-panel){max-width:1240px!important;padding-inline:1.4rem!important}.atlas-layout{grid-template-columns:minmax(0,1.6fr) minmax(270px,1fr)}}
 .atlas-detail-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;padding:.2rem 0 .4rem}.atlas-detail-tabs button{min-height:44px;display:flex;align-items:center;gap:.4rem;text-align:start;padding:.45rem;font-size:.73rem;line-height:1.25;color:var(--text);overflow-wrap:anywhere;min-width:0}.atlas-detail-tabs button span{flex:1;min-width:0}.atlas-detail-tabs button svg{flex:none}.atlas-detail-tabs button[aria-pressed=true]{border-color:var(--amber);background:rgba(214,183,128,.13)}.atlas-detail-tabs small{display:inline-block;margin-inline-start:.15rem;font-weight:700}
 .connect-hero.atlas-hero{padding:.8rem 1.1rem;gap:.8rem;margin-bottom:.65rem}.atlas-hero .connect-emblem{width:52px;height:52px;border-radius:15px}.connect-hero.atlas-hero h2{font-size:clamp(1.25rem,2.6vw,1.75rem);margin:.15rem 0}.connect-hero.atlas-hero p{margin:0;font-size:.82rem}.atlas-panel{gap:.7rem}.atlas-panel>.connect-section-head h3{margin:.15rem 0}.atlas-panel .atlas-demo{margin:0;padding:.4rem .6rem}.atlas-controls{display:flex;gap:.55rem;align-items:center;flex-wrap:wrap}.atlas-controls .atlas-toolbar{flex:1;min-width:0}.atlas-controls .atlas-search{flex:0 1 235px;min-width:170px}.atlas-metrics{margin-top:.2rem}@media(max-width:740px){.atlas-controls .atlas-search{flex:1 0 100%;min-width:0}.atlas-controls .atlas-toolbar{flex:1 0 100%}.connect-hero.atlas-hero{padding:.75rem}.atlas-panel .atlas-demo{font-size:.74rem!important}}
+
+:root[data-theme=paper] .atlas-panel {--atlas-land:#C5D5C4;--atlas-border:#879D8B;--atlas-label:#233B34;--atlas-label-outline:#FAFDF8;--atlas-route:#865D2D;--atlas-pin-dna:#285C53;--atlas-pin-peer:#835926;--atlas-pin-person:#695A87;--atlas-pin-record:#294B72;--atlas-pin-active:#132E26;--atlas-pin-stroke:#FAFDF8;background:#FFFDF9;border-color:#D1D7CA;box-shadow:var(--paper-shadow)}
+:root[data-theme=paper] .atlas-map {background:radial-gradient(ellipse at 50% 45%,#EDF3ED,#DDE9E0 100%);border-color:#A9BEAC}
+:root[data-theme=paper] .atlas-map [data-atlas-marker]:focus-visible {outline-color:#285C53}
+:root[data-theme=paper] .atlas-demo {background:#F6F3E9;border-color:#A9926C;color:#64502F}
+:root[data-theme=paper] .atlas-detail {background:#F7F8F2;border-color:#D1D7CA}
+:root[data-theme=paper] .atlas-detail-title {border-color:#D1D7CA}
+:root[data-theme=paper] .atlas-detail-tabs button[aria-pressed=true],:root[data-theme=paper] .atlas-country[aria-pressed=true] {background:#E4EDE5;border-color:#729288;color:#285C53}
+:root[data-theme=paper] .atlas-country,:root[data-theme=paper] .atlas-record,:root[data-theme=paper] .atlas-metrics>div {background:#FFFDF9;border-color:#D6DCD0}
+:root[data-theme=paper] .connect-panel {background:#FFFDF9;border-color:#D2D8CC;box-shadow:var(--paper-shadow)}
+:root[data-theme=paper] .connect-switch {background:#E9EEE6;border-color:#CFD8CB}
+:root[data-theme=paper] .connect-switch button[aria-pressed=true] {background:#FFFDFA;color:#285C53;border-color:#9CB4A6;box-shadow:0 1px 3px rgba(35,48,44,.075)}
+:root[data-theme=paper] .connect-switch button[aria-pressed=true] svg {color:#285C53}
+:root[data-theme=paper] .connect-graph {background:radial-gradient(ellipse at 20% 50%,#E9EFE5,transparent 66%),#F7F8F2;border-color:#D0D9CC}
+:root[data-theme=paper] .connect-graph-core {border-color:#9CB4A6;background:#FFFDF9;box-shadow:0 0 0 7px #E6EDE5}
+:root[data-theme=paper] .connect-graph-core:after,:root[data-theme=paper] .connect-graph-links,:root[data-theme=paper] .connect-node:before {border-color:#8CA89A}
+:root[data-theme=paper] .connect-node {background:#FFFDF9;border-color:#D4DACE}
+:root[data-theme=paper] .connect-node[aria-pressed=true] {background:#E5EEE7;border-color:#729288}
+:root[data-theme=paper] .connect-list-item[aria-pressed=true],:root[data-theme=paper] .connect-ancestor-node {background:#E5EEE7;border-color:#729288}
+:root[data-theme=paper] .connect-emblem {background:#E5EEE7;border-color:#C0D0C1;color:#285C53;box-shadow:none}
+:root[data-theme=paper] .connect-graph-core svg,:root[data-theme=paper] .connect-node svg,:root[data-theme=paper] .connect-section-head>svg {color:#285C53}
+:root[data-theme=paper] .connect-geography-note {background:#F7F4EB;border-color:#CDBD9D;color:#4A4533}
+:root[data-theme=paper] .connect-badge {background:#F0F4ED;border-color:#B4C7B7;color:#285C53}

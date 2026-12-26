@@ -4,7 +4,7 @@ import { useStore, type ThemeName } from '@/lib/store';
 
 const OPTIONS: { id: ThemeName; title: string; subtitle: string; colors: string[] }[] = [
   { id: 'heritage', title: 'Heritage', subtitle: 'heritageThemeDesc', colors: ['#091424', '#F7F1DF', '#EDCA87'] },
-  { id: 'paper', title: 'Papier', subtitle: 'paperThemeDesc', colors: ['#FFF8EA', '#2E261B', '#174C7A'] },
+  { id: 'paper', title: 'Papier', subtitle: 'paperThemeDesc', colors: ['#FDFCF7', '#285C53', '#835926'] },
 ];
 
 export default function ThemeChoicePage() {
@@ -52,6 +52,7 @@ export default function ThemeChoicePage() {
               <button
                 key={option.id}
                 type="button"
+                className="theme-choice-option"
                 onClick={() => choose(option.id)}
                 style={{
                   minHeight: 88,

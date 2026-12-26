@@ -202,7 +202,7 @@ function JourneyEditor({ storageKey, familyId }: { storageKey: string; familyId:
         {activeItems.length === 0 && <div style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '.95rem', padding: '1.65rem' }}>{t(activeConfig.emptyKey, lang)}</div>}
         <div style={{ display: 'grid', gap: '.7rem' }}>
           {activeItems.map(entry => (
-            <article key={entry.id} style={cardStyle}>
+            <article key={entry.id} className="journey-record" style={cardStyle}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.45rem', marginBottom: '.45rem' }}>
                 <input list={mode==='countries'?'atlas-country-options':undefined} aria-label={t(activeConfig.titleKey,lang)} style={inputStyle} maxLength={140} placeholder={t(activeConfig.titleKey, lang)} value={entry.title} onChange={event => updateItem(entry.id, { title: event.target.value })} />
                 <input list={mode==='cities'?'atlas-country-options':undefined} aria-label={t(activeConfig.placeKey,lang)} style={inputStyle} maxLength={140} placeholder={t(activeConfig.placeKey, lang)} value={entry.place} onChange={event => updateItem(entry.id, { place: event.target.value })} />

@@ -8,14 +8,18 @@ import MessageMedia from '@/components/MessageMedia';
 type Tool = 'brush' | 'glow' | 'eraser';
 
 const COLORS = ['#00FFD1', '#C084FC', '#FFB347', '#FF6B9D', '#EFF6FF', '#FF2D55'];
+const PAPER_COLORS=['#285C53','#294B72','#835926','#99515D','#695A87','#23302C'];
+const baseColor=(tone:'heritage'|'paper')=>tone==='paper'?'#FFFCF5':'#04030A';
 
 export default function MuralTab() {
-  const { lang, premium, user, familyName, msgs, setUpgradeOpen, session, activeFamilyId, showNotif } = useStore();
+  const { lang, premium, theme, user, familyName, msgs, setUpgradeOpen, session, activeFamilyId, showNotif } = useStore();
   const muralKey = 'legacychain-mural-' + JSON.stringify([session?.user.id ?? 'guest', activeFamilyId]);
   const familyMedia = msgs.filter(message => message.photo || message.audioUrl || message.videoUrl);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [tool, setTool] = useState<Tool>('brush');
-  const [color, setColor] = useState('#00FFD1');
+  const [canvasTone,setCanvasTone]=useState<'heritage'|'paper'>(theme);
+  const [color, setColor] = useState(theme==='paper'?PAPER_COLORS[0]:COLORS[0]);
+  const palette=canvasTone==='paper'?PAPER_COLORS:COLORS;
   const isDrawing = useRef(false);
   const lastPos = useRef({ x: 0, y: 0 });
   const historyRef = useRef<string[]>([]);
@@ -48,9 +52,9 @@ export default function MuralTab() {
       if (!canvas.dataset.init) {
         canvas.width = parent.offsetWidth;
         canvas.height = Math.max(260, Math.round(canvas.getBoundingClientRect().height));
-        ctx.fillStyle = '#04030A';
+        ctx.fillStyle = baseColor(theme);
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        for (let i = 0; i < 80; i++) {
+        if(theme==='heritage') for (let i = 0; i < 80; i++) {
           ctx.beginPath();
           ctx.arc(Math.random() * canvas.width, Math.random() * canvas.height, Math.random() * 0.8 + 0.2, 0, Math.PI * 2);
           ctx.fillStyle = `rgba(239,246,255,${Math.random() * 0.3 + 0.05})`;
@@ -60,7 +64,8 @@ export default function MuralTab() {
         const stored = draftStorage.getItem(muralKey);
         if (stored) {
           const image = new Image();
-          image.onload = () => { ctx.drawImage(image, 0, 0, canvas.width, canvas.height); saveSnapshot(false); };
+          image.onload = () => { ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+            const pixel=ctx.getImageData(0,0,1,1).data;const tone=pixel[0]+pixel[1]+pixel[2]>450?'paper':'heritage';setCanvasTone(tone);setColor(current=>(tone==='paper'?PAPER_COLORS:COLORS).includes(current)?current:(tone==='paper'?PAPER_COLORS[0]:COLORS[0]));saveSnapshot(false); };
           image.src = stored;
         } else {
           saveSnapshot(false);
@@ -126,7 +131,7 @@ export default function MuralTab() {
       canvas.removeEventListener('touchend', end);
       canvas.removeEventListener('touchcancel', end);
     };
-  }, [premium, tool, color, muralKey, saveSnapshot]);
+  }, [premium, tool, color, muralKey, saveSnapshot, theme]);
 
   const restoreSnapshot = (index: number) => {
     const canvas = canvasRef.current;
@@ -138,6 +143,7 @@ export default function MuralTab() {
     image.onload = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const pixel=ctx.getImageData(0,0,1,1).data;const tone=pixel[0]+pixel[1]+pixel[2]>450?'paper':'heritage';setCanvasTone(tone);setColor(current=>(tone==='paper'?PAPER_COLORS:COLORS).includes(current)?current:(tone==='paper'?PAPER_COLORS[0]:COLORS[0]));
       try { draftStorage.setItem(muralKey, snapshot); }
       catch { showNotif(lang === 'fr' ? 'Fresque non enregistrée sur cet appareil' : 'Could not save mural locally', '#FFBB66'); }
       historyIndexRef.current = index;
@@ -167,7 +173,7 @@ export default function MuralTab() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.font = "bold 13px 'DM Mono',monospace";
-    ctx.fillStyle = 'rgba(0,255,209,0.35)';
+    ctx.fillStyle = canvasTone==='paper'?'rgba(40,92,83,.75)':'rgba(0,255,209,0.35)';
     ctx.fillText(new Date().getFullYear().toString(), Math.random() * (canvas.width - 60) + 30, Math.random() * (canvas.height - 30) + 20);
     saveSnapshot();
   };
@@ -186,8 +192,9 @@ export default function MuralTab() {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    ctx.fillStyle = '#04030A';
+    ctx.fillStyle = baseColor(theme);
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+    setCanvasTone(theme);setColor(theme==='paper'?PAPER_COLORS[0]:COLORS[0]);
     saveSnapshot();
   };
 
@@ -220,13 +227,13 @@ export default function MuralTab() {
         <button className="btn-sec" style={{ fontSize: '.83rem' }} onClick={addText}>T {t('textTool', lang)}</button>
         <button className="btn-sec" style={{ fontSize: '.83rem' }} onClick={addYear}>📅 {t('yearTool', lang)}</button>
         <div className="mural-palette">
-          {COLORS.map(c => (
-            <button type="button" key={c} aria-label={c} aria-pressed={color === c} onClick={() => setColor(c)} className="mural-swatch"><span style={{background:c}}/></button>
+          {palette.map(c => (
+            <button type="button" key={c} aria-label={c} aria-pressed={color === c} onClick={() => setColor(c)} className="mural-swatch"><span style={{'--mural-swatch':c} as React.CSSProperties}/></button>
           ))}
         </div>
       </div>
 
-      <div className="mural-canvas-frame">
+      <div className="mural-canvas-frame" data-canvas-tone={canvasTone}>
         <canvas ref={canvasRef} className="mural-canvas" aria-label={t('navMural',lang)} />
       </div>
 
