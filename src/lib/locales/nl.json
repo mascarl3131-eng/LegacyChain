@@ -217,6 +217,8 @@
   "reportVoice": "Deze stem melden",
   "supportVoice": "Deze stem steunen",
   "loveVoice": "Liefde sturen",
+  "likeVoice": "Vind ik leuk",
+  "voiceReactionError": "Je reactie kon niet worden opgeslagen. Probeer opnieuw.",
   "publicVoice": "Wereldwijd openbaar",
   "familyVoice": "Alleen familie",
   "showPublicProfile": "Mijn profiel bij deze stem tonen",

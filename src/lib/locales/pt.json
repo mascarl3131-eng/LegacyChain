@@ -217,6 +217,8 @@
   "reportVoice": "Denunciar esta voz",
   "supportVoice": "Apoiar esta voz",
   "loveVoice": "Enviar amor",
+  "likeVoice": "Gostei",
+  "voiceReactionError": "Não foi possível guardar o gosto. Tenta novamente.",
   "publicVoice": "Pública mundial",
   "familyVoice": "Somente família",
   "showPublicProfile": "Mostrar meu perfil com esta voz",

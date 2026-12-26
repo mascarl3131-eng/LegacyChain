@@ -217,6 +217,8 @@
   "reportVoice": "Report this voice",
   "supportVoice": "Support this voice",
   "loveVoice": "Send love",
+  "likeVoice": "Like",
+  "voiceReactionError": "The like could not be saved. Try again.",
   "publicVoice": "Public worldwide",
   "familyVoice": "Family only",
   "showPublicProfile": "Show my profile with this voice",

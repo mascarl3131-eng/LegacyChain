@@ -217,6 +217,8 @@
   "reportVoice": "이 목소리 신고",
   "supportVoice": "이 목소리 응원",
   "loveVoice": "사랑 보내기",
+  "likeVoice": "좋아요",
+  "voiceReactionError": "좋아요를 저장하지 못했습니다. 다시 시도해 주세요.",
   "publicVoice": "전 세계 공개",
   "familyVoice": "가족 전용",
   "showPublicProfile": "이 목소리에 내 프로필 표시",

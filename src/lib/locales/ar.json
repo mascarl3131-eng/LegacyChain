@@ -217,6 +217,8 @@
   "reportVoice": "أبلغ عن هذا الصوت",
   "supportVoice": "ادعم هذا الصوت",
   "loveVoice": "أرسل المحبة",
+  "likeVoice": "أعجبني",
+  "voiceReactionError": "تعذّر حفظ الإعجاب. حاول مرة أخرى.",
   "publicVoice": "عامة حول العالم",
   "familyVoice": "للعائلة فقط",
   "showPublicProfile": "أظهر ملفي مع هذا الصوت",

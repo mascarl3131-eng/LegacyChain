@@ -217,6 +217,8 @@
   "reportVoice": "Segnala questa voce",
   "supportVoice": "Sostieni questa voce",
   "loveVoice": "Invia affetto",
+  "likeVoice": "Mi piace",
+  "voiceReactionError": "Impossibile salvare il Mi piace. Riprova.",
   "publicVoice": "Pubblica nel mondo",
   "familyVoice": "Solo famiglia",
   "showPublicProfile": "Mostra il mio profilo con questa voce",

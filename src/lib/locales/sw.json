@@ -217,6 +217,8 @@
   "reportVoice": "Ripoti sauti hii",
   "supportVoice": "Unga mkono sauti hii",
   "loveVoice": "Tuma upendo",
+  "likeVoice": "Penda",
+  "voiceReactionError": "Imeshindikana kuhifadhi alama ya kupenda. Jaribu tena.",
   "publicVoice": "Hadharani duniani",
   "familyVoice": "Familia pekee",
   "showPublicProfile": "Onyesha wasifu wangu na sauti hii",

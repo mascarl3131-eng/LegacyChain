@@ -22,6 +22,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method === 'GET') {
     const user = await getAuthenticatedUser(req);
     const isAdmin = Boolean(user?.email && ADMIN_EMAILS.has(user.email.toLowerCase()));
+    res.setHeader('Cache-Control', 'private, no-store');
     const params = getParams(req);
     const page = Math.max(1, Number(params.get('page') || 1));
     const perPage = Math.min(100, Math.max(1, Number(params.get('perPage') || 20)));
@@ -61,7 +62,20 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const countries = Object.keys(countryCounts);
     const yearCounts = Object.fromEntries((yearRows || []).map((item: {year: number; message_count: number | string}) => [String(item.year), Number(item.message_count)]));
     const years = Object.keys(yearCounts).map(Number);
+    // Only look up the current viewer's heart for the visible page, never return voter identifiers.
+    const visitorHeader = req.headers['x-legacychain-visitor-id'];
+    const visitorId = typeof visitorHeader === 'string' ? visitorHeader.slice(0, 100) : '';
+    const liked = new Set<string>();
+    if ((user || visitorId) && data?.length) {
+      let likes = admin.from('humanity_reactions').select('message_id')
+        .in('message_id', data.map(message => message.id)).eq('reaction', 'love');
+      likes = user ? likes.eq('user_id', user.id) : likes.eq('visitor_id', visitorId).is('user_id', null);
+      const { data: rows, error: likeError } = await likes;
+      if (likeError) return res.status(500).json({ error: 'Reactions unavailable' });
+      for (const row of rows || []) liked.add(row.message_id);
+    }
     const messages = (data || []).map(({ author_id, ...message }) => ({
+      viewer_liked: liked.has(message.id),
       ...message,
       can_edit: Boolean(user && author_id === user.id),
       can_delete: isAdmin,

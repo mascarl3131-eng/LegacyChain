@@ -217,6 +217,8 @@
   "reportVoice": "Signaler cette voix",
   "supportVoice": "Soutenir cette voix",
   "loveVoice": "Envoyer de l’amour",
+  "likeVoice": "J’aime",
+  "voiceReactionError": "Impossible d’enregistrer le J’aime. Réessaie.",
   "publicVoice": "Publique dans le monde",
   "familyVoice": "Famille uniquement",
   "showPublicProfile": "Afficher mon profil avec cette voix",

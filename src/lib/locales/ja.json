@@ -217,6 +217,8 @@
   "reportVoice": "この声を報告",
   "supportVoice": "この声を応援",
   "loveVoice": "愛を送る",
+  "likeVoice": "いいね",
+  "voiceReactionError": "いいねを保存できませんでした。もう一度お試しください。",
   "publicVoice": "世界に公開",
   "familyVoice": "家族のみ",
   "showPublicProfile": "この声にプロフィールを表示",

@@ -217,6 +217,8 @@
   "reportVoice": "इस आवाज़ की रिपोर्ट करें",
   "supportVoice": "इस आवाज़ का समर्थन करें",
   "loveVoice": "प्यार भेजें",
+  "likeVoice": "पसंद",
+  "voiceReactionError": "पसंद सहेजी नहीं जा सकी। फिर से कोशिश करें।",
   "publicVoice": "दुनिया भर में सार्वजनिक",
   "familyVoice": "केवल परिवार",
   "showPublicProfile": "इस आवाज़ के साथ मेरी प्रोफ़ाइल दिखाएँ",

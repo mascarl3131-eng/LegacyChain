@@ -217,6 +217,8 @@
   "reportVoice": "举报这条声音",
   "supportVoice": "支持这条声音",
   "loveVoice": "送出关爱",
+  "likeVoice": "点赞",
+  "voiceReactionError": "无法保存点赞，请重试。",
   "publicVoice": "全球公开",
   "familyVoice": "仅家人可见",
   "showPublicProfile": "随这条声音显示我的资料",

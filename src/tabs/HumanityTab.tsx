@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Edit2, ExternalLink, Flag, HandHeart, Heart, Languages, Search, Share2, Sparkles, Trash2, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, ChevronLeft, ChevronRight, Edit2, Flag, Heart, MoreHorizontal, Search, Trash2, X } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { t } from '@/lib/i18n';
 import { BANNED_WORDS, getDemoHumanity, demoCountryCodes } from '@/lib/data';
@@ -17,20 +17,23 @@ const AUDIENCE_KEYS: Record<string, string> = {
   whoever: 'toWhoever',
 };
 const PER_PAGE = 20;
-const EMO_GLOW: Record<string, string> = { hope: '#00FFD1', love: '#FF6B9D', wisdom: '#C084FC', memory: '#FFB347', warning: '#FF2D55', peace: '#7DD3FC' };
 
 type Voice = {
   id: string; display_name: string; show_profile: boolean; country: string; country_code?: string | null;
-  message: string; emotion: string; audience: string; language: string; reaction_count: number; unlock_year?: number | null; created_at: string; can_edit?: boolean; can_delete?: boolean;
+  message: string; emotion: string; audience: string; language: string; reaction_count: number; unlock_year?: number | null; created_at: string; can_edit?: boolean; can_delete?: boolean; viewer_liked?: boolean;
 };
 
+let fallbackVisitorId = '';
 function getVisitorId() {
-  const current = localStorage.getItem('legacychain-visitor-id');
-  if (current) return current;
-  const id = crypto.randomUUID();
-  try { localStorage.setItem('legacychain-visitor-id', id); }
-  catch { return id; }
-  return id;
+  try {
+    const current = localStorage.getItem('legacychain-visitor-id');
+    if (current) return current;
+    const id = fallbackVisitorId ||= crypto.randomUUID();
+    localStorage.setItem('legacychain-visitor-id', id);
+    return id;
+  } catch {
+    return fallbackVisitorId ||= crypto.randomUUID();
+  }
 }
 
 export default function HumanityTab() {
@@ -52,7 +55,10 @@ export default function HumanityTab() {
   const [sort, setSort] = useState('newest');
   const [viewMode, setViewMode] = useState<'all' | 'country' | 'year'>('all');
   const [page, setPage] = useState(1);
-  const [liked, setLiked] = useState<Record<string, string>>({});
+  const pendingLikes = useRef(new Set<string>());
+  const [busyLikes, setBusyLikes] = useState<Record<string, boolean>>({});
+  const [burst, setBurst] = useState<string | null>(null);
+  const sampleLikes = useRef(new Set<string>());
   const [hName, setHName] = useState('');
   const [hCountryCode, setHCountryCode] = useState('');
   const [hAudience, setHAudience] = useState('future');
@@ -97,7 +103,7 @@ export default function HumanityTab() {
         if (emotion) params.set('emotion', emotion);
         if (audience) params.set('audience', audience);
         const response = await fetch(`/api/humanity-messages?${params}`, {
-          headers: session ? { Authorization: `Bearer ${session.access_token}` } : {},
+          headers: session ? { Authorization: `Bearer ${session.access_token}` } : { 'x-legacychain-visitor-id': getVisitorId() },
         });
         if (!response.ok) throw new Error('Voices database unavailable');
         const data = await response.json();
@@ -112,7 +118,7 @@ export default function HumanityTab() {
         if (!active) return;
         const samples = getDemoHumanity(lang).map(item => ({
           id: item.id, display_name: item.a, show_profile: false, country: item.c, country_code: demoCountryCodes[item.c], message: item.text,
-          emotion: item.e, audience: 'future', language: lang, reaction_count: item.likes,
+          emotion: item.e, audience: 'future', language: lang, reaction_count: item.likes + Number(sampleLikes.current.has(item.id)), viewer_liked: sampleLikes.current.has(item.id),
           unlock_year: null,
           created_at: `${item.y}-06-20T00:00:00Z`,
         }));
@@ -152,7 +158,6 @@ export default function HumanityTab() {
   const effectiveTotal = sampleMode ? filtered.length : total;
   const pageCount = Math.max(1, Math.ceil(effectiveTotal / PER_PAGE));
   const displayed = sampleMode ? filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE) : filtered;
-  const featured = filtered[0];
   useEffect(() => setPage(1), [audience, country, emotion, query, sort, year]);
 
   const selectCountry = (value: string) => {
@@ -176,51 +181,51 @@ export default function HumanityTab() {
     }
   };
 
-  const react = async (voice: Voice, reaction: string) => {
-    const current = liked[voice.id];
-    const nextReaction = current === reaction ? '' : reaction;
-    setLiked(state => ({ ...state, [voice.id]: nextReaction }));
-    setVoices(items => items.map(item => {
-      if (item.id !== voice.id) return item;
-      const delta = current && nextReaction ? 0 : nextReaction ? 1 : -1;
-      return { ...item, reaction_count: Math.max(0, item.reaction_count + delta) };
-    }));
-    if (sampleMode) return;
-    const visitorId = getVisitorId();
-    const response = await fetch('/api/humanity-reactions', {
-      method: 'POST', headers: { 'Content-Type': 'application/json', ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}) },
-      body: JSON.stringify({ messageId: voice.id, visitorId, reaction }),
-    });
-    if (response.ok) {
-      const data = await response.json();
-      setVoices(items => items.map(item => item.id === voice.id ? { ...item, reaction_count: data.count } : item));
+  const react = async (voice: Voice) => {
+    if (pendingLikes.current.has(voice.id)) return;
+    const current = Boolean(voice.viewer_liked);
+    const next = !current;
+    if (next) setBurst(voice.id); else setBurst(null);
+    setVoices(items => items.map(item => item.id === voice.id
+      ? { ...item, viewer_liked: next, reaction_count: Math.max(0, item.reaction_count + (next ? 1 : -1)) } : item));
+    if (sampleMode) {
+      if (next) sampleLikes.current.add(voice.id); else sampleLikes.current.delete(voice.id);
+      return;
     }
-  };
-
-  const share = async (voice: Voice) => {
-    const url = new URL(window.location.href);
-    url.searchParams.set('voice', voice.id);
-    const shareData = { title: 'LegacyChain · Voices of Humanity', text: voice.message, url: url.toString() };
+    pendingLikes.current.add(voice.id);
+    setBusyLikes(state => ({ ...state, [voice.id]: true }));
     try {
-      if (navigator.share) await navigator.share(shareData);
-      else {
-        await navigator.clipboard.writeText(url.toString());
-        showNotif(t('linkCopied', lang), '#00FFD1');
-      }
+      const response = await fetch('/api/humanity-reactions', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}) },
+        body: JSON.stringify({ messageId: voice.id, visitorId: getVisitorId(), reaction: 'love', active: next }),
+      });
+      if (!response.ok) throw new Error('Reaction unavailable');
+      const data = await response.json();
+      if (typeof data.active !== 'boolean' || !Number.isFinite(data.count)) throw new Error('Invalid reaction response');
+      setVoices(items => items.map(item => item.id === voice.id ? { ...item, viewer_liked: data.active, reaction_count: data.count } : item));
     } catch {
-      // Closing the native share sheet is not an application error.
+      setBurst(null);
+      setVoices(items => items.map(item => item.id === voice.id ? { ...item, viewer_liked: current, reaction_count: voice.reaction_count } : item));
+      showNotif(t('voiceReactionError', lang), '#FF6B6B');
+    } finally {
+      pendingLikes.current.delete(voice.id);
+      setBusyLikes(state => ({ ...state, [voice.id]: false }));
     }
   };
-
   const report = async (voice: Voice) => {
-    if (sampleMode) return;
+    if (sampleMode) { showNotif(t('sampleVoicesNotice', lang), '#FFB347'); return; }
     const reason = prompt(t('reportReason', lang));
     if (!reason) return;
-    const response = await fetch('/api/humanity-reports', {
-      method: 'POST', headers: { 'Content-Type': 'application/json', ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}) },
-      body: JSON.stringify({ messageId: voice.id, visitorId: getVisitorId(), reason }),
-    });
-    if (response.ok) showNotif(t('reportSent', lang), '#FFB347');
+    try {
+      const response = await fetch('/api/humanity-reports', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}) },
+        body: JSON.stringify({ messageId: voice.id, visitorId: getVisitorId(), reason }),
+      });
+      if (!response.ok) throw new Error('Report unavailable');
+      showNotif(t('reportSent', lang), '#FFB347');
+    } catch {
+      showNotif(t('bugReportError', lang), '#FF6B6B');
+    }
   };
 
   const startEditVoice = (voice: Voice) => {
@@ -325,7 +330,7 @@ export default function HumanityTab() {
         {session && <label style={{ display: 'flex', alignItems: 'center', gap: '.45rem', color: 'var(--text-muted)', fontSize: '.82rem', marginBottom: '.6rem' }}><input type="checkbox" checked={showProfile} onChange={event => setShowProfile(event.target.checked)} /> {t('showPublicProfile', lang)} ({user?.first})</label>}
         {formError && <div role="alert" style={{ color: 'var(--danger)', fontSize: '.85rem', marginBottom: '.5rem' }}>{formError}</div>}
         <button className="btn-primary" onClick={() => void submit()} disabled={sampleMode}>{sampleMode ? t('databaseSetupRequired', lang) : t('sealVoice', lang)}</button>
-        <div style={{ color: 'var(--text-muted)', textAlign: 'center', fontSize: '.75rem', marginTop: '.45rem' }}>{t('aiReview', lang)} <ExternalLink size={9} style={{ display: 'inline' }} /></div>
+        <div style={{ color: 'var(--text-muted)', textAlign: 'center', fontSize: '.75rem', marginTop: '.45rem' }}>{t('aiReview', lang)}</div>
       </section>
 
       <div className="humanity-explore">
@@ -365,25 +370,29 @@ export default function HumanityTab() {
         </div>
       </div>
 
-      {featured && page === 1 && (
-        <div className="glass-card" style={{ marginTop: '.75rem', borderColor: 'rgba(255,179,71,.28)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', color: '#FFB347', fontSize: '.58rem', letterSpacing: '.12em', marginBottom: '.55rem' }}><Sparkles size={14} /> {t('featuredVoice', lang)}</div>
-          <div style={{ color: 'rgba(239,246,255,.82)', fontSize: '.8rem', lineHeight: 1.75 }}>{featured.message}</div>
-          <div style={{ color: 'rgba(239,246,255,.35)', fontSize: '.56rem', marginTop: '.55rem' }}>{displayCountry(featured.country,featured.country_code)} · {new Date(featured.created_at).getFullYear()}</div>
-        </div>
-      )}
-
       <div style={{ marginTop: '.75rem' }}>
         {loading ? <div className="glass-card" style={{ textAlign: 'center' }}>{t('loadingVoices', lang)}</div> : displayed.map(voice => {
-          const activeReaction = liked[voice.id];
+          const activeReaction = Boolean(voice.viewer_liked);
           const flag = voice.country_code ? countryFlag(voice.country_code) : FLAGS[voice.country] || '🌍';
           const canDeleteVoice = Boolean(voice.can_delete || isAdmin);
           return (
-            <article key={voice.id} className="glass-card" style={{ marginBottom: '.7rem', borderTopColor: EMO_GLOW[voice.emotion] }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.7rem' }}>
-                <div><div style={{ color: '#00FFD1', fontSize: '.61rem' }}>{voice.show_profile ? voice.display_name : `${flag} ${displayCountry(voice.country,voice.country_code)}`}</div><div style={{ color: 'rgba(239,246,255,.28)', fontSize: '.51rem', marginTop: 2 }}>{new Date(voice.created_at).toLocaleDateString(lang)} · {t(AUDIENCE_KEYS[voice.audience] || 'toFuture', lang)}</div></div>
-                <span style={{ color: EMO_GLOW[voice.emotion], fontSize: '.5rem' }}>{t(`e${voice.emotion[0].toUpperCase()}${voice.emotion.slice(1)}`, lang)}</span>
-              </div>
+            <article key={voice.id} className="glass-card voice-card">
+              <header className="voice-card-header">
+                <div className="voice-card-identity">
+                  <div className="voice-author">{voice.show_profile ? voice.display_name : `${flag} ${displayCountry(voice.country,voice.country_code)}`}</div>
+                  <div className="voice-meta">{new Date(voice.created_at).toLocaleDateString(lang)} · {t(AUDIENCE_KEYS[voice.audience] || 'toFuture', lang)}</div>
+                </div>
+                <span className="voice-emotion">{t(`e${voice.emotion[0].toUpperCase()}${voice.emotion.slice(1)}`, lang)}</span>
+                {(voice.can_edit || canDeleteVoice) && editingVoiceId !== voice.id && (
+                  <details className="voice-management">
+                    <summary aria-label={t('settings', lang)}><MoreHorizontal size={20} aria-hidden="true" /></summary>
+                    <div className="voice-management-panel">
+                      {voice.can_edit && <button type="button" className="btn-sec" onClick={() => startEditVoice(voice)}><Edit2 size={16} /> {t('editVoice', lang)}</button>}
+                      {canDeleteVoice && <button type="button" className="btn-sec" onClick={() => void deleteVoice(voice)}><Trash2 size={16} /> {t('deleteRecording', lang)}</button>}
+                    </div>
+                  </details>
+                )}
+              </header>
               {editingVoiceId === voice.id ? (
                 <div style={{ margin: '.65rem 0' }}>
                   <textarea className="form-textarea" value={editingVoiceText} onChange={event => setEditingVoiceText(event.target.value)} maxLength={500} />
@@ -394,22 +403,22 @@ export default function HumanityTab() {
                   </div>
                 </div>
               ) : (
-                <p style={{ color: 'rgba(239,246,255,.8)', fontSize: '.76rem', lineHeight: 1.75 }}>{voice.message}</p>
+                <p className="voice-body">{voice.message}</p>
               )}
               {voice.unlock_year && <div style={{ fontSize: '.56rem', color: 'rgba(239,246,255,.34)', marginTop: '-.2rem', marginBottom: '.55rem' }}>🔒 {t('sealedUntil', lang)} {voice.unlock_year}</div>}
-              {(voice.can_edit || canDeleteVoice) && editingVoiceId !== voice.id && (
-                <div style={{ display: 'flex', gap: '.35rem', marginBottom: '.55rem' }}>
-                  {voice.can_edit && <button className="btn-sec" onClick={() => startEditVoice(voice)} style={{ flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '.3rem', color: '#00FFD1' }}><Edit2 size={13} /> {t('editVoice', lang)}</button>}
-                  {canDeleteVoice && <button className="btn-sec" onClick={() => void deleteVoice(voice)} style={{ flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '.3rem', color: '#FFB4B4', borderColor: 'rgba(255,107,107,.35)' }}><Trash2 size={13} /> {t('deleteRecording', lang)}</button>}
-                </div>
-              )}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '.5rem', flexWrap: 'wrap' }}>
-                <div style={{ display: 'flex', gap: '.25rem' }}>
-                  <button className="btn-sec" onClick={() => void react(voice, 'hope')} style={{ color: activeReaction === 'hope' ? '#FFB347' : undefined, padding: '.28rem .45rem' }} aria-label={t('supportVoice', lang)}><Sparkles size={12} /></button>
-                  <button className="btn-sec" onClick={() => void react(voice, 'love')} style={{ color: activeReaction === 'love' ? '#E11D48' : undefined, borderColor: activeReaction === 'love' ? 'rgba(225,29,72,.45)' : undefined, background: activeReaction === 'love' ? 'rgba(225,29,72,.1)' : undefined, padding: '.28rem .45rem' }} aria-label={t('loveVoice', lang)}><Heart size={12} fill={activeReaction === 'love' ? '#E11D48' : 'none'} /></button>
-                  <button className="btn-sec" onClick={() => void react(voice, 'support')} style={{ color: activeReaction === 'support' ? '#00FFD1' : undefined, padding: '.28rem .45rem' }} aria-label={t('supportVoice', lang)}><HandHeart size={12} /></button>
-                </div>
-                <div style={{ display: 'flex', gap: '.25rem' }}><span style={{ color: activeReaction === 'love' ? '#E11D48' : 'rgba(239,246,255,.35)', fontSize: '.55rem', alignSelf: 'center' }}><Heart size={11} fill={activeReaction === 'love' ? '#E11D48' : 'none'} style={{ display: 'inline' }} /> {voice.reaction_count}</span><button className="btn-sec" onClick={() => void share(voice)} aria-label={t('shareVoice', lang)}><Share2 size={12} /></button><a className="btn-sec" href={`https://translate.google.com/?sl=auto&tl=${lang}&text=${encodeURIComponent(voice.message)}&op=translate`} target="_blank" rel="noreferrer" aria-label={t('translateVoice', lang)}><Languages size={12} /></a><button className="btn-sec" onClick={() => void report(voice)} aria-label={t('reportVoice', lang)}><Flag size={12} /></button></div>
+              <div className="voice-actions">
+                <button type="button" className="voice-like" aria-pressed={activeReaction}
+                  aria-disabled={Boolean(busyLikes[voice.id])} data-burst={burst === voice.id && activeReaction}
+                  onClick={() => void react(voice)}>
+                  <span className="voice-heart" aria-hidden="true" onAnimationEnd={() => setBurst(current => current === voice.id ? null : current)}>
+                    <Heart size={22} strokeWidth={1.8} fill={activeReaction ? 'currentColor' : 'none'} />
+                  </span>
+                  <span>{t('likeVoice', lang)}</span>
+                  <span className="voice-like-count" aria-live="polite">{new Intl.NumberFormat(lang).format(voice.reaction_count)}</span>
+                </button>
+                <button type="button" className="voice-report" onClick={() => void report(voice)} aria-label={t('reportVoice', lang)}>
+                  <Flag size={18} strokeWidth={1.7} aria-hidden="true" /><span>{t('reportVoice', lang)}</span>
+                </button>
               </div>
             </article>
           );

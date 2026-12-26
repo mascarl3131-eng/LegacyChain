@@ -217,6 +217,8 @@
   "reportVoice": "Diese Stimme melden",
   "supportVoice": "Diese Stimme unterstützen",
   "loveVoice": "Liebe senden",
+  "likeVoice": "Gefällt mir",
+  "voiceReactionError": "Das Gefällt mir konnte nicht gespeichert werden. Versuche es erneut.",
   "publicVoice": "Weltweit öffentlich",
   "familyVoice": "Nur Familie",
   "showPublicProfile": "Mein Profil bei dieser Stimme zeigen",
