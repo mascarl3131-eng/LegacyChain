@@ -23,7 +23,7 @@
     "check:api": "tsc -p tsconfig.api.json",
     "test": "npm run check:api && npm run check:i18n && node scripts/test-family-invitations.mjs && node scripts/test-family-media.mjs && npm run build && node scripts/test-offline-shell.mjs && node scripts/test-premium.mjs --browser && node scripts/test-book-drafts.mjs && node scripts/check-browser.mjs && node scripts/visual-qa.mjs && node scripts/test-family-isolation.mjs && node scripts/test-journey.mjs && npm run test:recovery",
     "preview": "vite preview",
-    "test:workspace": "node scripts/test-workspace-visual.mjs && node scripts/test-premium-offer-visual.mjs final && node scripts/test-reader-mural-visual.mjs",
+    "test:workspace": "node scripts/test-humanity-home.mjs && node scripts/test-workspace-visual.mjs && node scripts/test-premium-offer-visual.mjs final && node scripts/test-reader-mural-visual.mjs",
     "test:connect": "node scripts/test-origin-import.mjs && node supabase/tests/connect.mjs && node scripts/test-connect-browser.mjs",
     "test:atlas": "node scripts/test-atlas.mjs",
     "test:capsules": "node scripts/test-capsule-replies.mjs"

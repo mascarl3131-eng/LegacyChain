@@ -59,7 +59,7 @@ export default function AppNav() {
         <Diamond aria-hidden="true" size={21} strokeWidth={1.6} /> LEGACYCHAIN
       </div>
 
-      <span className="workspace-page-label">{t(workspaceItems.find(item => item.id === tab)?.label || 'navFamilyLegacy',lang)}</span>
+      <span className="workspace-page-label">{t(workspaceItems.find(item => item.id === tab)?.label || 'navHumanity',lang)}</span>
       <div className="workspace-account" style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
         <button
           type="button"

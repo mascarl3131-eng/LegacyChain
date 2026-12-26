@@ -15,7 +15,7 @@ const cases=[
   {engine:chromium,name:'desktop-rtl',device:{viewport:{width:1280,height:800}},theme:'paper',locale:'ar-SA'},
 ];
 fs.mkdirSync(out,{recursive:true});
-const tabIds=['chain','tree','origins','journey','book','challenges','humanity'];
+const tabIds=['humanity','chain','tree','origins','journey','book','challenges'];
 try{
  for(const c of cases){
   const browser=await c.engine.launch();
@@ -53,6 +53,7 @@ try{
      if(rtl)assert.ok(metrics.mainR<=metrics.left+2);else assert.ok(metrics.mainL>=metrics.right-2);
      const buttons=sidebar.locator('nav button');
      assert.equal(await buttons.count(),7);
+     assert.equal(await buttons.first().getAttribute('aria-current'),'page');
      const index=[0,1,2,3,4,5,6];
      for(const i of index){
        await buttons.nth(i).click();
@@ -67,6 +68,7 @@ try{
      const nav=page.locator('.mobile-tab-bar');
      await nav.waitFor();
      const buttons=nav.locator('button');
+     assert.equal(await buttons.first().getAttribute('aria-current'),'page');
      for(let i=0;i<5;i++){
        await buttons.nth(i).click();
        await content.locator('progress').waitFor({state:'hidden'});
@@ -76,6 +78,11 @@ try{
    }
    await menu.click();
    const drawer=page.locator('.workspace-drawer[aria-hidden="false"]');
+   await drawer.waitFor();
+   const drawerItems=drawer.locator('.workspace-drawer-item');
+   await drawerItems.first().click();
+   await content.locator('[data-tab=humanity]').waitFor();
+   await menu.click();
    await drawer.waitFor();
    await capture('drawer');
    await page.keyboard.press('Escape');

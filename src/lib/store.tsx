@@ -142,6 +142,7 @@ function useScopedDraft<T>(key: string, fallback: T) {
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [page, setPage] = useState<PageName>('landing');
   const [tab, setTab] = useState<TabName>('humanity');
+  const navigationAccount = useRef<string | null>(null);
   const [lang, setLangState] = useState<LangCode>(getInitialLanguage);
   const languageRequest = useRef(0);
   const [theme, setThemeState] = useState<ThemeName>(getInitialTheme);
@@ -200,6 +201,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const syncUserFromSupabase = useCallback((sbUser: SupabaseUser) => {
+    // Enter on Humanity once per account session, not on every token refresh.
+    if (navigationAccount.current !== sbUser.id) {
+      navigationAccount.current = sbUser.id;
+      setTab('humanity');
+    }
     const name = sbUser.user_metadata?.full_name || sbUser.email?.split('@')[0] || 'User';
     const pts = name.trim().split(' ');
     setUser({
@@ -282,6 +288,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session) navigationAccount.current = null;
       setSession(session);
       if (session?.user) {
         syncUserFromSupabase(session.user);
@@ -583,6 +590,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     };
     setUser(u);
     setFamilyName(pts[pts.length - 1] || 'Doe');
+    setTab('humanity');
     setPage('theme');
     setMsgs(getDemoMsgs(lang));
     setHMsgs(getDemoHumanity(lang));
@@ -637,6 +645,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [showNotif]);
 
   const clearLocalSession = useCallback(() => {
+    navigationAccount.current = null;
+    setTab('humanity');
     sessionStorage.removeItem('legacychain-pending-invite');
     ++premiumRead.current;
     setPremiumOwner(null);

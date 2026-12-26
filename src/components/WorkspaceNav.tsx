@@ -23,11 +23,11 @@ export default function WorkspaceNav() {
           <strong>{session && activeFamilyId ? familyName || user?.last || t('familySection',lang) : user?.first || t('guestMode',lang)}</strong>
         </div>
       </div>
-      <nav className="workspace-nav" aria-label={t('familySection',lang) + ' / ' + t('legacySection',lang)}>
-        <div className="workspace-eyebrow">{t('familySection',lang)}</div>
-        {family.map(button)}
+      <nav className="workspace-nav" aria-label={t('legacySection',lang) + ' / ' + t('familySection',lang)}>
         <div className="workspace-eyebrow">{t('legacySection',lang)}</div>
         {community.map(button)}
+        <div className="workspace-eyebrow">{t('familySection',lang)}</div>
+        {family.map(button)}
       </nav>
       <div className="workspace-sidebar-footer">
         {!premium && <button className="workspace-upgrade" type="button" onClick={() => setUpgradeOpen(true)}>
