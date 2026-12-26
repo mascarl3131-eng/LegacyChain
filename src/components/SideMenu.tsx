@@ -127,8 +127,8 @@ export default function SideMenu() {
         <button type="button" onClick={refreshApp} style={{ width: '100%', border: 'none', background: 'transparent', display: 'flex', alignItems: 'center', gap: '0.7rem', padding: '0.82rem 1.2rem', fontFamily: 'var(--body-font)', fontSize: '0.86rem', color: 'var(--menu-text)', cursor: 'pointer', letterSpacing: '0.01em', textAlign: 'left' }}>↻ {t('refreshApp', lang)}</button>
 
         <div style={{ padding: '0.6rem 1.2rem' }}>
-          <select aria-label={t('languageLabel',lang)} value={lang} onChange={(e) => setLang(e.target.value as typeof lang)} style={{ width: '100%', background: 'var(--menu-bg-soft)', border: '1px solid var(--menu-border)', color: 'var(--menu-text)', fontFamily: 'var(--body-font)', fontSize: '0.78rem', padding: '0.52rem 0.7rem', borderRadius: 6, outline: 'none', cursor: 'pointer' }}>
-            {Object.values(LANGS).map(l => <option key={l.code} value={l.code}>{l.flag} {l.label}</option>)}
+          <select className="language-select" aria-label={t('languageLabel',lang)} value={lang} onChange={(e) => setLang(e.target.value as typeof lang)} style={{ width: '100%', border: '1px solid var(--menu-border)', fontFamily: 'var(--body-font)', fontSize: '0.78rem', padding: '0.52rem 0.7rem', borderRadius: 6, cursor: 'pointer' }}>
+            {Object.values(LANGS).map(l => <option key={l.code} value={l.code}>{l.label}</option>)}
           </select>
         </div>
 

@@ -1335,3 +1335,8 @@
 /* Keep the translation affordance visible on every publication, even in the demo. */
 .voice-translate {padding:.35rem .65rem;border:1px solid var(--menu-border);border-radius:999px;background:var(--menu-bg-soft)}
 .voice-translate:hover,.voice-translate[aria-pressed=true] {border-color:var(--menu-active)}
+
+/* Native language menus must have opaque, contrasting option colours on Windows and mobile. */
+select.language-select,select.language-select option,select.language-select optgroup {color:#F7F1DF;background-color:#112238;color-scheme:dark}
+:root[data-theme=paper] select.language-select,:root[data-theme=paper] select.language-select option,:root[data-theme=paper] select.language-select optgroup {color:#23302C;background-color:#FFFDF9;color-scheme:light}
+select.language-select:focus-visible {outline:2px solid var(--menu-active);outline-offset:3px}

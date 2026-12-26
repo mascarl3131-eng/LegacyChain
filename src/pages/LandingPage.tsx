@@ -77,7 +77,7 @@ export default function LandingPage() {
       <header>
         <strong className="font-display">LegacyChain</strong>
         <label><Languages size={17}/>
-          <select aria-label={t('languageLabel',lang)} value={lang} onChange={e => setLang(e.target.value as LangCode)}>
+          <select className="language-select" aria-label={t('languageLabel',lang)} value={lang} onChange={e => setLang(e.target.value as LangCode)}>
             {Object.values(LANGS).map(l => <option key={l.code} value={l.code}>{l.label}</option>)}
           </select>
         </label>

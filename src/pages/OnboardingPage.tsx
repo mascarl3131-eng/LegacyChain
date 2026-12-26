@@ -28,7 +28,7 @@ export default function OnboardingPage() {
       <header className="welcome-controls">
         <label className="welcome-language">
           <Languages size={18} aria-hidden="true" />
-          <select aria-label={t('languageLabel',lang)} value={lang}
+          <select className="language-select" aria-label={t('languageLabel',lang)} value={lang}
             onFocus={() => setChoosingLanguage(true)}
             onBlur={() => setChoosingLanguage(false)}
             onChange={event => setLang(event.target.value as LangCode)}>
