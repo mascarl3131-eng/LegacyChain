@@ -31,7 +31,7 @@ try{
    const page=await ctx.newPage(), errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(12000);
    await page.goto(origin);
    const rtl=c.locale==='ar-SA';
-   const guest=page.getByRole('button',{name:rtl? /بدون حساب/: 'Continue without an account',exact:!rtl});
+   const guest=page.getByRole('button',{name:rtl? /بدون حساب/: 'Try the demo without an account',exact:!rtl});
    await guest.click();
    await page.getByRole('button',{name:c.theme==='paper'?/^Papier /:/^Heritage /}).first().click();
    const menu=page.getByRole('button',{name:'Menu',exact:true}), sidebar=page.locator('.workspace-sidebar'), content=page.locator('.app-scroll-region');

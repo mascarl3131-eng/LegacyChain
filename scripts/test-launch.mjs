@@ -73,7 +73,7 @@ try {
       await page.goto(origin+'/legal/cookies.html');
       await choice.uncheck();
       await openLanding();
-      await page.getByRole('button',{name:/Continue without an account|Continuer sans compte/i}).tap();
+      await page.getByRole('button',{name:/Try the demo without an account|Essayer la démo sans compte/i}).tap();
       assert.equal(visits.length,1);
       await page.getByRole('button',{name:/^Heritage /}).tap();
       await page.getByRole('button',{name:'Menu',exact:true}).tap();

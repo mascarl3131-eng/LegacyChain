@@ -68,7 +68,7 @@
   "guestProceed": "Continuer",
   "skip": "PASSER →",
   "fbLogin": "Continuer avec Facebook",
-  "guestLogin": "Continuer sans compte",
+  "guestLogin": "Essayer la démo sans compte",
   "sealedVisibilityNote": "Seule la personne qui a scellé un message peut le voir dans son compte. Les autres attendent l’année d’ouverture.",
   "accountSection": "COMPTE",
   "installAppTitle": "Installer LegacyChain",

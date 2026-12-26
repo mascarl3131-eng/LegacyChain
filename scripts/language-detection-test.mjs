@@ -2,10 +2,10 @@ import { chromium } from 'playwright';
 
 const browser = await chromium.launch({ headless: true });
 const cases = [
-  ['fr-FR', 'Continuer sans compte'],
-  ['es-ES', 'Continuar sin cuenta'],
-  ['ar-SA', 'المتابعة بدون حساب'],
-  ['ja-JP', 'アカウントなしで続ける'],
+  ['fr-FR', 'Essayer la démo sans compte'],
+  ['es-ES', 'Probar la demo sin cuenta'],
+  ['ar-SA', 'جرّب العرض التجريبي بدون حساب'],
+  ['ja-JP', 'アカウントなしでデモを試す'],
 ];
 
 for (const [locale, expected] of cases) {

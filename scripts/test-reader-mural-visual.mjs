@@ -26,7 +26,7 @@ for(const c of [
   await ctx.addInitScript(theme=>{localStorage.setItem('legacychain-onboarding','1');localStorage.setItem('legacychain-theme',theme);localStorage.setItem('legacychain-theme-confirmed','1');localStorage.setItem('legacychain-install-dismissed','1')},c.theme);
   const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(origin+'/?workspace=paid');
-  await page.getByRole('button',{name:'Continue without an account',exact:true}).click();
+  await page.getByRole('button',{name:'Try the demo without an account',exact:true}).click();
   await page.getByRole('button',{name:c.theme==='paper'?/^Papier /:/^Heritage /}).first().click();
   const menu=page.getByRole('button',{name:'Menu',exact:true}),content=page.locator('.app-scroll-region'),drawer=page.locator('.workspace-drawer');
   async function capture(name){await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(250);await page.screenshot({path:path.join(out,'workspace-'+c.name+'-'+name+'.png'),animations:'disabled'})};

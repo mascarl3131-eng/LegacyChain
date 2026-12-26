@@ -25,7 +25,7 @@ try{
     else Object.defineProperty(window,'Translator',{configurable:true,value:undefined});
     Object.defineProperty(window,'LanguageDetector',{configurable:true,value:undefined});
    },{supported:c.supported,translated});
-   const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(origin);await page.getByRole('button',{name:'Continuer sans compte',exact:true}).click();await page.getByRole('button',{name:/^Papier /}).first().click();
+   const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(origin);await page.getByRole('button',{name:'Essayer la démo sans compte',exact:true}).click();await page.getByRole('button',{name:/^Papier /}).first().click();
    const cards=page.locator('article');await cards.first().waitFor();const intro=page.locator('.workspace-intro .workspace-dismiss');if(await intro.isVisible())await intro.click();
    const card=cards.first(),button=card.getByRole('button',{name:'Traduire',exact:true}),body=card.locator('.voice-body');
    assert.equal(await body.textContent(),original);assert.equal(await body.getAttribute('lang'),'en');await button.click();

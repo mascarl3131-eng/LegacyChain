@@ -39,7 +39,7 @@ async function sample(browser, device) {
       localStorage.setItem('legacychain-onboarding', '1');
       document.addEventListener('touchstart', () => performance.mark('tap'), { capture: true, passive: true });
     });
-    const guest = page.getByRole('button', { name: /Continue without an account/i });
+    const guest = page.getByRole('button', { name: /Try the demo without an account/i });
     const nav = page.getByRole('navigation', { name: 'Mobile navigation' });
     const tree = nav.getByRole('button', { name: 'Family Tree' });
     const canvas = page.getByTestId('tree-pan-canvas');

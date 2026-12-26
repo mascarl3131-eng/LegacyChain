@@ -71,7 +71,7 @@ try {
   await page.addInitScript(() => {
     localStorage.setItem('legacychain-onboarding', '1');
   });
-  const guest = page.getByRole('button', { name: /Continue without an account/i });
+  const guest = page.getByRole('button', { name: /Try the demo without an account/i });
   await page.goto(origin + '/seed');
   await page.evaluate(async () => {
     const legacy = await caches.open('legacychain-v3');

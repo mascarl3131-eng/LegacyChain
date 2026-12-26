@@ -159,7 +159,7 @@ try {
   };
 
   await page.goto(origin);
-  await page.getByRole('button', { name: 'Continue without an account', exact: true }).click();
+  await page.getByRole('button', { name: 'Try the demo without an account', exact: true }).click();
   await picker.click();
   await openTree();
   await content.getByText('GuestLocal', { exact: true }).waitFor();
@@ -430,7 +430,7 @@ try {
   await other.getByRole('button', { name: 'Menu', exact: true }).click();
   await other.getByRole('button', {name:'Sign out'}).click();
   for (const tab of [other, page]) {
-    await tab.getByRole('button', {name:'Continue without an account', exact:true}).waitFor({timeout:7000});
+    await tab.getByRole('button', {name:'Try the demo without an account', exact:true}).waitFor({timeout:7000});
   }
   await context.setOffline(false);
   await page.waitForTimeout(900);

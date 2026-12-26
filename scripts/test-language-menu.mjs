@@ -20,7 +20,7 @@ try{
  };
  await inspect(p.locator('.welcome-language select'),'onboarding');
  await p.locator('.welcome-skip').click();await inspect(p.locator('.folio select'),'landing');
- await p.getByRole('button',{name:'Continue without an account',exact:true}).click();await p.getByRole('button',{name:c.theme==='paper'?/^Papier /:/^Heritage /}).first().click();await p.getByRole('button',{name:'Menu',exact:true}).click();const select=p.locator('.workspace-drawer select.language-select');await inspect(select,'drawer');await select.selectOption('fr');await p.waitForFunction(()=>document.querySelector('.workspace-drawer select.language-select')?.value==='fr'&&document.documentElement.lang==='fr');console.log('PASS',c.name,'14 options contrasted at each entry point, language changes.');
+ await p.getByRole('button',{name:'Try the demo without an account',exact:true}).click();await p.getByRole('button',{name:c.theme==='paper'?/^Papier /:/^Heritage /}).first().click();await p.getByRole('button',{name:'Menu',exact:true}).click();const select=p.locator('.workspace-drawer select.language-select');await inspect(select,'drawer');await select.selectOption('fr');await p.waitForFunction(()=>document.querySelector('.workspace-drawer select.language-select')?.value==='fr'&&document.documentElement.lang==='fr');console.log('PASS',c.name,'14 options contrasted at each entry point, language changes.');
  }finally{await b.close();}
  }
 }finally{await server.close()}

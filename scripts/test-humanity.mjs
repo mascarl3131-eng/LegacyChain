@@ -66,7 +66,7 @@ await page.addInitScript(() => {
 });
 await page.route('https://**', route => route.fulfill({ body: '' }));
 await page.goto(baseUrl, { waitUntil: 'networkidle' });
-await page.getByRole('button', { name: /Continuer sans compte/i }).click();
+await page.getByRole('button', { name: /Essayer la démo sans compte/i }).click();
 await page.getByRole("button", { name: /Heritage/i }).first().click();
 await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('button', { name: "Voix de l'humanité" }).click();
 

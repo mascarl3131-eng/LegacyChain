@@ -61,7 +61,7 @@ try {
       };
       const enter = async premium => {
         await page.goto(origin + (premium ? '/?book-v2-fixture=1' : '/'));
-        await page.getByRole('button', { name: 'Continue without an account', exact: true }).click();
+        await page.getByRole('button', { name: 'Try the demo without an account', exact: true }).click();
         await page.getByRole('button', { name: c.theme === 'paper' ? /^Papier |^Paper / : /^Heritage / }).first().click();
         const intro = page.locator('.workspace-intro .workspace-dismiss');
         if (await intro.isVisible()) await intro.click();

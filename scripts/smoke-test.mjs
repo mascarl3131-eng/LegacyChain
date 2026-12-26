@@ -15,7 +15,7 @@ page.on('pageerror', error => errors.push(`page: ${error.message}`));
 await page.addInitScript(() => localStorage.setItem('legacychain-onboarding', '1'));
 await page.route('https://**', route => route.fulfill({ body: '' }));
 await page.goto(baseUrl, { waitUntil: 'networkidle' });
-await page.getByRole('button', { name: /Continue without an account/i }).click();
+await page.getByRole('button', { name: /Try the demo without an account/i }).click();
 await page.getByRole("button", { name: /Heritage/i }).first().click();
 await page.getByRole('button', { name: 'Menu' }).waitFor();
 

@@ -33,7 +33,7 @@ try {
    if(mode==='candidate'){
     assert.ok(await page.locator('.landing-page .capsule-preview').isVisible());
     const hero=page.locator('.prologue');
-    const guest=hero.getByRole('button',{name:/Continue without an account|Continuer sans compte/i});
+    const guest=hero.getByRole('button',{name:/Try the demo without an account|Essayer la démo sans compte/i});
     assert.ok(await guest.isVisible());
     const guestBox=await guest.boundingBox(); assert.ok(guestBox&&guestBox.y+guestBox.height<=await page.evaluate(()=>innerHeight),'guest access should be visible above fold');
     const panel=page.locator('.capsule-preview');

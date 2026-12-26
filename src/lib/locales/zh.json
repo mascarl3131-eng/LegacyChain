@@ -68,7 +68,7 @@
   "guestProceed": "继续",
   "skip": "跳过 →",
   "fbLogin": "使用Facebook继续",
-  "guestLogin": "不登录继续",
+  "guestLogin": "无需账号，体验演示",
   "sealedVisibilityNote": "只有封存消息的人可以在自己的账户中看到它，其他人则要等到解锁年份。",
   "accountSection": "账户",
   "installAppTitle": "安装 LegacyChain",

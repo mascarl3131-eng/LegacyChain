@@ -20,7 +20,7 @@ try{
  await ctx.route('**/*',r=>{const u=new URL(r.request().url());if(u.protocol==='data:')return r.continue();if(u.origin!==origin)return r.abort();if(u.pathname.startsWith('/api/'))return r.fulfill({json:{messages:[],countries:[],years:[],total:0}});return r.continue()});
  await ctx.addInitScript(theme=>{localStorage.setItem('legacychain-onboarding','1');localStorage.setItem('legacychain-theme',theme);localStorage.setItem('legacychain-theme-confirmed','1');localStorage.setItem('legacychain-install-dismissed','1')},test.theme);
  const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(12000);await p.goto(origin);
- await p.getByRole('button',{name:'Continue without an account',exact:true}).click();await p.getByRole('button',{name:test.theme==='paper'?/^Papier /:/^Heritage /}).first().click();
+ await p.getByRole('button',{name:'Try the demo without an account',exact:true}).click();await p.getByRole('button',{name:test.theme==='paper'?/^Papier /:/^Heritage /}).first().click();
  const intro=p.locator('.workspace-intro');if(await intro.isVisible())await intro.locator('button').first().click();
  await p.getByRole('button',{name:'Menu',exact:true}).click();await p.locator('.workspace-drawer').getByRole('button',{name:'Family Legacy'}).click();
  const cards=p.locator('.family-memory-card');await cards.first().waitFor();assert.equal(await cards.count(),4);

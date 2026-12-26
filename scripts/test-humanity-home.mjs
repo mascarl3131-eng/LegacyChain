@@ -53,8 +53,8 @@ try{
  await content.locator('[data-tab=humanity]').waitFor();
  assert.equal(await nav.first().getAttribute('aria-current'),'page');
  await nav.nth(1).click();await content.locator('[data-tab=chain]').waitFor();
- await emit('SIGNED_OUT',null);await page.getByRole('button',{name:'Continue without an account',exact:true}).waitFor();
- await page.getByRole('button',{name:'Continue without an account',exact:true}).click();
+ await emit('SIGNED_OUT',null);await page.getByRole('button',{name:'Try the demo without an account',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Try the demo without an account',exact:true}).click();
  await page.getByRole('button',{name:/^Heritage /}).first().click();
  await content.locator('[data-tab=humanity]').waitFor();
  assert.equal(await nav.first().getAttribute('aria-current'),'page');

@@ -35,7 +35,7 @@ try {
    console.log(id,theme,format,(await p.locator('body').innerText()).slice(0,65))
    await p.screenshot({path:dir+'/'+id+'-'+theme+'-'+format+'.png',animations:'disabled',caret:'hide'})
  }
- const guest=btn(/Continue without an account/i)
+ const guest=btn(/Try the demo without an account/i)
  await guest.waitFor()
  if(!paid)await shot('accueil')
  await guest.click()

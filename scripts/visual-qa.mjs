@@ -83,7 +83,7 @@ try {
         path: join(output, `${label}-${layout.name}-${name}.png`), animations: 'disabled',
       });
       const skip = page.getByRole('button', { name: /^Passer/i });
-      const guest = page.getByRole('button', { name: 'Continuer sans compte', exact: true });
+      const guest = page.getByRole('button', { name: 'Essayer la démo sans compte', exact: true });
       const google = page.getByRole('button', { name: 'Continuer avec Google', exact: true });
       const themeState = theme => page.waitForFunction(id => document.documentElement.dataset.theme === id, themeIds[theme]);
 

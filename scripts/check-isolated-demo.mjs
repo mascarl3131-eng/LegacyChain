@@ -23,7 +23,7 @@ try {
   await page.getByText(/Accès invité uniquement/).waitFor()
   assert.equal(await page.getByRole('button',{name:/Google/i}).count(),0)
   if (process.env.LEGACYCHAIN_QA_DIR) await page.screenshot({path:resolve(process.env.LEGACYCHAIN_QA_DIR, 'demo-'+width+'.png')})
-  await page.getByText(/Continuer sans compte/).click()
+  await page.getByText(/Essayer la démo sans compte/).click()
   await page.getByRole('button',{name:/Heritage/}).click()
   await page.locator('.app-scroll-region textarea').first().waitFor()
   await page.getByRole('button',{name:'Menu',exact:true}).click()

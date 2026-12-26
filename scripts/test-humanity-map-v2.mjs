@@ -44,7 +44,7 @@ try {
    });
    await ctx.addInitScript(({theme,lang})=>{localStorage.setItem('legacychain-onboarding','1');localStorage.setItem('legacychain-language',lang);localStorage.setItem('legacychain-theme',theme);localStorage.setItem('legacychain-theme-confirmed','1');localStorage.setItem('legacychain-install-dismissed','1')},{theme:c.theme,lang:c.lang});
    const page=await ctx.newPage(), errors=[];page.on('pageerror',e=>errors.push(e.message));
-   await page.goto(origin);await page.getByRole('button',{name:/Continue without an account|Continuer sans compte/i}).click();await page.getByRole('button',{name:c.theme==='paper'?/^Papier |^Paper /:/^Heritage |^Héritage /}).first().click();
+   await page.goto(origin);await page.getByRole('button',{name:/Try the demo without an account|Essayer la démo sans compte/i}).click();await page.getByRole('button',{name:c.theme==='paper'?/^Papier |^Paper /:/^Heritage |^Héritage /}).first().click();
    await page.locator('.voice-map [data-voice-map-total="11"]').waitFor();
    const intro=page.locator('.workspace-intro .workspace-dismiss');if(await intro.isVisible())await intro.click();
    const map=page.locator('.voice-map'),stage=map.locator('.voice-map-stage');

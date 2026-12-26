@@ -22,7 +22,7 @@ try{
    await ctx.addInitScript(theme=>{localStorage.setItem('legacychain-onboarding','1');localStorage.setItem('legacychain-theme',theme);localStorage.setItem('legacychain-theme-confirmed','1');localStorage.setItem('legacychain-install-dismissed','1')},c.theme);
    const page=await ctx.newPage(), errors=[];page.on('pageerror',e=>errors.push(e.message));
    const french=c.locale==='fr-FR';
-   await page.goto(origin);await page.getByRole('button',{name:french?'Continuer sans compte':'Continue without an account',exact:true}).click();
+   await page.goto(origin);await page.getByRole('button',{name:french?'Essayer la démo sans compte':'Try the demo without an account',exact:true}).click();
    await page.getByRole('button',{name:c.theme==='paper'?/^Papier /:/^Heritage /}).first().click();
    await page.getByRole('button',{name:'Menu',exact:true}).click();
    await page.locator('div[aria-hidden="false"]').getByRole('button',{name:french?'Livre de vie':'Book of Life'}).click();

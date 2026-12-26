@@ -31,7 +31,7 @@ try{
    const screen=async name=>{if(output)await p.screenshot({path:path.join(output,tag+'-'+c.name+'-'+name+'.png'),animations:'disabled'});};
    const menu=()=>p.getByRole('button',{name:'Menu',exact:true});
    const navigate=async name=>{await menu().click();await p.locator('div[aria-hidden="false"]').getByRole('button',{name}).click()};
-   await p.goto(origin);await p.getByRole('button',{name:'Continue without an account',exact:true}).click(); await p.getByRole('button',{name:c.theme==='paper'?/^Papier |^Paper /:/^Heritage /}).first().click();
+   await p.goto(origin);await p.getByRole('button',{name:'Try the demo without an account',exact:true}).click(); await p.getByRole('button',{name:c.theme==='paper'?/^Papier |^Paper /:/^Heritage /}).first().click();
    await menu().waitFor();await navigate('Family Tree');await p.getByTestId('tree-pan-canvas').waitFor();assert.equal(await p.locator('.install-app-prompt').count(),0);await screen('tree');
    const metrics=await p.getByTestId('tree-pan-canvas').evaluate(e=>({scrollW:e.scrollWidth,clientW:e.clientWidth,scrollerHeight:e.clientHeight,controls:[...document.querySelectorAll('.desktop-zoom-controls button,.tree-zoom-controls button')].map(b=>({label:b.getAttribute('aria-label'),visible:!!b.getClientRects().length,width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height})),searchLabel:document.querySelector('.family-tree-screen input[type=search]')?.getAttribute('aria-label')}));
    console.log(JSON.stringify({case:c.name,tree:metrics})); if(c.name.startsWith('desktop'))assert.ok(metrics.clientW>=720,'Desktop tree should use its available width');
