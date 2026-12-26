@@ -1321,3 +1321,14 @@
   :root[data-theme=paper] .voice-like[aria-pressed=true] :is(span,svg) {color:var(--heart-accent)!important}
 }
 @media(prefers-reduced-motion:reduce){.voice-like[data-burst=true] .voice-heart::before,.voice-like[data-burst=true] .voice-heart::after{content:none}}
+.voice-translate-row {display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;min-height:44px;margin-top:-.35rem}
+.voice-translate {display:inline-flex;align-items:center;gap:.35rem;min-height:44px;padding:.35rem .1rem;color:var(--menu-active);font-weight:650;font-size:.82rem;border:0;background:transparent;cursor:pointer}
+.voice-translate:hover {text-decoration:underline;text-underline-offset:3px}
+.voice-translate:focus-visible {outline:2px solid var(--menu-active);outline-offset:2px;border-radius:5px}
+.voice-translate[aria-pressed=true] {text-decoration:underline;text-underline-offset:3px}
+.voice-translate svg {flex:none}
+.voice-translation-status {font-size:.74rem;color:var(--text-muted);line-height:1.4;min-width:0;overflow-wrap:anywhere}
+@layer utilities {
+  :root[data-theme=paper] .voice-translate,:root[data-theme=paper] .voice-translate :is(svg,span) {color:var(--menu-active)!important}
+  :root[data-theme=paper] .voice-translation-status {color:var(--text-muted)!important}
+}

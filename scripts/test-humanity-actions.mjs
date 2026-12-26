@@ -34,7 +34,8 @@ try{
    const enter=async()=>{await page.goto(origin);await page.getByRole('button',{name:/Continue without an account|Continuer sans compte/i}).click();await page.getByRole('button',{name:c.theme==='paper'?/^Papier |^Paper /:/^Heritage |^Héritage /}).first().click();await page.locator('.voice-actions').waitFor();const intro=page.locator('.workspace-intro .workspace-dismiss');if(await intro.isVisible())await intro.click();};
    await enter();
    const article=page.locator('article').first(),like=article.locator('.voice-like'),report=article.locator('.voice-report'),count=like.locator('.voice-like-count');
-   assert.equal(await article.locator('button,a').count(),2);
+   assert.equal(await article.locator('.voice-actions button,.voice-actions a').count(),2);
+   assert.equal(await article.locator('.voice-translate').count(),1);
    assert.equal(await page.getByText(voice.message,{exact:true}).count(),1,'No duplicate featured publication');
    assert.equal(await like.getAttribute('aria-pressed'),'false');assert.equal(await count.textContent(),'7');
    await like.scrollIntoViewIfNeeded();let box=await like.boundingBox();assert.ok(box.height>=44);box=await report.boundingBox();assert.ok(box.height>=44);

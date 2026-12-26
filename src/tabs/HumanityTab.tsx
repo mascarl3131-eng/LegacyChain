@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Edit2, Flag, Heart, MoreHorizontal, Search, Trash2, X } from 'lucide-react';
 import { useStore } from '@/lib/store';
-import { t } from '@/lib/i18n';
+import { t, loadLanguage } from '@/lib/i18n';
 import { BANNED_WORDS, getDemoHumanity, demoCountryCodes } from '@/lib/data';
 import { FLAGS } from '@/lib/geoData';
 import { countryFlag, getCountryOptions } from '@/lib/countries';
 import HumanityWorldMap from '@/components/HumanityWorldMap';
 import UnlockYearPicker from '@/components/UnlockYearPicker';
+import VoiceTranslation from '@/components/VoiceTranslation';
 
 const EMOTIONS = ['hope', 'love', 'wisdom', 'peace', 'warning', 'memory'];
 const AUDIENCES = ['future', 'descendants', 'humanity', 'whoever'];
@@ -20,7 +21,7 @@ const PER_PAGE = 20;
 
 type Voice = {
   id: string; display_name: string; show_profile: boolean; country: string; country_code?: string | null;
-  message: string; emotion: string; audience: string; language: string; reaction_count: number; unlock_year?: number | null; created_at: string; can_edit?: boolean; can_delete?: boolean; viewer_liked?: boolean;
+  message: string; emotion: string; audience: string; language: string; reaction_count: number; unlock_year?: number | null; created_at: string; can_edit?: boolean; can_delete?: boolean; viewer_liked?: boolean; demoTranslation?: string;
 };
 
 let fallbackVisitorId = '';
@@ -116,12 +117,18 @@ export default function HumanityTab() {
         setSampleMode(false);
       } catch {
         if (!active) return;
-        const samples = getDemoHumanity(lang).map(item => ({
-          id: item.id, display_name: item.a, show_profile: false, country: item.c, country_code: demoCountryCodes[item.c], message: item.text,
-          emotion: item.e, audience: 'future', language: lang, reaction_count: item.likes + Number(sampleLikes.current.has(item.id)), viewer_liked: sampleLikes.current.has(item.id),
-          unlock_year: null,
-          created_at: `${item.y}-06-20T00:00:00Z`,
-        }));
+        // One explicitly illustrative foreign-language voice demonstrates the toggle
+        // using the exact, already translated sample strings. Real voices never use this fixture.
+        let foreignLang: 'en'|'fr' = lang==='en'?'fr':'en';
+        let foreignSample: ReturnType<typeof getDemoHumanity>[number] | undefined;
+        try { await loadLanguage(foreignLang); foreignSample=getDemoHumanity(foreignLang)[0]; } catch { /* Offline language file unavailable. */ }
+        if (!active) return;
+        const samples = getDemoHumanity(lang).map(item => {
+          const foreign=foreignSample?.id===item.id ? foreignSample : undefined;
+          return {id:item.id,display_name:item.a,show_profile:false,country:item.c,country_code:demoCountryCodes[item.c],message:foreign?.text??item.text,
+            emotion:item.e,audience:'future',language:foreign?foreignLang:lang,reaction_count:item.likes+Number(sampleLikes.current.has(item.id)),viewer_liked:sampleLikes.current.has(item.id),
+            demoTranslation:foreign?item.text:undefined,unlock_year:null,created_at:`${item.y}-06-20T00:00:00Z`};
+        });
         setVoices(samples);
         setTotal(samples.length);
         setFacetCountries([...new Set(samples.map(item => item.country))].sort());
@@ -403,7 +410,8 @@ export default function HumanityTab() {
                   </div>
                 </div>
               ) : (
-                <p className="voice-body">{voice.message}</p>
+                sampleMode && voice.demoTranslation === undefined ? <p className="voice-body" lang={voice.language} dir="auto">{voice.message}</p> :
+                <VoiceTranslation key={JSON.stringify([voice.id,voice.message,voice.language,lang,sampleMode])} text={voice.message} source={voice.language} lang={lang} demoTranslation={sampleMode?voice.demoTranslation:undefined} />
               )}
               {voice.unlock_year && <div style={{ fontSize: '.56rem', color: 'rgba(239,246,255,.34)', marginTop: '-.2rem', marginBottom: '.55rem' }}>🔒 {t('sealedUntil', lang)} {voice.unlock_year}</div>}
               <div className="voice-actions">
