@@ -410,8 +410,7 @@ export default function HumanityTab() {
                   </div>
                 </div>
               ) : (
-                sampleMode && voice.demoTranslation === undefined ? <p className="voice-body" lang={voice.language} dir="auto">{voice.message}</p> :
-                <VoiceTranslation key={JSON.stringify([voice.id,voice.message,voice.language,lang,sampleMode])} text={voice.message} source={voice.language} lang={lang} demoTranslation={sampleMode?voice.demoTranslation:undefined} />
+                <VoiceTranslation key={JSON.stringify([voice.id,voice.message,voice.language,lang,sampleMode])} text={voice.message} source={voice.language} lang={lang} demoTranslation={sampleMode?(voice.demoTranslation??voice.message):undefined} />
               )}
               {voice.unlock_year && <div style={{ fontSize: '.56rem', color: 'rgba(239,246,255,.34)', marginTop: '-.2rem', marginBottom: '.55rem' }}>🔒 {t('sealedUntil', lang)} {voice.unlock_year}</div>}
               <div className="voice-actions">

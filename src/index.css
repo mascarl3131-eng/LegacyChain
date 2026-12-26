@@ -1332,3 +1332,6 @@
   :root[data-theme=paper] .voice-translate,:root[data-theme=paper] .voice-translate :is(svg,span) {color:var(--menu-active)!important}
   :root[data-theme=paper] .voice-translation-status {color:var(--text-muted)!important}
 }
+/* Keep the translation affordance visible on every publication, even in the demo. */
+.voice-translate {padding:.35rem .65rem;border:1px solid var(--menu-border);border-radius:999px;background:var(--menu-bg-soft)}
+.voice-translate:hover,.voice-translate[aria-pressed=true] {border-color:var(--menu-active)}

@@ -19,7 +19,10 @@ export default function VoiceTranslation({text,source,lang,demoTranslation}:{tex
     }
     if(translated) {setTranslated(false);setStatus(null);return;}
     if(result!==null) {setTranslated(true);setStatus(null);return;}
-    if(demoTranslation!==undefined){setResult(demoTranslation);setTranslated(true);setStatus(null);return;}
+    if(demoTranslation!==undefined){
+      if(demoTranslation===text){setStatus(current=>current==='already'?null:'already');return;}
+      setResult(demoTranslation);setTranslated(true);setStatus(null);return;
+    }
     const controller=new AbortController();request.current=controller;
     setPending(true);setProgress(null);setStatus(null);
     const guard=()=>{
