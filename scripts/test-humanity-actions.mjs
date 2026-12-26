@@ -36,6 +36,7 @@ try{
    const article=page.locator('article').first(),like=article.locator('.voice-like'),report=article.locator('.voice-report'),count=like.locator('.voice-like-count');
    assert.equal(await article.locator('.voice-actions button,.voice-actions a').count(),2);
    assert.equal(await article.locator('.voice-translate').count(),1);
+   assert.equal(await article.locator('.voice-author').textContent(),'France');
    assert.equal(await page.getByText(voice.message,{exact:true}).count(),1,'No duplicate featured publication');
    assert.equal(await like.getAttribute('aria-pressed'),'false');assert.equal(await count.textContent(),'7');
    await like.scrollIntoViewIfNeeded();let box=await like.boundingBox();assert.ok(box.height>=44);box=await report.boundingBox();assert.ok(box.height>=44);

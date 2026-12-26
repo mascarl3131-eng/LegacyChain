@@ -3,8 +3,7 @@ import { Check, ChevronLeft, ChevronRight, Edit2, Flag, Heart, MoreHorizontal, S
 import { useStore } from '@/lib/store';
 import { t, loadLanguage } from '@/lib/i18n';
 import { BANNED_WORDS, getDemoHumanity, demoCountryCodes } from '@/lib/data';
-import { FLAGS } from '@/lib/geoData';
-import { countryFlag, getCountryOptions } from '@/lib/countries';
+import { getCountryOptions } from '@/lib/countries';
 import HumanityWorldMap from '@/components/HumanityWorldMap';
 import UnlockYearPicker from '@/components/UnlockYearPicker';
 import VoiceTranslation from '@/components/VoiceTranslation';
@@ -317,7 +316,7 @@ export default function HumanityTab() {
         <h2 className="humanity-compose-title">{t('leaveVoice', lang)}</h2>
         <select aria-label={t('selectCountry',lang)} className="form-select" value={hCountryCode} onChange={event => setHCountryCode(event.target.value)} style={{ marginBottom: '.55rem' }}>
           <option value="">{t('selectCountry', lang)}</option>
-          {countryOptions.map(item => <option key={item.code} value={item.code}>{item.flag} {item.name}</option>)}
+          {countryOptions.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
         </select>
         <input aria-label={t('yourName',lang)} className="form-input" value={hName} onChange={event => setHName(event.target.value)} placeholder={`${t('yourName', lang)} (${t('optional', lang)})`} style={{ marginBottom: '.55rem' }} />
         <select aria-label={t('allAudiences',lang)} className="form-select" value={hAudience} onChange={event => setHAudience(event.target.value)} style={{ marginBottom: '.55rem' }}>{AUDIENCES.map(item => <option key={item} value={item}>{t(AUDIENCE_KEYS[item], lang)}</option>)}</select>
@@ -380,13 +379,12 @@ export default function HumanityTab() {
       <div style={{ marginTop: '.75rem' }}>
         {loading ? <div className="glass-card" style={{ textAlign: 'center' }}>{t('loadingVoices', lang)}</div> : displayed.map(voice => {
           const activeReaction = Boolean(voice.viewer_liked);
-          const flag = voice.country_code ? countryFlag(voice.country_code) : FLAGS[voice.country] || '🌍';
           const canDeleteVoice = Boolean(voice.can_delete || isAdmin);
           return (
             <article key={voice.id} className="glass-card voice-card">
               <header className="voice-card-header">
                 <div className="voice-card-identity">
-                  <div className="voice-author">{voice.show_profile ? voice.display_name : `${flag} ${displayCountry(voice.country,voice.country_code)}`}</div>
+                  <div className="voice-author">{voice.show_profile ? voice.display_name : displayCountry(voice.country,voice.country_code)}</div>
                   <div className="voice-meta">{new Date(voice.created_at).toLocaleDateString(lang)} · {t(AUDIENCE_KEYS[voice.audience] || 'toFuture', lang)}</div>
                 </div>
                 <span className="voice-emotion">{t(`e${voice.emotion[0].toUpperCase()}${voice.emotion.slice(1)}`, lang)}</span>
