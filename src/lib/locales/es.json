@@ -1,7 +1,7 @@
 {
   "loading": "Cargando...",
   "getTheApp": "Obtener la app",
-  "installDesktopHelp": "Abre este sitio en tu teléfono o usa el menú del navegador para instalar la app.",
+  "installDesktopHelp": "En Chrome o Edge, usa el icono de instalación de la barra de direcciones o el menú → Instalar página como aplicación.",
   "lifeJourneyTab": "Recorrido",
   "lifeJourneyTitle": "RECORRIDO DE VIDA",
   "lifeJourneySubtitle": "Guarda lugares, escuelas, trabajos, viajes, encuentros, tradiciones y música que marcaron tu vida.",
@@ -74,7 +74,7 @@
   "installAppTitle": "Instalar LegacyChain",
   "installAppDesc": "Añádela a tu pantalla de inicio para acceder más rápido.",
   "installAppBtn": "Instalar",
-  "installIosHelp": "Pulsa Compartir y luego “Añadir a inicio”.",
+  "installIosHelp": "En Safari, toca Compartir → Añadir a pantalla de inicio. Activa «Abrir como app web» si aparece y toca Añadir.",
   "guestMode": "Modo invitado",
   "guestModeDesc": "Tus datos son locales. Inicia sesión para sincronizarlos y comprar Premium.",
   "connectedAs": "Conectado como",
@@ -633,5 +633,10 @@
   "muralCloudLocalError": "No se pudo guardar o cargar el dibujo. Se conserva tu copia local.",
   "muralCloudShareConfirm": "¿Compartir este dibujo con tu familia?",
   "muralCloudReplaceConfirm": "¿Reemplazar el mural familiar compartido que se muestra con tu dibujo?",
-  "muralCloudImportConfirm": "¿Reemplazar el lienzo local? Se conservará una copia de recuperación del dibujo anterior."
+  "muralCloudImportConfirm": "¿Reemplazar el lienzo local? Se conservará una copia de recuperación del dibujo anterior.",
+  "installAndroidHelp": "En Chrome para Android, abre ⋮ → Añadir a pantalla de inicio → Instalar.",
+  "installMacHelp": "En Safari con macOS Sonoma o posterior, elige Archivo → Añadir al Dock, o Compartir → Añadir al Dock.",
+  "installNoStore": "Instala desde el navegador para acceder rápidamente. No necesitas una descarga ni una tienda de aplicaciones.",
+  "installBrowserNote": "Si no aparece la opción, abre el sitio en Safari, Chrome o Edge según tu dispositivo. También puedes seguir usando el sitio web.",
+  "installDone": "Entendido"
 }

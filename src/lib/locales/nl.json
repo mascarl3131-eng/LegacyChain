@@ -1,7 +1,7 @@
 {
   "loading": "Laden...",
   "getTheApp": "Download de app",
-  "installDesktopHelp": "Open deze site op je telefoon of gebruik het browsermenu om de app te installeren.",
+  "installDesktopHelp": "Gebruik in Chrome of Edge het installatiepictogram in de adresbalk of het browsermenu → Pagina installeren als app.",
   "lifeJourneyTab": "Levenspad",
   "lifeJourneyTitle": "LEVENSLOOP",
   "lifeJourneySubtitle": "Bewaar plaatsen, scholen, werk, reizen, ontmoetingen, tradities en favoriete muziek die je leven vormden.",
@@ -74,7 +74,7 @@
   "installAppTitle": "LegacyChain installeren",
   "installAppDesc": "Voeg toe aan je beginscherm voor snelle toegang.",
   "installAppBtn": "Installeren",
-  "installIosHelp": "Tik op Delen en daarna ‘Zet op beginscherm’.",
+  "installIosHelp": "Tik in Safari op Deel → Zet op beginscherm. Schakel “Open als webapp” in indien beschikbaar en tik op Voeg toe.",
   "guestMode": "Gastmodus",
   "guestModeDesc": "Je gegevens staan lokaal. Log in om te synchroniseren en Premium te kopen.",
   "connectedAs": "Ingelogd als",
@@ -633,5 +633,10 @@
   "muralCloudLocalError": "De tekening kon niet worden opgeslagen of geladen. Je lokale kopie blijft bewaard.",
   "muralCloudShareConfirm": "Deze tekening met je familie delen?",
   "muralCloudReplaceConfirm": "Het getoonde gedeelde familiecanvas vervangen door je tekening?",
-  "muralCloudImportConfirm": "Het lokale canvas vervangen? De vorige tekening wordt als herstelkopie bewaard."
+  "muralCloudImportConfirm": "Het lokale canvas vervangen? De vorige tekening wordt als herstelkopie bewaard.",
+  "installAndroidHelp": "Open in Chrome voor Android ⋮ → Toevoegen aan startscherm → Installeren.",
+  "installMacHelp": "Kies in Safari op macOS Sonoma of nieuwer Archief → Voeg toe aan Dock, of Deel → Voeg toe aan Dock.",
+  "installNoStore": "Installeer rechtstreeks vanuit je browser voor snelle toegang. Geen download of appstore nodig.",
+  "installBrowserNote": "Als de optie ontbreekt, open de site in Safari, Chrome of Edge afhankelijk van je apparaat. Je kunt de website ook blijven gebruiken.",
+  "installDone": "Begrepen"
 }

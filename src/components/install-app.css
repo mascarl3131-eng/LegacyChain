@@ -1,0 +1,21 @@
+.get-app-wrap {width:100%;min-width:0;}
+button.get-app-button {display:flex;align-items:center;justify-content:center;gap:.5rem;width:100%;min-height:44px;padding:.65rem .8rem;border-radius:10px;border:1px solid var(--menu-active);background:var(--menu-bg-soft);color:var(--menu-active);font:600 .86rem/1.25 var(--body-font);letter-spacing:normal;cursor:pointer;overflow-wrap:anywhere;}
+.get-app-button svg {flex:none;}
+.get-app-button:disabled,.install-action:disabled{opacity:.6;cursor:wait;}
+.install-help-dialog {position:fixed;inset:0;margin:auto;width:min(calc(100% - 30px),440px);max-height:calc(100dvh - 28px);overflow:auto;padding:0;border:0;border-radius:20px;background:var(--void-light);color:var(--text);box-shadow:0 24px 90px rgba(0,0,0,.44);font-family:var(--body-font);text-align:start;}
+.install-help-dialog::backdrop {background:rgba(7,14,23,.72);}
+.install-help-card{padding:18px clamp(16px,5vw,26px) 22px;border:1px solid var(--menu-border);border-radius:20px;min-width:0;display:grid;gap:12px;}
+.install-help-card header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--menu-border);}
+.install-help-brand{display:flex;align-items:center;gap:9px;color:var(--menu-active);font-family:var(--display-font);font-size:1.1rem;font-weight:600;}
+.install-help-brand img{border-radius:11px;flex:none;}
+.install-help-close{display:grid;place-items:center;width:44px;height:44px;flex:none;background:var(--menu-bg-soft);color:var(--text);border:1px solid var(--menu-border);border-radius:50%;cursor:pointer;}
+.install-help-card h2{font:600 clamp(1.5rem,6vw,2rem)/1.15 var(--display-font);margin:0;overflow-wrap:anywhere;}
+.install-help-card p{font-size:.94rem;line-height:1.5;margin:0;color:var(--text-muted);overflow-wrap:anywhere;}
+.install-help-instruction{display:flex;align-items:flex-start;gap:.7rem;padding:14px;border:1px solid var(--menu-border);border-radius:12px;background:var(--menu-bg-soft);}
+.install-help-instruction svg{flex:none;color:var(--menu-active);}
+.install-help-instruction p{color:var(--text);font-weight:600;}
+.install-help-card .install-help-note{font-size:.83rem;}
+.install-help-done{display:flex;align-items:center;justify-content:center;gap:.5rem;min-height:46px;border:1px solid #edca87;border-radius:10px;background:#edca87;color:#111c28;cursor:pointer;font:600 .9rem var(--body-font);overflow-wrap:anywhere;}
+[data-theme=paper] .install-help-done{background:#E1E9E3;color:#23302c;border-color:#285c53;}
+@media(max-width:640px){.install-app-prompt .install-action{min-height:44px;min-width:44px;font-size:.78rem;white-space:normal;}.install-app-prompt .install-close{width:44px;height:44px;top:-45px;color:var(--text);}.install-app-prompt strong,.install-app-prompt span{overflow-wrap:anywhere;}}
+@media(max-width:360px){.install-app-prompt{grid-template-columns:36px minmax(0,1fr)!important;}.install-app-prompt .install-action{grid-column:1/-1;justify-content:center;}.install-app-prompt img{width:36px;height:36px;}.install-help-card{padding:13px;}}

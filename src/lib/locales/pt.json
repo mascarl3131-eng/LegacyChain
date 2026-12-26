@@ -1,7 +1,7 @@
 {
   "loading": "Carregando...",
   "getTheApp": "Obter o app",
-  "installDesktopHelp": "Abra este site no telefone ou use o menu do navegador para instalar o app.",
+  "installDesktopHelp": "No Chrome ou Edge, use o ícone de instalação na barra de endereços ou o menu → Instalar página como aplicação.",
   "lifeJourneyTab": "Percurso",
   "lifeJourneyTitle": "PERCURSO DE VIDA",
   "lifeJourneySubtitle": "Guarde lugares, escolas, trabalhos, viagens, encontros, tradições e músicas que marcaram sua vida.",
@@ -74,7 +74,7 @@
   "installAppTitle": "Instalar LegacyChain",
   "installAppDesc": "Adicione à tela inicial para acesso rápido.",
   "installAppBtn": "Instalar",
-  "installIosHelp": "Toque em Compartilhar e “Adicionar à Tela de Início”.",
+  "installIosHelp": "No Safari, toque em Partilhar → Adicionar ao ecrã principal. Ative «Abrir como app web» se aparecer e toque em Adicionar.",
   "guestMode": "Modo convidado",
   "guestModeDesc": "Seus dados são locais. Entre para sincronizar e comprar o Premium.",
   "connectedAs": "Conectado como",
@@ -633,5 +633,10 @@
   "muralCloudLocalError": "Não foi possível guardar ou carregar o desenho. A cópia local foi mantida.",
   "muralCloudShareConfirm": "Partilhar este desenho com a tua família?",
   "muralCloudReplaceConfirm": "Substituir o mural familiar partilhado apresentado pelo teu desenho?",
-  "muralCloudImportConfirm": "Substituir a tela local? O desenho anterior será guardado como cópia de recuperação."
+  "muralCloudImportConfirm": "Substituir a tela local? O desenho anterior será guardado como cópia de recuperação.",
+  "installAndroidHelp": "No Chrome para Android, abra ⋮ → Adicionar ao ecrã principal → Instalar.",
+  "installMacHelp": "No Safari com macOS Sonoma ou posterior, escolha Ficheiro → Adicionar à Dock, ou Partilhar → Adicionar à Dock.",
+  "installNoStore": "Instale pelo navegador para acesso rápido. Não precisa de descarregar um ficheiro nem usar uma loja.",
+  "installBrowserNote": "Se a opção não aparecer, abra o site no Safari, Chrome ou Edge de acordo com o dispositivo. Pode continuar a usar o site.",
+  "installDone": "Entendido"
 }

@@ -1,7 +1,7 @@
 {
   "loading": "جارٍ التحميل...",
   "getTheApp": "الحصول على التطبيق",
-  "installDesktopHelp": "افتح هذا الموقع على هاتفك أو استخدم قائمة المتصفح لتثبيت التطبيق.",
+  "installDesktopHelp": "في Chrome أو Edge، استخدم رمز التثبيت في شريط العنوان أو قائمة المتصفح ← تثبيت الصفحة كتطبيق.",
   "lifeJourneyTab": "المسار",
   "lifeJourneyTitle": "مسار الحياة",
   "lifeJourneySubtitle": "احفظ الأماكن والمدارس والعمل والرحلات واللقاءات والتقاليد والموسيقى التي شكّلت حياتك.",
@@ -74,7 +74,7 @@
   "installAppTitle": "تثبيت LegacyChain",
   "installAppDesc": "أضفها إلى الشاشة الرئيسية للوصول السريع.",
   "installAppBtn": "تثبيت",
-  "installIosHelp": "اضغط مشاركة ثم «إضافة إلى الشاشة الرئيسية».",
+  "installIosHelp": "في Safari، اضغط مشاركة ← إضافة إلى الشاشة الرئيسية. فعّل «فتح كتطبيق ويب» إن ظهر، ثم اضغط إضافة.",
   "guestMode": "وضع الضيف",
   "guestModeDesc": "بياناتك محلية. سجّل الدخول للمزامنة وشراء Premium.",
   "connectedAs": "متصل باسم",
@@ -633,5 +633,10 @@
   "muralCloudLocalError": "تعذر حفظ الرسم أو تحميله. تم الاحتفاظ بنسختك المحلية.",
   "muralCloudShareConfirm": "مشاركة هذا الرسم مع عائلتك؟",
   "muralCloudReplaceConfirm": "استبدال جدارية العائلة المشتركة المعروضة برسمك؟",
-  "muralCloudImportConfirm": "استبدال اللوحة المحلية؟ سيتم الاحتفاظ بالرسم السابق كنسخة استرداد."
+  "muralCloudImportConfirm": "استبدال اللوحة المحلية؟ سيتم الاحتفاظ بالرسم السابق كنسخة استرداد.",
+  "installAndroidHelp": "في Chrome على Android، افتح ⋮ ← إضافة إلى الشاشة الرئيسية ← تثبيت.",
+  "installMacHelp": "في Safari على macOS Sonoma أو أحدث، اختر ملف ← إضافة إلى Dock، أو مشاركة ← إضافة إلى Dock.",
+  "installNoStore": "ثبّت التطبيق من المتصفح للوصول السريع. لا حاجة إلى تنزيل ملف أو استخدام متجر التطبيقات.",
+  "installBrowserNote": "إذا لم يظهر الخيار، افتح الموقع في Safari أو Chrome أو Edge حسب جهازك. يمكنك أيضًا متابعة استخدام الموقع.",
+  "installDone": "تم"
 }

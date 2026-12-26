@@ -1,7 +1,7 @@
 {
   "loading": "Chargement...",
   "getTheApp": "Obtenir l'app",
-  "installDesktopHelp": "Ouvrez ce site sur votre téléphone, ou utilisez le menu du navigateur pour installer l'app.",
+  "installDesktopHelp": "Dans Chrome ou Edge, utilisez l’icône d’installation dans la barre d’adresse ou le menu du navigateur → Installer la page comme application.",
   "lifeJourneyTab": "Parcours",
   "lifeJourneyTitle": "PARCOURS DE VIE",
   "lifeJourneySubtitle": "Gardez les lieux, écoles, métiers, voyages, rencontres, traditions et musiques qui ont marqué votre histoire.",
@@ -74,7 +74,7 @@
   "installAppTitle": "Installer LegacyChain",
   "installAppDesc": "Ajoutez-la à votre écran d’accueil pour un accès rapide.",
   "installAppBtn": "Installer",
-  "installIosHelp": "Touchez Partager, puis « Sur l’écran d’accueil ».",
+  "installIosHelp": "Dans Safari, touchez Partager → Sur l’écran d’accueil. Activez « Ouvrir comme app web » si proposé, puis Ajouter.",
   "guestMode": "Mode invité",
   "guestModeDesc": "Vos données restent locales. Connectez-vous pour les synchroniser et acheter Premium.",
   "connectedAs": "Connecté en tant que",
@@ -633,5 +633,10 @@
   "muralCloudLocalError": "Impossible de sauvegarder ou charger ce dessin. Ta copie locale est conservée.",
   "muralCloudShareConfirm": "Partager ce dessin avec ta famille ?",
   "muralCloudReplaceConfirm": "Remplacer la fresque familiale partagée affichée par ton dessin ?",
-  "muralCloudImportConfirm": "Remplacer la toile locale ? Le dessin précédent sera conservé en copie de secours."
+  "muralCloudImportConfirm": "Remplacer la toile locale ? Le dessin précédent sera conservé en copie de secours.",
+  "installAndroidHelp": "Dans Chrome sur Android, ouvrez ⋮ → Ajouter à l’écran d’accueil → Installer.",
+  "installMacHelp": "Dans Safari sur macOS Sonoma ou version ultérieure, choisissez Fichier → Ajouter au Dock, ou Partager → Ajouter au Dock.",
+  "installNoStore": "Installez depuis votre navigateur pour un accès rapide. Aucun téléchargement ni store nécessaire.",
+  "installBrowserNote": "Si l’option n’apparaît pas, ouvrez le site dans Safari, Chrome ou Edge selon votre appareil. Vous pouvez aussi continuer sur le site.",
+  "installDone": "Compris"
 }

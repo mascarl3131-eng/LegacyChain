@@ -1,7 +1,7 @@
 {
   "loading": "Inapakia...",
   "getTheApp": "Pata programu",
-  "installDesktopHelp": "Fungua tovuti hii kwenye simu au tumia menyu ya kivinjari kusakinisha programu.",
+  "installDesktopHelp": "Katika Chrome au Edge, tumia ikoni ya kusakinisha kwenye upau wa anwani au menyu → Sakinisha ukurasa kama programu.",
   "lifeJourneyTab": "Safari",
   "lifeJourneyTitle": "SAFARI YA MAISHA",
   "lifeJourneySubtitle": "Hifadhi maeneo, shule, kazi, safari, mikutano, mila na muziki uliogusa maisha yako.",
@@ -74,7 +74,7 @@
   "installAppTitle": "Sakinisha LegacyChain",
   "installAppDesc": "Ongeza kwenye skrini ya kwanza kwa ufikiaji wa haraka.",
   "installAppBtn": "Sakinisha",
-  "installIosHelp": "Gusa Shiriki, kisha “Ongeza kwenye Skrini ya Mwanzo”.",
+  "installIosHelp": "Katika Safari, gusa Shiriki → Ongeza kwenye skrini ya kwanza. Washa “Fungua kama programu ya wavuti” ikiwa ipo, kisha gusa Ongeza.",
   "guestMode": "Hali ya mgeni",
   "guestModeDesc": "Data yako iko kwenye kifaa hiki. Ingia ili kusawazisha na kununua Premium.",
   "connectedAs": "Umeingia kama",
@@ -633,5 +633,10 @@
   "muralCloudLocalError": "Imeshindwa kuhifadhi au kupakia mchoro. Nakala yako ya ndani imehifadhiwa.",
   "muralCloudShareConfirm": "Shiriki mchoro huu na familia yako?",
   "muralCloudReplaceConfirm": "Badilisha mchoro wa familia unaoonyeshwa kwa mchoro wako?",
-  "muralCloudImportConfirm": "Badilisha turubai ya ndani? Mchoro uliopita utahifadhiwa kama nakala ya kurejesha."
+  "muralCloudImportConfirm": "Badilisha turubai ya ndani? Mchoro uliopita utahifadhiwa kama nakala ya kurejesha.",
+  "installAndroidHelp": "Katika Chrome ya Android, fungua ⋮ → Ongeza kwenye skrini ya kwanza → Sakinisha.",
+  "installMacHelp": "Katika Safari kwenye macOS Sonoma au mpya zaidi, chagua Faili → Ongeza kwenye Dock, au Shiriki → Ongeza kwenye Dock.",
+  "installNoStore": "Sakinisha moja kwa moja kutoka kwenye kivinjari ili kufikia haraka. Huhitaji kupakua faili au kutumia duka la programu.",
+  "installBrowserNote": "Chaguo lisipoonekana, fungua tovuti katika Safari, Chrome au Edge kulingana na kifaa chako. Unaweza kuendelea kutumia tovuti.",
+  "installDone": "Nimeelewa"
 }

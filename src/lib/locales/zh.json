@@ -1,7 +1,7 @@
 {
   "loading": "正在加载...",
   "getTheApp": "获取应用",
-  "installDesktopHelp": "在手机上打开本站，或使用浏览器菜单安装应用。",
+  "installDesktopHelp": "在 Chrome 或 Edge 中，点击地址栏安装图标，或在浏览器菜单中选择将网页安装为应用。",
   "lifeJourneyTab": "人生轨迹",
   "lifeJourneyTitle": "人生轨迹",
   "lifeJourneySubtitle": "保存塑造你人生的地点、学校、工作、旅行、相遇、传统和喜爱的音乐。",
@@ -74,7 +74,7 @@
   "installAppTitle": "安装 LegacyChain",
   "installAppDesc": "添加到主屏幕，方便快速访问。",
   "installAppBtn": "安装",
-  "installIosHelp": "轻点“共享”，然后选择“添加到主屏幕”。",
+  "installIosHelp": "在 Safari 中点击分享 → 添加到主屏幕。如有“作为网页 App 打开”选项，请开启后点击添加。",
   "guestMode": "访客模式",
   "guestModeDesc": "你的数据仅保存在本地。登录后可同步并购买高级版。",
   "connectedAs": "已登录为",
@@ -633,5 +633,10 @@
   "muralCloudLocalError": "无法保存或加载画作。本地副本仍保留。",
   "muralCloudShareConfirm": "与家人分享这幅画作吗？",
   "muralCloudReplaceConfirm": "用你的画作替换当前显示的家庭共享壁画吗？",
-  "muralCloudImportConfirm": "替换本地画布吗？之前的画作将保留为恢复副本。"
+  "muralCloudImportConfirm": "替换本地画布吗？之前的画作将保留为恢复副本。",
+  "installAndroidHelp": "在 Android 的 Chrome 中，打开 ⋮ → 添加到主屏幕 → 安装。",
+  "installMacHelp": "在 macOS Sonoma 或更高版本的 Safari 中，选择文件 → 添加到程序坞，或分享 → 添加到程序坞。",
+  "installNoStore": "直接通过浏览器安装，方便快速访问，无需下载文件或使用应用商店。",
+  "installBrowserNote": "若没有该选项，请根据设备使用 Safari、Chrome 或 Edge 打开网站。也可以继续使用网站。",
+  "installDone": "知道了"
 }

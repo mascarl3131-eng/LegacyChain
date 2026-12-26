@@ -1,7 +1,7 @@
 {
   "loading": "Caricamento...",
   "getTheApp": "Ottieni l'app",
-  "installDesktopHelp": "Apri il sito sul telefono o usa il menu del browser per installare l'app.",
+  "installDesktopHelp": "In Chrome o Edge, usa l’icona di installazione nella barra degli indirizzi o il menu → Installa pagina come app.",
   "lifeJourneyTab": "Percorso",
   "lifeJourneyTitle": "PERCORSO DI VITA",
   "lifeJourneySubtitle": "Conserva luoghi, scuole, lavori, viaggi, incontri, tradizioni e musica che hanno segnato la tua vita.",
@@ -74,7 +74,7 @@
   "installAppTitle": "Installa LegacyChain",
   "installAppDesc": "Aggiungila alla schermata Home per un accesso rapido.",
   "installAppBtn": "Installa",
-  "installIosHelp": "Tocca Condividi, poi “Aggiungi alla schermata Home”.",
+  "installIosHelp": "In Safari, tocca Condividi → Aggiungi alla schermata Home. Attiva «Apri come app web» se disponibile, quindi tocca Aggiungi.",
   "guestMode": "Modalità ospite",
   "guestModeDesc": "I dati restano locali. Accedi per sincronizzarli e acquistare Premium.",
   "connectedAs": "Connesso come",
@@ -633,5 +633,10 @@
   "muralCloudLocalError": "Impossibile salvare o caricare il disegno. La copia locale viene conservata.",
   "muralCloudShareConfirm": "Condividere questo disegno con la famiglia?",
   "muralCloudReplaceConfirm": "Sostituire il murale condiviso visualizzato con il tuo disegno?",
-  "muralCloudImportConfirm": "Sostituire la tela locale? Il disegno precedente sarà conservato come copia di recupero."
+  "muralCloudImportConfirm": "Sostituire la tela locale? Il disegno precedente sarà conservato come copia di recupero.",
+  "installAndroidHelp": "In Chrome per Android, apri ⋮ → Aggiungi a schermata Home → Installa.",
+  "installMacHelp": "In Safari su macOS Sonoma o successivo, scegli File → Aggiungi al Dock, oppure Condividi → Aggiungi al Dock.",
+  "installNoStore": "Installa direttamente dal browser per un accesso rapido. Non servono download né app store.",
+  "installBrowserNote": "Se l’opzione non appare, apri il sito in Safari, Chrome o Edge secondo il dispositivo. Puoi anche continuare a usare il sito.",
+  "installDone": "Capito"
 }

@@ -1,7 +1,7 @@
 {
   "loading": "Loading...",
   "getTheApp": "Get the app",
-  "installDesktopHelp": "Open this site on your phone, or use your browser menu to install the app.",
+  "installDesktopHelp": "In Chrome or Edge, use the install icon in the address bar or the browser menu → Install page as app.",
   "lifeJourneyTab": "Journey",
   "lifeJourneyTitle": "LIFE JOURNEY",
   "lifeJourneySubtitle": "Keep places, schools, jobs, travels, encounters, traditions and favorite music that shaped your life.",
@@ -74,7 +74,7 @@
   "installAppTitle": "Install LegacyChain",
   "installAppDesc": "Add it to your home screen for faster access.",
   "installAppBtn": "Install",
-  "installIosHelp": "Tap Share, then “Add to Home Screen”.",
+  "installIosHelp": "In Safari, tap Share → Add to Home Screen. Enable “Open as Web App” if offered, then tap Add.",
   "guestMode": "Guest mode",
   "guestModeDesc": "Your data is local. Sign in to sync and purchase Premium.",
   "connectedAs": "Connected as",
@@ -541,5 +541,10 @@
   "muralCloudLocalError": "Could not save or load this drawing. Your local copy is kept.",
   "muralCloudShareConfirm": "Share this drawing with your family?",
   "muralCloudReplaceConfirm": "Replace the currently displayed shared family mural with your drawing?",
-  "muralCloudImportConfirm": "Replace the local canvas? The previous drawing will be kept as a recovery copy."
+  "muralCloudImportConfirm": "Replace the local canvas? The previous drawing will be kept as a recovery copy.",
+  "installAndroidHelp": "In Chrome on Android, open ⋮ → Add to Home screen → Install.",
+  "installMacHelp": "In Safari on macOS Sonoma or later, choose File → Add to Dock, or Share → Add to Dock.",
+  "installNoStore": "Install from your browser for quick access. No download or app store is required.",
+  "installBrowserNote": "If the option is missing, open this site in Safari, Chrome or Edge as appropriate. You can also keep using the website.",
+  "installDone": "Done"
 }

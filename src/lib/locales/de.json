@@ -1,7 +1,7 @@
 {
   "loading": "Wird geladen...",
   "getTheApp": "App holen",
-  "installDesktopHelp": "Öffne diese Seite auf deinem Handy oder nutze das Browsermenü zum Installieren.",
+  "installDesktopHelp": "Nutze in Chrome oder Edge das Installationssymbol in der Adressleiste oder das Browsermenü → Seite als App installieren.",
   "lifeJourneyTab": "Lebensweg",
   "lifeJourneyTitle": "LEBENSWEG",
   "lifeJourneySubtitle": "Bewahre Orte, Schulen, Berufe, Reisen, Begegnungen, Traditionen und Lieblingsmusik deines Lebens.",
@@ -74,7 +74,7 @@
   "installAppTitle": "LegacyChain installieren",
   "installAppDesc": "Für schnelleren Zugriff zum Startbildschirm hinzufügen.",
   "installAppBtn": "Installieren",
-  "installIosHelp": "Auf Teilen und dann „Zum Home-Bildschirm“ tippen.",
+  "installIosHelp": "Tippe in Safari auf Teilen → Zum Home-Bildschirm. Aktiviere „Als Web-App öffnen“, falls angezeigt, und tippe auf Hinzufügen.",
   "guestMode": "Gastmodus",
   "guestModeDesc": "Deine Daten bleiben lokal. Melde dich zum Synchronisieren und für Premium an.",
   "connectedAs": "Angemeldet als",
@@ -633,5 +633,10 @@
   "muralCloudLocalError": "Das Bild konnte nicht gespeichert oder geladen werden. Deine lokale Kopie bleibt erhalten.",
   "muralCloudShareConfirm": "Dieses Bild mit deiner Familie teilen?",
   "muralCloudReplaceConfirm": "Das angezeigte geteilte Familienbild durch dein Bild ersetzen?",
-  "muralCloudImportConfirm": "Lokale Leinwand ersetzen? Das vorherige Bild bleibt als Sicherung erhalten."
+  "muralCloudImportConfirm": "Lokale Leinwand ersetzen? Das vorherige Bild bleibt als Sicherung erhalten.",
+  "installAndroidHelp": "Öffne in Chrome für Android ⋮ → Zum Startbildschirm hinzufügen → Installieren.",
+  "installMacHelp": "Wähle in Safari ab macOS Sonoma Ablage → Zum Dock hinzufügen oder Teilen → Zum Dock hinzufügen.",
+  "installNoStore": "Installiere die App direkt im Browser für schnellen Zugriff. Kein Download und kein App Store erforderlich.",
+  "installBrowserNote": "Wenn die Option fehlt, öffne die Website je nach Gerät in Safari, Chrome oder Edge. Du kannst die Website auch weiter nutzen.",
+  "installDone": "Verstanden"
 }

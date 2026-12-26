@@ -30,7 +30,8 @@
     "test:connect": "node scripts/test-origin-import.mjs && node supabase/tests/connect.mjs && node scripts/test-connect-browser.mjs",
     "test:atlas": "node scripts/test-atlas.mjs",
     "test:capsules": "node scripts/test-capsule-replies.mjs",
-    "test:family-mural": "node scripts/test-family-mural-api.mjs && node scripts/test-family-mural-browser.mjs"
+    "test:family-mural": "node scripts/test-family-mural-api.mjs && node scripts/test-family-mural-browser.mjs",
+    "test:pwa-install": "node scripts/test-pwa-install.mjs"
   },
   "build": {
     "appId": "com.legacychain.app",

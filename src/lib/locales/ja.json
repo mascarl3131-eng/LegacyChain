@@ -1,7 +1,7 @@
 {
   "loading": "読み込み中...",
   "getTheApp": "アプリを入手",
-  "installDesktopHelp": "スマホでこのサイトを開くか、ブラウザのメニューからインストールしてください。",
+  "installDesktopHelp": "ChromeまたはEdgeのアドレスバーのインストールアイコン、またはメニューの「ページをアプリとしてインストール」を選びます。",
   "lifeJourneyTab": "歩み",
   "lifeJourneyTitle": "人生の歩み",
   "lifeJourneySubtitle": "人生を形づくった場所、学校、仕事、旅、出会い、伝統、好きな音楽を残しましょう。",
@@ -74,7 +74,7 @@
   "installAppTitle": "LegacyChainをインストール",
   "installAppDesc": "ホーム画面に追加してすぐにアクセスできます。",
   "installAppBtn": "インストール",
-  "installIosHelp": "共有をタップし「ホーム画面に追加」を選択します。",
+  "installIosHelp": "Safariで共有 → ホーム画面に追加を選択します。「Webアプリとして開く」が表示されたらオンにして追加をタップします。",
   "guestMode": "ゲストモード",
   "guestModeDesc": "データは端末内に保存されています。同期とプレミアム購入にはログインしてください。",
   "connectedAs": "ログイン中",
@@ -633,5 +633,10 @@
   "muralCloudLocalError": "絵を保存または読み込めませんでした。端末のコピーは保持されます。",
   "muralCloudShareConfirm": "この絵を家族と共有しますか？",
   "muralCloudReplaceConfirm": "表示中の共有壁画を自分の絵に置き換えますか？",
-  "muralCloudImportConfirm": "端末のキャンバスを置き換えますか？前の絵は復元用コピーとして保存されます。"
+  "muralCloudImportConfirm": "端末のキャンバスを置き換えますか？前の絵は復元用コピーとして保存されます。",
+  "installAndroidHelp": "AndroidのChromeで ⋮ → ホーム画面に追加 → インストールを選びます。",
+  "installMacHelp": "macOS Sonoma以降のSafariで、ファイル → Dockに追加、または共有 → Dockに追加を選びます。",
+  "installNoStore": "ブラウザから直接インストールできます。ファイルのダウンロードやアプリストアは不要です。",
+  "installBrowserNote": "選択肢が表示されない場合は、端末に応じてSafari、Chrome、Edgeでサイトを開いてください。Webサイトのまま使うこともできます。",
+  "installDone": "了解"
 }

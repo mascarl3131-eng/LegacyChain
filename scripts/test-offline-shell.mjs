@@ -10,7 +10,7 @@ const origin = 'http://127.0.0.1:4209';
 let delayHome = false;
 let delayed = 0;
 const expected = [
-  '/manifest.webmanifest', '/legacychain-icon.svg', '/legacychain-icon-192.png', '/legacychain-icon-512.png',
+  '/manifest.webmanifest', '/legacychain-icon.svg', '/legacychain-icon-192.png', '/legacychain-icon-512.png', '/legacychain-maskable-512.png',
   ...readdirSync(join(outDir, 'assets')).map(file => '/assets/' + file),
 ].sort();
 function assertPrivateShell(response) {

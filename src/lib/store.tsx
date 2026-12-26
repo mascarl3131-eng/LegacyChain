@@ -368,6 +368,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme === 'paper' ? '#F1F0E9' : '#091424');
   }, [theme]);
 
 
