@@ -1,0 +1,76 @@
+name: Disposable LegacyChain integration
+on:
+  push:
+    branches: ['qa/isolated-supabase-20261226']
+permissions:
+  contents: read
+jobs:
+  isolate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.0'
+      - name: Install pinned dependencies and verify migrations
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run check:api
+          npm run check:i18n
+          npm run test:schema
+          npm install --prefix "$RUNNER_TEMP/lc-cli" --no-audit --no-fund supabase@3.8.0
+          "$RUNNER_TEMP/lc-cli/node_modules/.bin/supabase" --version
+          docker version
+          df -h
+      - name: Start disposable baseline only
+        shell: bash
+        run: |
+          set -euo pipefail
+          CLI="$RUNNER_TEMP/lc-cli/node_modules/.bin/supabase"
+          STACK="$RUNNER_TEMP/lc-fixture"
+          mkdir -p "$STACK/upgrades"
+          "$CLI" init --workdir "$STACK"
+          # The historical duplicate migration IDs remain unchanged in source.
+          # Renumber only copies in this never-linked disposable stack.
+          python3 - "$STACK" <<'PY'
+          import sys, pathlib, shutil, re
+          work=pathlib.Path(sys.argv[1])
+          target=work/'supabase'/'migrations'
+          target.mkdir(parents=True, exist_ok=True)
+          files=sorted(pathlib.Path('supabase/migrations').glob('*.sql'))
+          names=[p.name for p in files]
+          files.insert(names.index('20260621_family_messages_storage.sql'),files.pop(names.index('20260621_family_spaces.sql')))
+          assert len(files)==19
+          assert [p.name for p in files[-3:]]==['20261225230743_legacychain_connect.sql','20261225233010_connect_country_consent.sql','20261226033539_family_shared_mural.sql']
+          for i,source in enumerate(files,1):
+              dest=(target if i<=16 else work/'upgrades')/f'2000010100{i:04d}_{source.name.split("_",1)[1]}'
+              shutil.copyfile(source,dest)
+          config=work/'supabase'/'config.jsonc'
+          assert config.exists()
+          cfg=config.read_text()
+          assert re.search(r'"enable_confirmations"\s*:\s*false',cfg)
+          assert not (work/'supabase'/'.temp'/'project-ref').exists()
+          PY
+          "$CLI" start --workdir "$STACK" --exclude studio,edge-runtime,logflare,vector,postgres-meta,supavisor > "$RUNNER_TEMP/lc-start.log" 2>&1 || { tail -n 100 "$RUNNER_TEMP/lc-start.log"; exit 1; }
+          "$CLI" status --workdir "$STACK" -o env --override-name api.url=SUPABASE_URL --override-name auth.anon_key=SUPABASE_ANON_KEY --override-name auth.service_role_key=SUPABASE_SERVICE_ROLE_KEY > "$RUNNER_TEMP/lc-status.env"
+      - name: Real Auth, REST, family APIs and migration upgrade
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -a
+          source "$RUNNER_TEMP/lc-status.env"
+          set +a
+          export LC_STACK_DIR="$RUNNER_TEMP/lc-fixture"
+          export LC_CLI="$RUNNER_TEMP/lc-cli/node_modules/.bin/supabase"
+          export APP_URL=http://127.0.0.1:4173
+          node scripts/test-isolated-supabase-ci.mjs
+      - name: Stop disposable containers
+        if: always()
+        run: |
+          CLI="$RUNNER_TEMP/lc-cli/node_modules/.bin/supabase"
+          if [[ -x "$CLI" && -d "$RUNNER_TEMP/lc-fixture/supabase" ]]; then
+            "$CLI" stop --workdir "$RUNNER_TEMP/lc-fixture" --no-backup
+          fi
