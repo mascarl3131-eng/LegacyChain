@@ -638,5 +638,19 @@
   "installMacHelp": "No Safari com macOS Sonoma ou posterior, escolha Ficheiro → Adicionar à Dock, ou Partilhar → Adicionar à Dock.",
   "installNoStore": "Instale pelo navegador para acesso rápido. Não precisa de descarregar um ficheiro nem usar uma loja.",
   "installBrowserNote": "Se a opção não aparecer, abra o site no Safari, Chrome ou Edge de acordo com o dispositivo. Pode continuar a usar o site.",
-  "installDone": "Entendido"
+  "installDone": "Entendido",
+  "landingCapsuleKicker": "Cápsulas do tempo digitais",
+  "landingCapsuleHeading": "Deixe uma mensagem hoje. Que o futuro a descubra.",
+  "landingCapsuleIntro": "Escreva uma mensagem, sele-a e escolha o ano em que poderá ser aberta. Transmita suas palavras, memórias e conselhos às pessoas de amanhã.",
+  "landingDemoHint": "Explore a demonstração com dados fictícios, sem conta.",
+  "landingSampleLabel": "Exemplo interativo",
+  "landingSampleMessage": "A quem ler isto: nunca deixe de ter curiosidade.",
+  "landingSampleSeal": "Selar este exemplo",
+  "landingSampleReset": "Reiniciar exemplo",
+  "landingSampleSealed": "Exemplo selado. A mensagem está oculta.",
+  "landingSampleNotice": "Este exemplo não é guardado nem enviado.",
+  "landingFeatureHeading": "Mais formas de deixar um legado",
+  "landingCapsuleFeatureDesc": "Escreva, sele e escolha um ano de abertura.",
+  "landingOriginsDesc": "Explore origens, percursos e correspondências de ADN declaradas; conecte famílias por consentimento mútuo.",
+  "landingPreviewNote": "Prévia isolada: início de sessão, partilha familiar e pagamentos desativados."
 }

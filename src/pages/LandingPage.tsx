@@ -1,41 +1,39 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, Crown, Dna, Globe2, Hourglass, Languages, Mic, Palette, TreePine, Trophy, QrCode } from 'lucide-react';
+import { BookOpen, Crown, Dna, Globe2, Hourglass, Languages, LockKeyhole, Mail, Mic, Palette, TreePine, Trophy, QrCode, Route, Images, UsersRound } from 'lucide-react';
 import { useStore } from '@/lib/store';
-import { LANGS, t, TYPEWRITER_PHRASES, type LangCode } from '@/lib/i18n';
+import { LANGS, t, type LangCode } from '@/lib/i18n';
 import GetAppButton from '@/components/GetAppButton';
 import ShareAppDialog from '@/components/ShareAppDialog';
 import './landing.css';
 
 const features = [
-  [TreePine, 'treeTitle', 'featureTreeDesc'],
-  [Hourglass, 'chainTitle', 'featureChainDesc'],
+  [Hourglass, 'landingCapsuleKicker', 'landingCapsuleFeatureDesc'],
   [Globe2, 'hvTitle', 'featureHumanityDesc'],
-  [Trophy, 'navChal', 'featureChallengesDesc'],
   [BookOpen, 'bookTitle', 'featureBookDesc', true],
+  [UsersRound, 'navFamilyLegacy', 'familyPremiumDescVideo'],
+  [TreePine, 'treeTitle', 'featureTreeDesc'],
+  [Images, 'familyMediaGallery', 'familyMediaGalleryDescVideo', true],
+  [Route, 'lifeJourneyTab', 'lifeJourneySubtitle'],
   [Mic, 'audioVideo', 'featureAudioDesc', true],
-  [Dna, 'originsTitle', 'featureOriginsDesc', true],
+  [Dna, 'originsTitle', 'landingOriginsDesc', true],
+  [Trophy, 'navChal', 'featureChallengesDesc'],
   [Palette, 'navMural', 'featureMuralDesc', true],
 ] as const;
 
-function Branch({depth}: {depth: number}) {
-  if (!depth) return <path fill="currentColor" stroke="none" d="M0 0 Q-7 -8 0 -17 Q7 -8 0 0"/>;
-  return <>
-    <path d="M0 0 Q-3 -20 0 -40" strokeWidth={depth * .85}/>
-    {[-1,1].map(side => <g key={side} transform={`translate(0 -40) rotate(${side * (20 + depth * 2)}) scale(.79)`}>
-      <Branch depth={depth - 1}/>
-    </g>)}
-  </>;
-}
-
-function FamilyTree() {
-  return <svg className="heirloom" viewBox="-160 -158 320 320" aria-hidden="true" fill="none" stroke="currentColor">
-    <circle r="148" opacity=".35" strokeWidth=".6"/>
-    <circle r="141" strokeDasharray="1 6.38" strokeWidth="2"/>
-    <circle cy="-26" r="95" opacity=".25"/>
-    <g transform="translate(0 92) scale(1.38)"><Branch depth={6}/></g>
-    <path d="M-61 98 Q-8 98 0 82 Q8 98 61 98 M-36 105 H36 M-16 112 H16"/>
-    <circle cy="-111" r="6" fill="currentColor"/>
-  </svg>;
+// A fictional, reversible preview. It never reads, saves or publishes a message.
+function CapsulePreview({lang}: {lang: LangCode}) {
+  const [sealed, setSealed] = useState(false);
+  const year = Math.max(2050, new Date().getFullYear() + 1);
+  return <section className="capsule-preview" data-sealed={sealed} aria-label={t('landingSampleLabel', lang)}>
+    <div className="capsule-preview-top"><span>{t('landingSampleLabel',lang)}</span><Hourglass size={18} aria-hidden="true"/></div>
+    <div className="capsule-object" aria-hidden="true">
+      <div className="capsule-envelope"><span className="envelope-flap"/><span className="envelope-seal"><LockKeyhole size={25} strokeWidth={1.5}/></span></div>
+    </div>
+    <div className="capsule-date"><small>{t('unlockYr',lang)}</small><strong>{year}</strong></div>
+    <p className="capsule-example-message" aria-live="polite">{t(sealed ? 'landingSampleSealed' : 'landingSampleMessage',lang)}</p>
+    <button type="button" onClick={()=>setSealed(value=>!value)}>{sealed ? <Mail size={17} aria-hidden="true"/> : <LockKeyhole size={17} aria-hidden="true"/>}{t(sealed?'landingSampleReset':'landingSampleSeal',lang)}</button>
+    <p className="capsule-sample-note">{t('landingSampleNotice',lang)}</p>
+  </section>;
 }
 
 export default function LandingPage() {
@@ -86,23 +84,22 @@ export default function LandingPage() {
       </header>
       <section className="prologue">
         <div>
-          <small>{t('landingTagline',lang)}</small>
-          <h1>{TYPEWRITER_PHRASES[lang][0]}</h1>
-          <p>{t('landingSub',lang)}</p>
+          <small className="capsule-kicker">{t('landingCapsuleKicker',lang)}</small>
+          <h1>{t('landingCapsuleHeading',lang)}</h1>
+          <p className="capsule-intro">{t('landingCapsuleIntro',lang)}</p>
           <div className="entry">
+            <button type="button" className="primary-access" onClick={() => login(name.trim() || 'Marie Dupont', false)}>{t('guestLogin',lang)}</button>
+            <p className="landing-demo-hint">{t('landingDemoHint',lang)}</p>
             {import.meta.env.MODE === 'demo' ? (
-              <p role="note">{lang === 'fr'
-                ? 'Démo • Accès invité uniquement. Utilise des données fictives. Connexion, partage familial et paiement désactivés.'
-                : 'Preview • Guest access only. Use sample data. Sign-in, family sharing and payments are disabled.'}</p>
-            ) : <button className="primary-access" onClick={() => void loginWithGoogle()}>{t('googleLogin',lang)}</button>}
+              <p className="landing-preview-note" role="note">{t('landingPreviewNote',lang)}</p>
+            ) : <button type="button" onClick={() => void loginWithGoogle()}>{t('googleLogin',lang)}</button>}
             <details>
               <summary>{t('yourName',lang)}</summary>
               <input autoComplete="name" maxLength={60} aria-label={t('yourName',lang)} placeholder="Marie Dupont" value={name} onChange={e => setName(e.target.value)}/>
             </details>
-            <button className={import.meta.env.MODE === 'demo' ? 'primary-access' : undefined} onClick={() => login(name.trim() || 'Marie Dupont', false)}>{t('guestLogin',lang)}</button>
           </div>
         </div>
-        <FamilyTree/>
+        <CapsulePreview lang={lang}/>
       </section>
       <div className="preferences">
         {(['heritage','paper'] as const).map(id => <button key={id} aria-pressed={theme===id} onClick={() => setTheme(id)}>
@@ -111,10 +108,11 @@ export default function LandingPage() {
         <GetAppButton/>
         <button type="button" className="landing-share-trigger" onClick={()=>setShareOpen(true)}><QrCode size={18} aria-hidden="true"/>{t('shareApp',lang)}</button>
       </div>
-      <section className="features">
+      <section className="features" aria-labelledby="landing-feature-heading">
+        <h2 id="landing-feature-heading">{t('landingFeatureHeading',lang)}</h2>
         {features.map(([Icon,title,desc,premium]) => <article key={title}>
           <Icon size={24} strokeWidth={1.5}/>
-          <h2>{t(title,lang)} {premium && <Crown aria-label="Premium" size={15}/>}</h2>
+          <h3>{t(title,lang)} {premium && <Crown aria-label="Premium" size={15}/>}</h3>
           <p>{t(desc,lang)}</p>
         </article>)}
       </section>

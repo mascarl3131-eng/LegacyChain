@@ -16,12 +16,13 @@
 .folio header { justify-content: space-between; padding: 1rem 0; border-bottom: 1px solid var(--rule); }
 .folio header strong { color: var(--gold); font-size: 1.35rem; }
 .folio select { color: inherit; background: var(--void); border: none; padding: .45rem; max-width: 34vw; }
-.prologue { display: grid; grid-template-columns: 1.12fr 1fr; gap: 4%; padding: clamp(2rem,6vw,5rem) 0; align-items: center; }
+.prologue { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,.85fr); gap: clamp(2rem,5vw,5rem); padding: clamp(2rem,5.5vw,4.5rem) 0 2.5rem; align-items: center; }
 .prologue small { color: var(--gold); letter-spacing: .18em; font-size: .75rem; }
-.prologue h1 { font: 500 clamp(2.3rem,5.2vw,4.5rem)/1.08 var(--display-font); margin: 1rem 0; text-wrap: balance; overflow-wrap:anywhere; }
+.prologue h1 { font: 500 clamp(2.4rem,4.5vw,3.7rem)/1.06 var(--display-font); margin: .8rem 0 1rem; text-wrap: balance; overflow-wrap:anywhere; }
 .folio p { color: var(--text-muted); line-height: 1.55; }
-.heirloom { color: var(--gold); width: 94%; margin: auto; }
-.entry { display: grid; gap: .65rem; margin-top: 1.6rem; max-width: 370px; }
+.capsule-kicker { display:inline-block; font-weight:700; text-transform:uppercase; }
+.capsule-intro { max-width:34rem; font-size:clamp(1rem,1.5vw,1.14rem); margin:0; }
+.entry { display: grid; gap: .55rem; margin-top: 1.4rem; max-width: 390px; }
 .folio button,.entry input {
   font-size: .9rem; border: 1px solid var(--rule); border-radius: .6rem;
   padding: .78rem 1rem; cursor: pointer; background: var(--glass); color: var(--text);
@@ -29,11 +30,42 @@
 .entry input { width: 100%; margin-top: .5rem; cursor: text; }
 .entry summary { font-size: .76rem; color: var(--text-muted); cursor: pointer; }
 .entry .primary-access, .preferences button[aria-pressed=true] { background: var(--gold); color: var(--void); font-weight: 700; }
+.entry .primary-access { min-height:52px; font-size:1rem; }
+.entry .landing-demo-hint,.entry .landing-preview-note { font-size:.78rem; line-height:1.4; margin:0; }
+.entry .landing-preview-note { border-inline-start:2px solid var(--rule); padding-inline-start:.7rem; }
 .folio button:hover { border-color: var(--gold); filter: brightness(1.1); }
+.capsule-preview { --envelope-face:#aa7741; --envelope-wing:#bf925b; --envelope-edge:#624625; --seal:#63302b;
+  position:relative; min-width:0; border:1px solid var(--rule); border-radius:18px; padding:clamp(1.15rem,2.5vw,1.8rem); background:linear-gradient(145deg,rgba(247,241,223,.055),transparent 58%),var(--void-light); box-shadow:0 20px 65px rgba(0,0,0,.22); text-align:center; overflow:hidden; }
+.capsule-preview-top { display:flex; align-items:center; justify-content:space-between; gap:.5rem; color:var(--gold); text-align:start; font-size:.74rem; font-weight:700; letter-spacing:.045em; }
+.capsule-preview-top svg { flex-shrink:0; }
+.capsule-object { display:grid; place-items:center; min-height:clamp(110px,14vw,170px); margin:.75rem 0 .4rem; position:relative; isolation:isolate; }
+.capsule-object::before,.capsule-object::after { content:""; position:absolute; pointer-events:none; border:1px solid var(--rule); border-radius:50%; width:clamp(120px,17vw,204px); aspect-ratio:1; z-index:-1; }
+.capsule-object::after { width:clamp(100px,15vw,174px); border-style:dashed; opacity:.65; }
+.capsule-envelope { position:relative; width:clamp(140px,18vw,232px); aspect-ratio:1.58; border-radius:5px; border:1px solid var(--envelope-edge); background:var(--envelope-face); box-shadow:0 10px 25px rgba(0,0,0,.24); overflow:hidden; }
+.capsule-envelope::before,.capsule-envelope::after { content:""; position:absolute; inset:0; background:var(--envelope-wing); clip-path:polygon(0 0,52% 50%,0 100%); opacity:.72; }
+.capsule-envelope::after { transform:scaleX(-1); }
+.envelope-flap { position:absolute; inset:-1px 0 auto; height:67%; background:linear-gradient(160deg,#e4bd83,#b68b55); clip-path:polygon(0 0,100% 0,50% 100%); z-index:2; }
+.envelope-seal { position:absolute; top:54%; left:50%; transform:translate(-50%,-50%) scale(.88); width:47px;height:47px; display:grid;place-items:center; border-radius:50%; z-index:3; background:var(--seal); color:#f4dfbb; border:2px solid #b8795d; box-shadow:0 2px 6px #35201965; transition:transform .2s ease-out; }
+.capsule-preview[data-sealed=true] .envelope-seal { transform:translate(-50%,-50%) scale(1.06); }
+.capsule-date { display:grid; gap:.12rem; color:var(--gold); margin:.75rem 0 .5rem; }
+.capsule-date small { font-size:.64rem; letter-spacing:.1em; }
+.capsule-date strong { color:var(--gold); font:600 clamp(2.2rem,4vw,3.2rem)/1 var(--display-font); font-variant-numeric:tabular-nums; }
+.capsule-example-message { font:500 clamp(.95rem,1.5vw,1.12rem)/1.45 var(--display-font); text-wrap:balance; margin:.7rem 0 .95rem; min-height:3em; overflow-wrap:anywhere; }
+.capsule-preview[data-sealed=true] .capsule-example-message { color:var(--gold); font-weight:700; }
+.capsule-preview button { display:inline-flex; align-items:center; justify-content:center; gap:.5rem; min-height:44px; width:100%; max-width:16rem; border-color:var(--gold); }
+.capsule-preview .capsule-sample-note { font-size:.72rem; margin:.6rem 0 0; color:var(--text-soft); }
+:root[data-theme=paper] .capsule-preview { --envelope-face:#c6ac78; --envelope-wing:#e3d4b3; --envelope-edge:#a99779; --seal:#285c53; background:linear-gradient(145deg,#fffdfa,#f0eee5); box-shadow:0 16px 45px rgba(35,48,44,.085); }
+:root[data-theme=paper] .capsule-preview .envelope-seal { background:#285c53; color:#fff5de; border-color:#90ada1; }
+:root[data-theme=paper] .capsule-preview .envelope-flap { background:linear-gradient(160deg,#f6e7c8,#cfb889); }
 .preferences { flex-wrap: wrap; }
 .preferences > div { max-width: 320px; margin-inline-start: auto; }
 .preferences > div button { color: var(--gold) !important; border-color: var(--rule) !important; background: transparent !important; box-shadow: none !important; }
-.features { display: grid; grid-template-columns: repeat(4,1fr); gap: 2rem; margin-top: 1.6rem; padding: 2rem 0; border-top: 1px solid var(--rule); }
+.features { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .85rem; margin-top: 1.8rem; padding: 1.8rem 0 2rem; border-top: 1px solid var(--rule); }
+.folio .features > h2 { grid-column:1/-1; font:600 clamp(1.45rem,3vw,2rem)/1.2 var(--display-font); margin:0 0 .6rem; letter-spacing:0; }
+.features article { min-width:0; padding:1rem; border:1px solid var(--rule); border-radius:.7rem; background:var(--glass); overflow-wrap:anywhere; }
+.features article:first-of-type { border-color:var(--gold); }
+.features h3 { font-size:.9rem; line-height:1.4; margin:.55rem 0 .35rem; font-weight:700; }
+.features article p { margin:0; }
 .features svg,.folio aside svg { display:inline; color: var(--gold); }
 .folio h2 { font-size: .85rem; letter-spacing: .04em; margin: .65rem 0; font-weight: bold; }
 .features p,.folio > p,.folio footer { font-size: .86rem; }
@@ -42,17 +74,22 @@
 .folio footer { flex-wrap:wrap; margin-top:1.4rem; }
 .folio a { color:inherit; text-decoration:underline; text-underline-offset:4px; }
 @media(max-width:850px) {
-  .features { grid-template-columns: repeat(2,minmax(0,1fr)); gap:1.4rem; overflow-wrap:anywhere; }
+  .features { grid-template-columns: repeat(2,minmax(0,1fr)); gap:.8rem; overflow-wrap:anywhere; }
   .preferences { justify-content:center; }
   .preferences > div { margin-inline: auto; }
 }
 @media(max-width:680px) {
   .folio header strong { font-size:1.1rem; }
   .folio label { gap:.15rem; }
-  .prologue { display:flex; flex-direction:column-reverse; text-align:center; padding:1.1rem 0; gap:.65rem; }
-  .prologue h1 { font-size:clamp(1.9rem,8vw,2.65rem); margin:.6rem 0; }
-  .heirloom { width: clamp(88px,17vh,156px); }
-  .entry { margin:1.1rem auto .45rem; }
+  .prologue { display:flex; flex-direction:column; text-align:start; padding:1.25rem 0 1.35rem; gap:1.15rem; align-items:stretch; }
+  .prologue h1 { font-size:clamp(2.15rem,9vw,3rem); margin:.55rem 0 .7rem; text-wrap:balance; }
+  .entry { margin:.9rem 0 0; max-width:none; }
+  .entry .primary-access { min-height:48px; }
+  .capsule-preview { padding:1rem; }
+  .capsule-object { min-height:105px; margin:.6rem 0 .2rem; }
+  .capsule-example-message { min-height:0; }
+  .features article { padding:.8rem; }
+  .features h3 { font-size:.85rem; }
   .preferences button { flex:1; }
   .preferences > div { max-width:none; }
 }

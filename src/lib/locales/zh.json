@@ -638,5 +638,19 @@
   "installMacHelp": "在 macOS Sonoma 或更高版本的 Safari 中，选择文件 → 添加到程序坞，或分享 → 添加到程序坞。",
   "installNoStore": "直接通过浏览器安装，方便快速访问，无需下载文件或使用应用商店。",
   "installBrowserNote": "若没有该选项，请根据设备使用 Safari、Chrome 或 Edge 打开网站。也可以继续使用网站。",
-  "installDone": "知道了"
+  "installDone": "知道了",
+  "landingCapsuleKicker": "数字时间胶囊",
+  "landingCapsuleHeading": "今天留下一封信，让未来发现它。",
+  "landingCapsuleIntro": "写下留言，将其封存并选择可以开启的年份。把你的话语、回忆和建议传递给未来的人。",
+  "landingDemoHint": "使用虚构数据体验演示，无需账户。",
+  "landingSampleLabel": "互动示例",
+  "landingSampleMessage": "致读到这封信的人：永远保持好奇心。",
+  "landingSampleSeal": "封存此示例",
+  "landingSampleReset": "重置示例",
+  "landingSampleSealed": "示例已封存，留言已隐藏。",
+  "landingSampleNotice": "此示例不会保存或发送。",
+  "landingFeatureHeading": "更多传承方式",
+  "landingCapsuleFeatureDesc": "写下留言，封存并选择开启年份。",
+  "landingOriginsDesc": "探索家族起源、人生轨迹和已报告的 DNA 匹配；在双方同意下建立家庭联系。",
+  "landingPreviewNote": "独立预览：登录、家庭共享和支付功能已禁用。"
 }

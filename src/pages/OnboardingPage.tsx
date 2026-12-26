@@ -2,7 +2,7 @@ import { rememberPreference } from '../lib/preferences';
 import { useCallback, useEffect, useState } from 'react';
 import { Languages } from 'lucide-react';
 import { useStore } from '@/lib/store';
-import { OB_WORDS, LANGS, t, type LangCode } from '@/lib/i18n';
+import { LANGS, t, type LangCode } from '@/lib/i18n';
 import './onboarding.css';
 
 export default function OnboardingPage() {
@@ -50,8 +50,8 @@ export default function OnboardingPage() {
           </svg>
         </div>
         <span className="welcome-brand">LegacyChain</span>
-        <h1 id="welcome-title">{OB_WORDS[lang]}</h1>
-        <p>{t('obSub', lang)}</p>
+        <h1 id="welcome-title">{t('landingCapsuleKicker',lang)}</h1>
+        <p>{t('landingCapsuleHeading',lang)}</p>
         <button type="button" className="welcome-continue" onClick={finish}>{t('guestProceed',lang)}</button>
       </section>
     </main>

@@ -638,5 +638,19 @@
   "installMacHelp": "في Safari على macOS Sonoma أو أحدث، اختر ملف ← إضافة إلى Dock، أو مشاركة ← إضافة إلى Dock.",
   "installNoStore": "ثبّت التطبيق من المتصفح للوصول السريع. لا حاجة إلى تنزيل ملف أو استخدام متجر التطبيقات.",
   "installBrowserNote": "إذا لم يظهر الخيار، افتح الموقع في Safari أو Chrome أو Edge حسب جهازك. يمكنك أيضًا متابعة استخدام الموقع.",
-  "installDone": "تم"
+  "installDone": "تم",
+  "landingCapsuleKicker": "كبسولات زمنية رقمية",
+  "landingCapsuleHeading": "اترك رسالة اليوم. ودع المستقبل يكتشفها.",
+  "landingCapsuleIntro": "اكتب رسالة واختمها واختر السنة التي يمكن فتحها فيها. انقل كلماتك وذكرياتك ونصائحك إلى أناس الغد.",
+  "landingDemoHint": "استكشف العرض التجريبي ببيانات وهمية دون حساب.",
+  "landingSampleLabel": "مثال تفاعلي",
+  "landingSampleMessage": "إلى من يقرأ هذا: لا تتوقف عن حب الاستطلاع.",
+  "landingSampleSeal": "اختم هذا المثال",
+  "landingSampleReset": "إعادة ضبط المثال",
+  "landingSampleSealed": "تم ختم المثال. الرسالة مخفية.",
+  "landingSampleNotice": "لا يتم حفظ هذا المثال أو إرساله.",
+  "landingFeatureHeading": "طرق أخرى لترك إرث",
+  "landingCapsuleFeatureDesc": "اكتب الرسالة واختمها واختر سنة فتحها.",
+  "landingOriginsDesc": "استكشف الأصول ومسارات الحياة وتطابقات الحمض النووي المبلّغ عنها، واربط العائلات بموافقة متبادلة.",
+  "landingPreviewNote": "معاينة معزولة: تسجيل الدخول والمشاركة العائلية والمدفوعات معطلة."
 }

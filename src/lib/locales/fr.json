@@ -638,5 +638,19 @@
   "installMacHelp": "Dans Safari sur macOS Sonoma ou version ultérieure, choisissez Fichier → Ajouter au Dock, ou Partager → Ajouter au Dock.",
   "installNoStore": "Installez depuis votre navigateur pour un accès rapide. Aucun téléchargement ni store nécessaire.",
   "installBrowserNote": "Si l’option n’apparaît pas, ouvrez le site dans Safari, Chrome ou Edge selon votre appareil. Vous pouvez aussi continuer sur le site.",
-  "installDone": "Compris"
+  "installDone": "Compris",
+  "landingCapsuleKicker": "Capsules temporelles numériques",
+  "landingCapsuleHeading": "Laissez un message aujourd’hui. Que demain le découvre.",
+  "landingCapsuleIntro": "Écrivez un message, scellez-le et choisissez son année d’ouverture. Transmettez vos mots, vos souvenirs et vos conseils aux personnes de demain.",
+  "landingDemoHint": "Explorez la démo avec des données fictives, sans compte.",
+  "landingSampleLabel": "Exemple interactif",
+  "landingSampleMessage": "À qui lira ceci : ne cessez jamais d’être curieux.",
+  "landingSampleSeal": "Sceller cet exemple",
+  "landingSampleReset": "Réinitialiser l’exemple",
+  "landingSampleSealed": "Exemple scellé. Le message est masqué.",
+  "landingSampleNotice": "Cet exemple n’est ni enregistré ni envoyé.",
+  "landingFeatureHeading": "D’autres façons de transmettre",
+  "landingCapsuleFeatureDesc": "Écrivez, scellez et choisissez une année d’ouverture.",
+  "landingOriginsDesc": "Explorez vos origines, vos parcours et vos correspondances ADN déclarées ; reliez les familles avec leur consentement mutuel.",
+  "landingPreviewNote": "Aperçu isolé : connexion, partage familial et paiements désactivés."
 }

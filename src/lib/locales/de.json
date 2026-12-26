@@ -638,5 +638,19 @@
   "installMacHelp": "Wähle in Safari ab macOS Sonoma Ablage → Zum Dock hinzufügen oder Teilen → Zum Dock hinzufügen.",
   "installNoStore": "Installiere die App direkt im Browser für schnellen Zugriff. Kein Download und kein App Store erforderlich.",
   "installBrowserNote": "Wenn die Option fehlt, öffne die Website je nach Gerät in Safari, Chrome oder Edge. Du kannst die Website auch weiter nutzen.",
-  "installDone": "Verstanden"
+  "installDone": "Verstanden",
+  "landingCapsuleKicker": "Digitale Zeitkapseln",
+  "landingCapsuleHeading": "Hinterlasse heute eine Botschaft. Lass die Zukunft sie entdecken.",
+  "landingCapsuleIntro": "Schreibe eine Botschaft, versiegle sie und wähle das Jahr, in dem sie geöffnet werden kann. Gib deine Worte, Erinnerungen und Ratschläge an die Menschen von morgen weiter.",
+  "landingDemoHint": "Entdecke die Demo mit Beispieldaten, ohne Konto.",
+  "landingSampleLabel": "Interaktives Beispiel",
+  "landingSampleMessage": "Wer das liest: Bleib immer neugierig.",
+  "landingSampleSeal": "Beispiel versiegeln",
+  "landingSampleReset": "Beispiel zurücksetzen",
+  "landingSampleSealed": "Beispiel versiegelt. Die Botschaft ist verborgen.",
+  "landingSampleNotice": "Dieses Beispiel wird weder gespeichert noch gesendet.",
+  "landingFeatureHeading": "Weitere Wege, etwas zu hinterlassen",
+  "landingCapsuleFeatureDesc": "Schreiben, versiegeln und ein Öffnungsjahr wählen.",
+  "landingOriginsDesc": "Entdecke Herkunft, Lebenswege und gemeldete DNA-Übereinstimmungen; verbinde Familien mit gegenseitiger Zustimmung.",
+  "landingPreviewNote": "Isolierte Vorschau: Anmeldung, Teilen mit der Familie und Zahlungen sind deaktiviert."
 }

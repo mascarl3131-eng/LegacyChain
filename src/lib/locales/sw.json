@@ -638,5 +638,19 @@
   "installMacHelp": "Katika Safari kwenye macOS Sonoma au mpya zaidi, chagua Faili → Ongeza kwenye Dock, au Shiriki → Ongeza kwenye Dock.",
   "installNoStore": "Sakinisha moja kwa moja kutoka kwenye kivinjari ili kufikia haraka. Huhitaji kupakua faili au kutumia duka la programu.",
   "installBrowserNote": "Chaguo lisipoonekana, fungua tovuti katika Safari, Chrome au Edge kulingana na kifaa chako. Unaweza kuendelea kutumia tovuti.",
-  "installDone": "Nimeelewa"
+  "installDone": "Nimeelewa",
+  "landingCapsuleKicker": "Vidonge vya muda vya kidijitali",
+  "landingCapsuleHeading": "Acha ujumbe leo. Wakati ujao uugundue.",
+  "landingCapsuleIntro": "Andika ujumbe, uufunge na uchague mwaka wa kuufungua. Wafikishie watu wa kesho maneno, kumbukumbu na ushauri wako.",
+  "landingDemoHint": "Jaribu onyesho kwa data za mfano, bila akaunti.",
+  "landingSampleLabel": "Mfano wa kujaribu",
+  "landingSampleMessage": "Kwa yeyote atakayesoma haya: usiache kuwa mdadisi.",
+  "landingSampleSeal": "Funga mfano huu",
+  "landingSampleReset": "Weka upya mfano",
+  "landingSampleSealed": "Mfano umefungwa. Ujumbe umefichwa.",
+  "landingSampleNotice": "Mfano huu hauhifadhiwi wala kutumwa.",
+  "landingFeatureHeading": "Njia nyingine za kuacha urithi",
+  "landingCapsuleFeatureDesc": "Andika, funga na uchague mwaka wa kufungua.",
+  "landingOriginsDesc": "Chunguza asili, safari za maisha na ulinganifu wa DNA ulioripotiwa; unganisha familia kwa ridhaa ya pande zote.",
+  "landingPreviewNote": "Onyesho lililotengwa: kuingia, kushiriki na familia na malipo kumezimwa."
 }

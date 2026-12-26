@@ -546,5 +546,19 @@
   "installMacHelp": "In Safari on macOS Sonoma or later, choose File → Add to Dock, or Share → Add to Dock.",
   "installNoStore": "Install from your browser for quick access. No download or app store is required.",
   "installBrowserNote": "If the option is missing, open this site in Safari, Chrome or Edge as appropriate. You can also keep using the website.",
-  "installDone": "Done"
+  "installDone": "Done",
+  "landingCapsuleKicker": "Digital time capsules",
+  "landingCapsuleHeading": "Leave a message today. Let the future discover it.",
+  "landingCapsuleIntro": "Write a message, seal it and choose the year it can be opened. Pass on your words, memories and advice to the people of tomorrow.",
+  "landingDemoHint": "Explore the demo with sample data, no account needed.",
+  "landingSampleLabel": "Interactive example",
+  "landingSampleMessage": "To whoever reads this: never stop being curious.",
+  "landingSampleSeal": "Seal this example",
+  "landingSampleReset": "Reset example",
+  "landingSampleSealed": "Example sealed. The message is hidden.",
+  "landingSampleNotice": "This example is not saved or sent.",
+  "landingFeatureHeading": "More ways to leave a legacy",
+  "landingCapsuleFeatureDesc": "Write, seal and choose an opening year.",
+  "landingOriginsDesc": "Explore origins, journeys and reported DNA matches; connect families by mutual consent.",
+  "landingPreviewNote": "Isolated preview: sign-in, family sharing and payments are disabled."
 }

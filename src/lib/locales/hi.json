@@ -638,5 +638,19 @@
   "installMacHelp": "macOS Sonoma या नए Safari में फ़ाइल → Dock में जोड़ें या शेयर करें → Dock में जोड़ें चुनें।",
   "installNoStore": "तेज़ पहुँच के लिए ब्राउज़र से सीधे इंस्टॉल करें। फ़ाइल डाउनलोड या ऐप स्टोर की ज़रूरत नहीं है।",
   "installBrowserNote": "अगर विकल्प नहीं दिखता, तो अपने डिवाइस के अनुसार Safari, Chrome या Edge में साइट खोलें। वेबसाइट का उपयोग जारी रख सकते हैं।",
-  "installDone": "समझ गया"
+  "installDone": "समझ गया",
+  "landingCapsuleKicker": "डिजिटल टाइम कैप्सूल",
+  "landingCapsuleHeading": "आज एक संदेश छोड़ें। भविष्य उसे खोजे।",
+  "landingCapsuleIntro": "एक संदेश लिखें, उसे सील करें और वह वर्ष चुनें जब इसे खोला जा सके। अपने शब्द, यादें और सलाह भविष्य के लोगों तक पहुँचाएँ।",
+  "landingDemoHint": "बिना खाते के काल्पनिक डेटा के साथ डेमो देखें।",
+  "landingSampleLabel": "इंटरैक्टिव उदाहरण",
+  "landingSampleMessage": "इसे पढ़ने वाले के लिए: जिज्ञासु रहना कभी न छोड़ें।",
+  "landingSampleSeal": "इस उदाहरण को सील करें",
+  "landingSampleReset": "उदाहरण रीसेट करें",
+  "landingSampleSealed": "उदाहरण सील हो गया। संदेश छिपा है।",
+  "landingSampleNotice": "यह उदाहरण सहेजा या भेजा नहीं जाता।",
+  "landingFeatureHeading": "विरासत छोड़ने के और तरीके",
+  "landingCapsuleFeatureDesc": "लिखें, सील करें और खोलने का वर्ष चुनें।",
+  "landingOriginsDesc": "मूल, जीवन यात्राएँ और रिपोर्ट किए गए डीएनए मिलान देखें; आपसी सहमति से परिवारों को जोड़ें।",
+  "landingPreviewNote": "अलग पूर्वावलोकन: साइन-इन, पारिवारिक साझा करना और भुगतान बंद हैं।"
 }

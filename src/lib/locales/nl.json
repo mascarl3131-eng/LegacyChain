@@ -638,5 +638,19 @@
   "installMacHelp": "Kies in Safari op macOS Sonoma of nieuwer Archief → Voeg toe aan Dock, of Deel → Voeg toe aan Dock.",
   "installNoStore": "Installeer rechtstreeks vanuit je browser voor snelle toegang. Geen download of appstore nodig.",
   "installBrowserNote": "Als de optie ontbreekt, open de site in Safari, Chrome of Edge afhankelijk van je apparaat. Je kunt de website ook blijven gebruiken.",
-  "installDone": "Begrepen"
+  "installDone": "Begrepen",
+  "landingCapsuleKicker": "Digitale tijdcapsules",
+  "landingCapsuleHeading": "Laat vandaag een bericht achter. Laat de toekomst het ontdekken.",
+  "landingCapsuleIntro": "Schrijf een bericht, verzegel het en kies het jaar waarin het geopend kan worden. Geef je woorden, herinneringen en adviezen door aan de mensen van morgen.",
+  "landingDemoHint": "Verken de demo met fictieve gegevens, zonder account.",
+  "landingSampleLabel": "Interactief voorbeeld",
+  "landingSampleMessage": "Aan wie dit leest: blijf altijd nieuwsgierig.",
+  "landingSampleSeal": "Verzegel dit voorbeeld",
+  "landingSampleReset": "Voorbeeld herstellen",
+  "landingSampleSealed": "Voorbeeld verzegeld. Het bericht is verborgen.",
+  "landingSampleNotice": "Dit voorbeeld wordt niet opgeslagen of verzonden.",
+  "landingFeatureHeading": "Meer manieren om iets na te laten",
+  "landingCapsuleFeatureDesc": "Schrijf, verzegel en kies een openingsjaar.",
+  "landingOriginsDesc": "Verken herkomst, levensreizen en gemelde DNA-matches; verbind families met wederzijdse toestemming.",
+  "landingPreviewNote": "Afgesloten voorvertoning: inloggen, delen met familie en betalingen zijn uitgeschakeld."
 }

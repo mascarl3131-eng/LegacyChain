@@ -638,5 +638,19 @@
   "installMacHelp": "In Safari su macOS Sonoma o successivo, scegli File → Aggiungi al Dock, oppure Condividi → Aggiungi al Dock.",
   "installNoStore": "Installa direttamente dal browser per un accesso rapido. Non servono download né app store.",
   "installBrowserNote": "Se l’opzione non appare, apri il sito in Safari, Chrome o Edge secondo il dispositivo. Puoi anche continuare a usare il sito.",
-  "installDone": "Capito"
+  "installDone": "Capito",
+  "landingCapsuleKicker": "Capsule del tempo digitali",
+  "landingCapsuleHeading": "Lascia un messaggio oggi. Che il futuro lo scopra.",
+  "landingCapsuleIntro": "Scrivi un messaggio, sigillalo e scegli l’anno in cui potrà essere aperto. Trasmetti parole, ricordi e consigli alle persone di domani.",
+  "landingDemoHint": "Esplora la demo con dati fittizi, senza account.",
+  "landingSampleLabel": "Esempio interattivo",
+  "landingSampleMessage": "A chi leggerà: non smettere mai di essere curioso.",
+  "landingSampleSeal": "Sigilla questo esempio",
+  "landingSampleReset": "Reimposta esempio",
+  "landingSampleSealed": "Esempio sigillato. Il messaggio è nascosto.",
+  "landingSampleNotice": "Questo esempio non viene salvato né inviato.",
+  "landingFeatureHeading": "Altri modi per lasciare un’eredità",
+  "landingCapsuleFeatureDesc": "Scrivi, sigilla e scegli un anno di apertura.",
+  "landingOriginsDesc": "Esplora origini, percorsi e corrispondenze del DNA dichiarate; collega famiglie con il consenso reciproco.",
+  "landingPreviewNote": "Anteprima isolata: accesso, condivisione familiare e pagamenti disattivati."
 }

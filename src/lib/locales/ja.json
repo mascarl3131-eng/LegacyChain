@@ -638,5 +638,19 @@
   "installMacHelp": "macOS Sonoma以降のSafariで、ファイル → Dockに追加、または共有 → Dockに追加を選びます。",
   "installNoStore": "ブラウザから直接インストールできます。ファイルのダウンロードやアプリストアは不要です。",
   "installBrowserNote": "選択肢が表示されない場合は、端末に応じてSafari、Chrome、Edgeでサイトを開いてください。Webサイトのまま使うこともできます。",
-  "installDone": "了解"
+  "installDone": "了解",
+  "landingCapsuleKicker": "デジタルタイムカプセル",
+  "landingCapsuleHeading": "今日、メッセージを残す。未来が見つけるために。",
+  "landingCapsuleIntro": "メッセージを書いて封印し、開封できる年を選びましょう。言葉、思い出、助言を未来の人へ届けましょう。",
+  "landingDemoHint": "サンプルデータでデモを体験できます。アカウントは不要です。",
+  "landingSampleLabel": "体験用サンプル",
+  "landingSampleMessage": "このメッセージを読む人へ。好奇心を忘れないでください。",
+  "landingSampleSeal": "サンプルを封印する",
+  "landingSampleReset": "サンプルをリセット",
+  "landingSampleSealed": "サンプルを封印しました。メッセージは非表示です。",
+  "landingSampleNotice": "このサンプルは保存も送信もされません。",
+  "landingFeatureHeading": "未来に残すためのその他の方法",
+  "landingCapsuleFeatureDesc": "メッセージを書いて封印し、開封年を選択。",
+  "landingOriginsDesc": "ルーツ、人生の軌跡、申告されたDNAマッチを探索し、双方の同意で家族をつなぎます。",
+  "landingPreviewNote": "独立したプレビューです。ログイン、家族間の共有、決済は無効です。"
 }
