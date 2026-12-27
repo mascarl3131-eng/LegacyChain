@@ -32,6 +32,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const audience = params.get('audience');
     const year = Number(params.get('year') || 0);
     const search = params.get('search')?.trim();
+    const openedCapsules = params.get('capsules') === 'opened';
     const sort = params.get('sort') === 'oldest' ? 'oldest' : params.get('sort') === 'popular' ? 'popular' : 'newest';
 
     let query = admin
@@ -41,6 +42,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       .eq('status', 'published')
       .or(user ? `unlock_year.is.null,unlock_year.lte.${currentYear},author_id.eq.${user.id}` : `unlock_year.is.null,unlock_year.lte.${currentYear}`);
 
+    if (openedCapsules) query = query.not('unlock_year', 'is', null).lte('unlock_year', currentYear);
     if (country) query = query.eq('country', country);
     if (emotion && ALLOWED_EMOTIONS.has(emotion)) query = query.eq('emotion', emotion);
     if (audience && ALLOWED_AUDIENCES.has(audience)) query = query.eq('audience', audience);
@@ -49,14 +51,17 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     }
     if (search) query = query.or(`message.ilike.%${search.replace(/,/g, ' ')}%,country.ilike.%${search.replace(/,/g, ' ')}%`);
     if (sort === 'popular') query = query.order('reaction_count', { ascending: false }).order('created_at', { ascending: false });
-    else query = query.order('created_at', { ascending: sort === 'oldest' });
+    else if (openedCapsules) query = query.order('unlock_year', { ascending: sort === 'oldest' }).order('created_at', { ascending: sort === 'oldest' }).order('id', {ascending:true});
+    else query = query.order('created_at', { ascending: sort === 'oldest' }).order('id',{ascending:true});
 
     const { data, count, error } = await query.range(offset, offset + perPage - 1);
     if (error) return res.status(500).json({ error: error.message });
 
-    const [{ data: countryRows }, { data: yearRows }] = await Promise.all([
+    const [{ data: countryRows }, { data: yearRows }, sealed, opened] = await Promise.all([
       admin.rpc('humanity_country_counts'),
       admin.rpc('humanity_year_counts'),
+      admin.from('humanity_messages').select('id',{count:'exact',head:true}).eq('visibility','public').eq('status','published').gt('unlock_year',currentYear),
+      admin.from('humanity_messages').select('id',{count:'exact',head:true}).eq('visibility','public').eq('status','published').lte('unlock_year',currentYear),
     ]);
     const countryCounts = Object.fromEntries((countryRows || []).map((item: {country: string; message_count: number | string}) => [item.country, Number(item.message_count)]));
     const countries = Object.keys(countryCounts);
@@ -80,7 +85,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       can_edit: Boolean(user && author_id === user.id),
       can_delete: isAdmin,
     }));
-    return res.status(200).json({ messages, total: count || 0, page, perPage, countries, years, countryCounts, yearCounts });
+    return res.status(200).json({ messages, total: count || 0, page, perPage, countries, years, countryCounts, yearCounts, currentYear, capsuleCounts: {sealed: sealed.error ? null : sealed.count, opened: opened.error ? null : opened.count} });
   }
 
   if (req.method === 'POST') {
@@ -95,7 +100,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const unlockYear = body.unlockYear ? Number(body.unlockYear) : null;
     const user = await getAuthenticatedUser(req);
 
-    if (message.length < 3 || message.length > 500 || !country || !/^[A-Z]{2}$/.test(countryCode) || !ALLOWED_EMOTIONS.has(emotion) || !ALLOWED_AUDIENCES.has(audience) || (unlockYear !== null && (unlockYear < 1900 || unlockYear > 2300))) {
+    if (message.length < 3 || message.length > 500 || !country || !/^[A-Z]{2}$/.test(countryCode) || !ALLOWED_EMOTIONS.has(emotion) || !ALLOWED_AUDIENCES.has(audience) || (unlockYear !== null && (!Number.isInteger(unlockYear) || unlockYear <= currentYear || unlockYear > 2300))) {
       return res.status(400).json({ error: 'Invalid voice data' });
     }
     const moderation = moderateText(message);

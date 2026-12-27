@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { Camera, Check, Edit2, FileText, Image, LockKeyhole, Mic, Plus, RotateCcw, Search, Trash2, Video, X } from 'lucide-react';
+import { Camera, Check, ChevronDown, Edit2, FileText, Image, LockKeyhole, Mic, Plus, RotateCcw, Search, Trash2, Video, X } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { useOnline } from '@/lib/connectivity';
 import { useMessageDraft } from '@/lib/messageSync';
@@ -35,6 +35,7 @@ export default function ChainTab() {
   const offline = !!session && !online;
   const storageWarning = fr ? 'Impossible de sauvegarder ce brouillon sur cet appareil.' : 'Could not save this draft on this device.';
   const [modWarn, setModWarn] = useState('');
+  const [mediaExpanded, setMediaExpanded] = useState(false);
   const photoData = photo.url;
   const audioPreviewUrl = audio.url;
   const videoPreviewUrl = video.url;
@@ -90,6 +91,9 @@ export default function ChainTab() {
   const videoStreamRef = useRef<MediaStream | null>(null);
 
   const charMax = premium ? 500 : 300;
+  const capsuleChars = msgText.length + (msgType === 'capsule' && capName.trim() ? capName.trim().length + 1 : 0);
+  const showMedia = msgType !== 'capsule' || mediaExpanded || Boolean(draft.photo || draft.audio || draft.video || isRecording || isVideoRecording || startingCapture);
+  const validCapsuleYear = Number.isInteger(Number(unlockYr)) && Number(unlockYr) > new Date().getUTCFullYear() && Number(unlockYr) <= 2300;
   const unavailable = !!session && (!activeFamilyId || (online && !familyVerified) || savingMedia || missing || mediaFailed || failed);
 
   const saveMedia = (kind: Kind, blob: Blob | null) => {
@@ -147,12 +151,12 @@ export default function ChainTab() {
     const txt = msgText.trim();
     if (!txt || saving || pending || unavailable) return;
 
-    if (msgType === 'capsule' && (capDate || Number(unlockYr) <= new Date().getUTCFullYear())) {
-      setModWarn(fr ? 'Choisissez une année future pour ouvrir la capsule le 1er janvier.' : 'Select a future year to open the capsule on January 1.');
+    if (msgType === 'capsule' && (capDate || !validCapsuleYear)) {
+      setModWarn(t('capsuleChooseYear',lang));
       return;
     }
     if (msgType === 'capsule' && capName.trim() && capName.trim().length + 1 + txt.length > charMax) {
-      setModWarn(fr ? 'Le titre et le texte dépassent la limite.' : 'The title and message exceed the character limit.');
+      setModWarn(t('capsuleLengthWarning',lang));
       return;
     }
     if (isBanned(txt)) {
@@ -175,7 +179,7 @@ export default function ChainTab() {
       id: Date.now().toString(),
       a: user?.first || t('anonymous', lang),
       y: new Date().getFullYear(),
-      text: txt,
+      text: msgType === 'capsule' && capName.trim() ? capName.trim() + '\n' + txt : txt,
       e: emo as 'hope' | 'love' | 'wisdom' | 'memory' | 'warning',
       type: msgType as 'standard' | 'birth' | 'capsule',
       lock: unlockYr ? parseInt(unlockYr) : null,
@@ -398,11 +402,16 @@ export default function ChainTab() {
           <h2 className="font-display interior-title">{t('chainTitle',lang)}</h2>
           <p className="family-album-subtitle">{t('albumSubtitle',lang)}</p>
         </div>
-        <button type="button" className="family-premium-action family-album-compose" onClick={() => {
-          const editor=document.getElementById('family-compose');
-          editor?.scrollIntoView({block:'start'});
-          editor?.querySelector<HTMLElement>('select')?.focus({preventScroll:true});
-        }}><Plus aria-hidden="true" size={19}/>{t('sealMsg',lang)}</button>
+        <div className="family-album-create-actions">
+          <button type="button" className="family-premium-action family-album-compose" disabled={pending || saving || savingMedia || mediaFailed || isRecording || isVideoRecording || startingCapture} onClick={() => {
+            edit({msgType:'capsule'});
+            requestAnimationFrame(()=>{const editor=document.getElementById('family-compose');editor?.scrollIntoView({block:'start'});editor?.querySelector<HTMLElement>('select')?.focus({preventScroll:true});});
+          }}><LockKeyhole aria-hidden="true" size={18}/>{t('capsuleCreate',lang)}</button>
+          <button type="button" className="btn-sec family-album-compose" onClick={() => {
+            const editor=document.getElementById('family-compose');
+            editor?.scrollIntoView({block:'start'});editor?.querySelector<HTMLElement>('select')?.focus({preventScroll:true});
+          }}><Plus aria-hidden="true" size={19}/>{t('sealMsg',lang)}</button>
+        </div>
       </header>
       <div className="family-album-toolbar">
         <label className="family-album-search">
@@ -481,8 +490,8 @@ export default function ChainTab() {
           {fr ? 'Abandonner cette pièce jointe' : 'Discard unsaved attachment'}
         </button>
       </div>}
-      <fieldset id="family-compose" className="glass-card" disabled={pending || saving || savingMedia || startingCapture || mediaFailed} style={{ margin: '1rem 0 0', minWidth: 0 }}>
-        <div style={{ fontSize: '.78rem', letterSpacing: '0.16em', color: '#00FFD1', marginBottom: '1rem' }}>{t('sealMsg', lang)}</div>
+      <fieldset id="family-compose" className="glass-card family-compose-editor" data-capsule={msgType === 'capsule'} disabled={pending || saving || savingMedia || startingCapture || mediaFailed} style={{ margin: '1rem 0 0', minWidth: 0 }}>
+        <div className="family-compose-heading"><h3>{t(msgType==='capsule'?'capsuleCreate':'sealMsg',lang)}</h3><span><LockKeyhole size={15} aria-hidden="true"/>{t(session?'familyVoice':'guestMode',lang)}</span></div>
 
         <div style={{ marginBottom: '0.85rem' }}>
           <label style={{ display: 'block', fontSize: '.78rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>{t('msgType', lang)}</label>
@@ -508,14 +517,15 @@ export default function ChainTab() {
 
         {msgType === 'capsule' && (
           <div className="capsule-composer">
-            <CapsuleCover message={{type:'capsule',lock:unlockYr?Number(unlockYr):null}} lang={lang}/>
+            <CapsuleCover message={{type:'capsule',lock:validCapsuleYear?Number(unlockYr):null}} lang={lang} draft/>
             <div style={{ marginBottom: '0.85rem' }}>
-              <label style={{ display: 'block', fontSize: '.78rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>{t('capName', lang)}</label>
-              <input aria-label={t('capName',lang)} type="text" className="form-input" value={capName} onChange={e => edit({ capName: e.target.value })} />
+              <label style={{ display: 'block', fontSize: '.78rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>{t('capName', lang)} ({t('optional',lang)})</label>
+              <input aria-label={t('capName',lang)} type="text" className="form-input" value={capName} maxLength={charMax-1} onChange={e => edit({ capName: e.target.value })} />
             </div>
-            <div style={{ marginBottom: '0.85rem' }}>
-              <p>{fr ? 'Ouverture le 1er janvier de l’année choisie ci-dessous.' : 'Opens on January 1 of the year selected below.'}</p>
-              {capDate && <p>{fr ? 'Ancienne date à reconfirmer' : 'Previous date to confirm'} · {capDate}</p>}
+            <div className="capsule-required-year">
+              <label>{t('unlockYr',lang)}</label>
+              <UnlockYearPicker lang={lang} value={unlockYr} required onChange={unlockYr=>{edit({unlockYr,capDate:''});setModWarn('');}}/>
+              {capDate && <p>{t('capsuleChooseYear',lang)} · {capDate}</p>}
             </div>
           </div>
         )}
@@ -523,11 +533,15 @@ export default function ChainTab() {
         <div style={{ marginBottom: '0.85rem' }}>
           <label style={{ display: 'block', fontSize: '.78rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>{t('yourMsg', lang)}</label>
           <textarea aria-label={t('yourMsg',lang)} className="form-textarea" value={msgText} onChange={e => edit({ msgText: e.target.value })} maxLength={charMax} rows={4} />
-          <div style={{ textAlign: 'right', fontSize: '.78rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
-            {msgText.length}/{charMax}
+          <div style={{ textAlign: 'right', fontSize: '.78rem', color: capsuleChars>charMax?'var(--danger)':'var(--text-muted)', marginTop: '0.2rem' }}>
+            {capsuleChars}/{charMax}
           </div>
         </div>
 
+        {msgType === 'capsule' && <button type="button" className="capsule-media-toggle" aria-expanded={showMedia} aria-controls="capsule-media-options" onClick={()=>setMediaExpanded(v=>!v)} disabled={Boolean(draft.photo || draft.audio || draft.video || isRecording || isVideoRecording || startingCapture)}>
+          <span><Image size={16} aria-hidden="true"/><Mic size={16} aria-hidden="true"/><Video size={16} aria-hidden="true"/>{t('capsuleMedia',lang)}</span><ChevronDown size={17} aria-hidden="true"/>
+        </button>}
+        <div id="capsule-media-options" hidden={!showMedia}>
         {/* Photo Upload */}
         <div style={{ marginBottom: '0.85rem' }}>
           <label style={{ display: 'block', fontSize: '.78rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>
@@ -655,6 +669,7 @@ export default function ChainTab() {
           </div>
         </div>
 
+        </div>
         {/* Emotion */}
         <div style={{ marginBottom: '0.85rem' }}>
           <label style={{ display: 'block', fontSize: '.78rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>{t('emotion', lang)}</label>
@@ -667,13 +682,13 @@ export default function ChainTab() {
           </div>
         </div>
 
-        {/* Unlock Year */}
-        <div style={{ marginBottom: '0.85rem' }}>
+        {/* Optional time lock for other messages */}
+        {msgType !== 'capsule' && <div style={{ marginBottom: '0.85rem' }}>
           <label style={{ display: 'block', fontSize: '.78rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>
-            {t('unlockYr', lang)} {msgType !== 'capsule' && <span style={{ opacity: 0.4 }}>({t('optional', lang)})</span>}
+            {t('unlockYr', lang)} <span style={{ opacity: 0.7 }}>({t('optional', lang)})</span>
           </label>
-          <UnlockYearPicker lang={lang} value={unlockYr} onChange={unlockYr => edit({ unlockYr, capDate: msgType === 'capsule' ? '' : capDate })} />
-        </div>
+          <UnlockYearPicker lang={lang} value={unlockYr} onChange={unlockYr => edit({ unlockYr, capDate })} />
+        </div>}
 
         {modWarn && (
           <div style={{ background: 'rgba(255,45,85,0.07)', border: '1px solid rgba(255,45,85,0.28)', color: '#FF2D55', fontSize: '.78rem', padding: '0.85rem', borderRadius: 8, marginTop: '0.65rem', lineHeight: 1.65, textAlign: 'center' }}>

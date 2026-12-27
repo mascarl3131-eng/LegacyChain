@@ -681,5 +681,19 @@
   "muralDeleteConfirm": "إزالة عملك الفني من معرض العائلة؟",
   "muralLoadMore": "عرض المزيد",
   "muralUndo": "تراجع",
-  "muralRedo": "إعادة"
+  "muralRedo": "إعادة",
+  "capsuleCreate": "إنشاء كبسولة زمنية",
+  "capsuleDraftNotice": "هذه المسودة لم تُختم بعد.",
+  "capsuleChooseYear": "اختر سنة فتح مستقبلية.",
+  "capsuleMedia": "صورة وصوت وفيديو (اختياري)",
+  "capsuleUtc": "1 يناير الساعة 00:00 بالتوقيت العالمي UTC",
+  "capsuleLengthWarning": "يتجاوز العنوان والرسالة الحد المسموح به للأحرف.",
+  "sealedCapsulesCount": "كبسولات مختومة",
+  "openedCapsulesCount": "كبسولات مفتوحة",
+  "voiceCapsuleOpened": "كبسولة زمنية مفتوحة",
+  "voiceCapsuleSealed": "كبسولة زمنية مختومة",
+  "capsulePostedOn": "كُتبت في",
+  "capsuleOpenedOn": "فُتحت في",
+  "capsuleOpensOn": "تُفتح في",
+  "noOpenedCapsules": "لم تُفتح أي كبسولة عامة بعد."
 }

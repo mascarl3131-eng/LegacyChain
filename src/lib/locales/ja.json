@@ -681,5 +681,19 @@
   "muralDeleteConfirm": "家族ギャラリーから自分の作品を削除しますか？",
   "muralLoadMore": "さらに表示",
   "muralUndo": "元に戻す",
-  "muralRedo": "やり直す"
+  "muralRedo": "やり直す",
+  "capsuleCreate": "タイムカプセルを作成",
+  "capsuleDraftNotice": "この下書きはまだ封印されていません。",
+  "capsuleChooseYear": "未来の開封年を選んでください。",
+  "capsuleMedia": "写真・音声・動画（任意）",
+  "capsuleUtc": "1月1日 00:00 UTC",
+  "capsuleLengthWarning": "タイトルとメッセージが文字数制限を超えています。",
+  "sealedCapsulesCount": "封印済みカプセル",
+  "openedCapsulesCount": "開封済みカプセル",
+  "voiceCapsuleOpened": "タイムカプセル開封済み",
+  "voiceCapsuleSealed": "封印済みタイムカプセル",
+  "capsulePostedOn": "作成日",
+  "capsuleOpenedOn": "開封日",
+  "capsuleOpensOn": "開封予定日",
+  "noOpenedCapsules": "公開カプセルはまだ開封されていません。"
 }

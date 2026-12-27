@@ -681,5 +681,19 @@
   "muralDeleteConfirm": "अपनी कला पारिवारिक गैलरी से हटाएँ?",
   "muralLoadMore": "और देखें",
   "muralUndo": "पूर्ववत करें",
-  "muralRedo": "फिर करें"
+  "muralRedo": "फिर करें",
+  "capsuleCreate": "टाइम कैप्सूल बनाएँ",
+  "capsuleDraftNotice": "यह मसौदा अभी सील नहीं किया गया है।",
+  "capsuleChooseYear": "खोलने के लिए भविष्य का वर्ष चुनें।",
+  "capsuleMedia": "फ़ोटो, आवाज़ और वीडियो (वैकल्पिक)",
+  "capsuleUtc": "1 जनवरी, 00:00 UTC",
+  "capsuleLengthWarning": "शीर्षक और संदेश अक्षर सीमा से अधिक हैं।",
+  "sealedCapsulesCount": "सील किए गए कैप्सूल",
+  "openedCapsulesCount": "खुले कैप्सूल",
+  "voiceCapsuleOpened": "टाइम कैप्सूल खुल गया",
+  "voiceCapsuleSealed": "सील किया गया टाइम कैप्सूल",
+  "capsulePostedOn": "लिखने की तारीख",
+  "capsuleOpenedOn": "खोलने की तारीख",
+  "capsuleOpensOn": "खुलने की तारीख",
+  "noOpenedCapsules": "अभी कोई सार्वजनिक कैप्सूल नहीं खुला है।"
 }

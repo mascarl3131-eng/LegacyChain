@@ -681,5 +681,19 @@
   "muralDeleteConfirm": "Rimuovere la tua opera dalla galleria di famiglia?",
   "muralLoadMore": "Mostra altre",
   "muralUndo": "Annulla",
-  "muralRedo": "Ripristina"
+  "muralRedo": "Ripristina",
+  "capsuleCreate": "Crea una capsula",
+  "capsuleDraftNotice": "Questa bozza non è ancora sigillata.",
+  "capsuleChooseYear": "Scegli un anno di apertura futuro.",
+  "capsuleMedia": "Foto, voce e video (facoltativi)",
+  "capsuleUtc": "1° gennaio alle 00:00 UTC",
+  "capsuleLengthWarning": "Il titolo e il messaggio superano il limite di caratteri.",
+  "sealedCapsulesCount": "Capsule sigillate",
+  "openedCapsulesCount": "Capsule aperte",
+  "voiceCapsuleOpened": "Capsula del tempo aperta",
+  "voiceCapsuleSealed": "Capsula del tempo sigillata",
+  "capsulePostedOn": "Scritta il",
+  "capsuleOpenedOn": "Aperta il",
+  "capsuleOpensOn": "Si apre il",
+  "noOpenedCapsules": "Nessuna capsula pubblica è stata ancora aperta."
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, BookOpen, Check, ChevronLeft, ChevronRight, Edit2, Feather, Flag, Globe2, Heart, MoreHorizontal, Search, Trash2, X } from 'lucide-react';
+import { ArrowDown, BookOpen, Check, ChevronLeft, ChevronRight, Edit2, Feather, Flag, Globe2, Heart, LockKeyhole, LockKeyholeOpen, MoreHorizontal, Search, Trash2, X } from 'lucide-react';
 import VoiceLandscape from '@/components/VoiceLandscape';
 import './voices-v2.css';
 import { useStore } from '@/lib/store';
@@ -44,6 +44,9 @@ export default function HumanityTab() {
   const isAdmin = session?.user.email?.toLowerCase() === 'mascarl3131@gmail.com';
   const [voices, setVoices] = useState<Voice[]>([]);
   const [total, setTotal] = useState(0);
+  const [capsuleCounts, setCapsuleCounts] = useState<{sealed:number|null;opened:number|null}>({sealed:null,opened:null});
+  const [openedOnly, setOpenedOnly] = useState(false);
+  const [serverYear, setServerYear] = useState<number|null>(null);
   const [facetCountries, setFacetCountries] = useState<string[]>([]);
   const [facetYears, setFacetYears] = useState<number[]>([]);
   const [facetCountryCounts, setFacetCountryCounts] = useState<Record<string, number>>({});
@@ -81,7 +84,8 @@ export default function HumanityTab() {
   const countryOptions = useMemo(() => getCountryOptions(lang), [lang]);
   const displayCountry = useCallback((name:string,code?:string|null) =>
     countryOptions.find(item=>code?item.code===code:item.canonicalName===name)?.name??voiceCountryLabel(name,lang,code), [countryOptions,lang]);
-  const currentYear = new Date().getFullYear();
+  const currentYear = serverYear ?? new Date().getUTCFullYear();
+  const dateFormat = useMemo(()=>new Intl.DateTimeFormat(lang,{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}),[lang]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -108,6 +112,7 @@ export default function HumanityTab() {
           perPage: String(PER_PAGE),
           sort,
         });
+        if (openedOnly) params.set('capsules','opened');
         if (debouncedQuery) params.set('search', debouncedQuery);
         if (country) params.set('country', country);
         if (year) params.set('year', year);
@@ -121,6 +126,9 @@ export default function HumanityTab() {
         if (!active) return;
         setVoices(data.messages || []);
         setTotal(data.total || 0);
+        setServerYear(Number.isInteger(data.currentYear)?data.currentYear:null);
+        const validCount=(value:unknown)=>typeof value==='number'&&Number.isSafeInteger(value)&&value>=0?value:null;
+        setCapsuleCounts({sealed:validCount(data.capsuleCounts?.sealed),opened:validCount(data.capsuleCounts?.opened)});
         setFacetCountries(data.countries || []);
         setFacetYears(data.years || []);
         setFacetCountryCounts(data.countryCounts || {});
@@ -147,6 +155,7 @@ export default function HumanityTab() {
           acc[item.country] = (acc[item.country] || 0) + 1;
           return acc;
         }, {}));
+        setCapsuleCounts({sealed:null,opened:null});setServerYear(null);
         setSampleMode(true);
       } finally {
         if (active) setLoading(false);
@@ -154,13 +163,31 @@ export default function HumanityTab() {
     };
     void loadVoices();
     return () => { active = false; };
-  }, [audience, country, debouncedQuery, emotion, lang, page, session, sort, year, voicesRevision]);
+  }, [audience, country, debouncedQuery, emotion, lang, page, session, sort, year, voicesRevision, openedOnly]);
+
+  useEffect(()=>{
+    if(import.meta.env.MODE==='demo')return;
+    let timer:number;
+    let lastYear=new Date().getUTCFullYear();
+    const refresh=()=>setVoicesRevision(v=>v+1);
+    const schedule=()=>{
+      const now = new Date();
+      const year=now.getUTCFullYear();
+      if (year!==lastYear) {lastYear=year;refresh();}
+      const boundary=Date.UTC(year+1,0,1);
+      timer=window.setTimeout(schedule,Math.max(1000,Math.min(86400000,boundary-now.getTime()+1000)));
+    };
+    const onVisibility=()=>{if(document.visibilityState==='visible')refresh();};
+    schedule();document.addEventListener('visibilitychange',onVisibility);
+    return()=>{window.clearTimeout(timer);document.removeEventListener('visibilitychange',onVisibility)};
+  },[]);
 
   const filtered = useMemo(() => {
     if (!sampleMode) return voices;
     const result = voices.filter(item => {
       const haystack = `${item.display_name} ${item.country} ${displayCountry(item.country,item.country_code)} ${item.message}`.toLocaleLowerCase();
-      return (!query || haystack.includes(query.toLocaleLowerCase()))
+      return (!openedOnly || (item.unlock_year!=null&&item.unlock_year<=currentYear))
+        && (!query || haystack.includes(query.toLocaleLowerCase()))
         && (!country || item.country === country)
         && (!year || new Date(item.created_at).getFullYear() === Number(year))
         && (!emotion || item.emotion === emotion)
@@ -171,7 +198,7 @@ export default function HumanityTab() {
       : sort === 'oldest'
         ? +new Date(a.created_at) - +new Date(b.created_at)
         : +new Date(b.created_at) - +new Date(a.created_at));
-  }, [audience, country, emotion, query, sampleMode, sort, voices, year, displayCountry]);
+  }, [audience, country, emotion, query, sampleMode, sort, voices, year, displayCountry, openedOnly, currentYear]);
   const effectiveTotal = sampleMode ? filtered.length : total;
   const pageCount = Math.max(1, Math.ceil(effectiveTotal / PER_PAGE));
   const displayed = sampleMode ? filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE) : filtered;
@@ -185,6 +212,11 @@ export default function HumanityTab() {
     window.history.replaceState({}, '', url);
   };
 
+  const selectCapsules = (opened:boolean)=>{
+    setOpenedOnly(opened);setPage(1);setSort('newest');setYear('');setCountry('');setViewMode('all');setQuery('');setDebouncedQuery('');setEmotion('');setAudience('');
+    const url=new URL(window.location.href);url.searchParams.delete('voiceCountry');window.history.replaceState({},'',url);
+    jump(feed.current);
+  };
   const selectView = (next: 'all' | 'country' | 'year') => {
     setViewMode(next);
     setPage(1);
@@ -330,6 +362,10 @@ export default function HumanityTab() {
             <span>{facetCountries.length} {t('countries', lang)}</span>
           </div>
         </div>
+        {!sampleMode && <div className="humanity-capsule-overview">
+          <div className="humanity-capsule-count" aria-label={t('sealedCapsulesCount',lang)}><LockKeyhole size={18} aria-hidden="true"/><strong>{capsuleCounts.sealed===null?'—':new Intl.NumberFormat(lang).format(capsuleCounts.sealed)}</strong><span>{t('sealedCapsulesCount',lang)}</span></div>
+          <button type="button" className="humanity-capsule-count opened" aria-pressed={openedOnly} onClick={()=>selectCapsules(!openedOnly)}><LockKeyholeOpen size={18} aria-hidden="true"/><strong>{capsuleCounts.opened===null?'—':new Intl.NumberFormat(lang).format(capsuleCounts.opened)}</strong><span>{t('openedCapsulesCount',lang)}</span><ArrowDown size={14} aria-hidden="true"/></button>
+        </div>}
       </header>
       {sampleMode && <p className="voice-sample">{t('sampleVoicesNotice', lang)}</p>}
 
@@ -402,15 +438,20 @@ export default function HumanityTab() {
       <div className="voice-feed" ref={feed} tabIndex={-1} role="region" aria-label={t('navHumanity',lang)}>
         <button type="button" className="voice-write-link" onClick={()=>jump(composer.current)}><Feather size={16} aria-hidden="true"/>{t('leaveVoice',lang)}</button>
         {sampleMode && <p className="voice-sample">{t('sampleVoicesNotice',lang)}</p>}
+        {openedOnly&&<div className="opened-capsule-filter"><strong>{t('openedCapsulesCount',lang)}</strong><button type="button" className="btn-sec" onClick={()=>selectCapsules(false)}>{t('viewAllVoices',lang)}</button></div>}
+        {openedOnly&&!loading&&displayed.length===0&&<p className="voice-sample">{t('noOpenedCapsules',lang)}</p>}
         {loading ? <div className="glass-card" style={{ textAlign: 'center' }}>{t('loadingVoices', lang)}</div> : displayed.map(voice => {
+          const capsuleState=voice.unlock_year!=null?(voice.unlock_year<=currentYear?'opened':'sealed'):'none';
+          const opening=voice.unlock_year!=null?dateFormat.format(new Date(Date.UTC(voice.unlock_year,0,1))):null;
+          const posted=dateFormat.format(new Date(voice.created_at));
           const activeReaction = Boolean(voice.viewer_liked);
           const canDeleteVoice = Boolean(voice.can_delete || isAdmin);
           return (
-            <article key={voice.id} className="glass-card voice-card">
+            <article key={voice.id} className="glass-card voice-card" data-capsule-state={capsuleState}>
               <header className="voice-card-header">
                 <div className="voice-card-identity">
                   <div className="voice-author">{voice.show_profile ? voice.display_name : displayCountry(voice.country,voice.country_code)}</div>
-                  <div className="voice-meta">{new Date(voice.created_at).toLocaleDateString(lang)} · {t(AUDIENCE_KEYS[voice.audience] || 'toFuture', lang)}</div>
+                  <div className="voice-meta">{capsuleState==='none'&&<>{posted} · </>}{t(AUDIENCE_KEYS[voice.audience] || 'toFuture', lang)}</div>
                 </div>
                 <span className="voice-emotion">{t(`e${voice.emotion[0].toUpperCase()}${voice.emotion.slice(1)}`, lang)}</span>
                 {(voice.can_edit || canDeleteVoice) && editingVoiceId !== voice.id && (
@@ -423,6 +464,10 @@ export default function HumanityTab() {
                   </details>
                 )}
               </header>
+              {opening&&<div className="voice-capsule-dates" data-state={capsuleState}>
+                <div className="voice-capsule-label">{capsuleState==='opened'?<LockKeyholeOpen size={19} aria-hidden="true"/>:<LockKeyhole size={19} aria-hidden="true"/>}<strong>{t(capsuleState==='opened'?'voiceCapsuleOpened':'voiceCapsuleSealed',lang)}</strong>{capsuleState==='sealed'&&<small>{t('capsulePreview',lang)}</small>}</div>
+                <dl><div><dt>{t('capsulePostedOn',lang)}</dt><dd>{posted}</dd></div><div><dt>{t(capsuleState==='opened'?'capsuleOpenedOn':'capsuleOpensOn',lang)}</dt><dd>{opening}</dd></div></dl>
+              </div>}
               {editingVoiceId === voice.id ? (
                 <div style={{ margin: '.65rem 0' }}>
                   <textarea className="form-textarea" value={editingVoiceText} onChange={event => setEditingVoiceText(event.target.value)} maxLength={500} />
@@ -435,7 +480,6 @@ export default function HumanityTab() {
               ) : (
                 <VoiceTranslation key={JSON.stringify([voice.id,voice.message,voice.language,lang,sampleMode])} text={voice.message} source={voice.language} lang={lang} demoTranslation={sampleMode?(voice.demoTranslation??voice.message):undefined} />
               )}
-              {voice.unlock_year && <div style={{ fontSize: '.56rem', color: 'rgba(239,246,255,.34)', marginTop: '-.2rem', marginBottom: '.55rem' }}>🔒 {t('sealedUntil', lang)} {voice.unlock_year}</div>}
               <div className="voice-actions">
                 <button type="button" className="voice-like" aria-pressed={activeReaction}
                   aria-disabled={Boolean(busyLikes[voice.id])} data-burst={burst === voice.id && activeReaction}

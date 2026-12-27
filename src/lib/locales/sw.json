@@ -681,5 +681,19 @@
   "muralDeleteConfirm": "Ondoa kazi yako kwenye matunzio ya familia?",
   "muralLoadMore": "Onyesha zaidi",
   "muralUndo": "Tendua",
-  "muralRedo": "Rudia"
+  "muralRedo": "Rudia",
+  "capsuleCreate": "Unda kapsuli ya muda",
+  "capsuleDraftNotice": "Rasimu hii bado haijafungwa.",
+  "capsuleChooseYear": "Chagua mwaka wa kufungua wa baadaye.",
+  "capsuleMedia": "Picha, sauti na video (hiari)",
+  "capsuleUtc": "Januari 1, 00:00 UTC",
+  "capsuleLengthWarning": "Kichwa na ujumbe vimezidi kikomo cha herufi.",
+  "sealedCapsulesCount": "Kapsuli zilizofungwa",
+  "openedCapsulesCount": "Kapsuli zilizofunguliwa",
+  "voiceCapsuleOpened": "Kapsuli ya muda imefunguliwa",
+  "voiceCapsuleSealed": "Kapsuli ya muda iliyofungwa",
+  "capsulePostedOn": "Iliandikwa",
+  "capsuleOpenedOn": "Ilifunguliwa",
+  "capsuleOpensOn": "Itafunguliwa",
+  "noOpenedCapsules": "Hakuna kapsuli ya umma iliyofunguliwa bado."
 }

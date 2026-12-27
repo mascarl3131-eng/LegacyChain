@@ -681,5 +681,19 @@
   "muralDeleteConfirm": "가족 갤러리에서 내 작품을 삭제할까요?",
   "muralLoadMore": "더 보기",
   "muralUndo": "실행 취소",
-  "muralRedo": "다시 실행"
+  "muralRedo": "다시 실행",
+  "capsuleCreate": "타임캡슐 만들기",
+  "capsuleDraftNotice": "이 초안은 아직 봉인되지 않았습니다.",
+  "capsuleChooseYear": "미래의 개봉 연도를 선택하세요.",
+  "capsuleMedia": "사진, 음성 및 동영상(선택 사항)",
+  "capsuleUtc": "1월 1일 00:00 UTC",
+  "capsuleLengthWarning": "제목과 메시지가 글자 수 제한을 초과했습니다.",
+  "sealedCapsulesCount": "봉인된 캡슐",
+  "openedCapsulesCount": "개봉된 캡슐",
+  "voiceCapsuleOpened": "타임캡슐 개봉됨",
+  "voiceCapsuleSealed": "봉인된 타임캡슐",
+  "capsulePostedOn": "작성일",
+  "capsuleOpenedOn": "개봉일",
+  "capsuleOpensOn": "개봉 예정일",
+  "noOpenedCapsules": "아직 개봉된 공개 캡슐이 없습니다."
 }

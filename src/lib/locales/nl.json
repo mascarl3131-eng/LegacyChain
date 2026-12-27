@@ -681,5 +681,19 @@
   "muralDeleteConfirm": "Jouw kunstwerk uit de familiegalerij verwijderen?",
   "muralLoadMore": "Meer tonen",
   "muralUndo": "Ongedaan maken",
-  "muralRedo": "Opnieuw"
+  "muralRedo": "Opnieuw",
+  "capsuleCreate": "Maak een tijdcapsule",
+  "capsuleDraftNotice": "Dit concept is nog niet verzegeld.",
+  "capsuleChooseYear": "Kies een toekomstig openingsjaar.",
+  "capsuleMedia": "Foto, stem en video (optioneel)",
+  "capsuleUtc": "1 januari om 00:00 UTC",
+  "capsuleLengthWarning": "De titel en het bericht overschrijden de tekenlimiet.",
+  "sealedCapsulesCount": "Verzegelde capsules",
+  "openedCapsulesCount": "Geopende capsules",
+  "voiceCapsuleOpened": "Tijdcapsule geopend",
+  "voiceCapsuleSealed": "Verzegelde tijdcapsule",
+  "capsulePostedOn": "Geschreven op",
+  "capsuleOpenedOn": "Geopend op",
+  "capsuleOpensOn": "Opent op",
+  "noOpenedCapsules": "Er is nog geen openbare tijdcapsule geopend."
 }

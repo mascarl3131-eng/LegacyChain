@@ -589,5 +589,19 @@
   "muralDeleteConfirm": "Remove your artwork from the family gallery?",
   "muralLoadMore": "Load more",
   "muralUndo": "Undo",
-  "muralRedo": "Redo"
+  "muralRedo": "Redo",
+  "capsuleCreate": "Create a capsule",
+  "capsuleDraftNotice": "This draft is not sealed yet.",
+  "capsuleChooseYear": "Choose a future opening year.",
+  "capsuleMedia": "Photo, voice and video (optional)",
+  "capsuleUtc": "January 1, 00:00 UTC",
+  "capsuleLengthWarning": "The title and message exceed the character limit.",
+  "sealedCapsulesCount": "Sealed capsules",
+  "openedCapsulesCount": "Opened capsules",
+  "voiceCapsuleOpened": "Time capsule opened",
+  "voiceCapsuleSealed": "Sealed time capsule",
+  "capsulePostedOn": "Written on",
+  "capsuleOpenedOn": "Opened on",
+  "capsuleOpensOn": "Opens on",
+  "noOpenedCapsules": "No public capsules have opened yet."
 }

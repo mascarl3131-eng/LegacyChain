@@ -681,5 +681,19 @@
   "muralDeleteConfirm": "从家庭画廊移除你的画作？",
   "muralLoadMore": "加载更多",
   "muralUndo": "撤销",
-  "muralRedo": "重做"
+  "muralRedo": "重做",
+  "capsuleCreate": "创建时间胶囊",
+  "capsuleDraftNotice": "此草稿尚未封存。",
+  "capsuleChooseYear": "请选择未来的开启年份。",
+  "capsuleMedia": "照片、语音和视频（可选）",
+  "capsuleUtc": "1月1日 00:00 UTC",
+  "capsuleLengthWarning": "标题和内容超过字符限制。",
+  "sealedCapsulesCount": "已封存的胶囊",
+  "openedCapsulesCount": "已开启的胶囊",
+  "voiceCapsuleOpened": "时间胶囊已开启",
+  "voiceCapsuleSealed": "时间胶囊已封存",
+  "capsulePostedOn": "撰写日期",
+  "capsuleOpenedOn": "开启日期",
+  "capsuleOpensOn": "预定开启日期",
+  "noOpenedCapsules": "尚无公开时间胶囊开启。"
 }
