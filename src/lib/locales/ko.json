@@ -695,5 +695,14 @@
   "capsulePostedOn": "작성일",
   "capsuleOpenedOn": "개봉일",
   "capsuleOpensOn": "개봉 예정일",
-  "noOpenedCapsules": "아직 개봉된 공개 캡슐이 없습니다."
+  "noOpenedCapsules": "아직 개봉된 공개 캡슐이 없습니다.",
+  "challenge2050Title": "2050 챌린지",
+  "challenge2050Question": "2050년 세상에 무엇을 전하고 싶나요?",
+  "challenge2050Description": "오늘 공개 메시지를 봉인하세요. 2050년 1월 1일(UTC)에 열립니다.",
+  "challenge2050Start": "2050년에게 쓰기",
+  "challengeCardTitle": "공유 카드",
+  "challengeCardSealed": "미래를 향한 메시지를 봉인했어요.",
+  "challengeCardPrompt": "여러분은 미래에 무엇을 전할 건가요?",
+  "challengeCardPrivacy": "개봉 연도만 표시됩니다. 메시지와 신원은 포함되지 않으며 자동 공유되지 않습니다.",
+  "challengeCardDownload": "카드 다운로드"
 }

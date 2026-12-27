@@ -695,5 +695,14 @@
   "capsulePostedOn": "Geschreven op",
   "capsuleOpenedOn": "Geopend op",
   "capsuleOpensOn": "Opent op",
-  "noOpenedCapsules": "Er is nog geen openbare tijdcapsule geopend."
+  "noOpenedCapsules": "Er is nog geen openbare tijdcapsule geopend.",
+  "challenge2050Title": "De 2050-uitdaging",
+  "challenge2050Question": "Wat zou jij tegen de wereld van 2050 zeggen?",
+  "challenge2050Description": "Verzegel vandaag een openbaar bericht. Het opent op 1 januari 2050 (UTC).",
+  "challenge2050Start": "Schrijf aan 2050",
+  "challengeCardTitle": "Jouw deelkaart",
+  "challengeCardSealed": "Ik heb een bericht voor de toekomst verzegeld.",
+  "challengeCardPrompt": "Wat zou jij tegen de toekomst zeggen?",
+  "challengeCardPrivacy": "Alleen het openingsjaar is zichtbaar. Je bericht en identiteit staan er niet op. Niets wordt automatisch gedeeld.",
+  "challengeCardDownload": "Kaart downloaden"
 }

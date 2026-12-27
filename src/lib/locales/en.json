@@ -603,5 +603,14 @@
   "capsulePostedOn": "Written on",
   "capsuleOpenedOn": "Opened on",
   "capsuleOpensOn": "Opens on",
-  "noOpenedCapsules": "No public capsules have opened yet."
+  "noOpenedCapsules": "No public capsules have opened yet.",
+  "challenge2050Title": "The 2050 challenge",
+  "challenge2050Question": "What would you say to the world of 2050?",
+  "challenge2050Description": "Seal a public message now. It will open on 1 January 2050 (UTC).",
+  "challenge2050Start": "Write to 2050",
+  "challengeCardTitle": "Your sharing card",
+  "challengeCardSealed": "I sealed a message for the future.",
+  "challengeCardPrompt": "What would you say to the future?",
+  "challengeCardPrivacy": "Only the opening year is shown. Your message and identity are not included. Nothing is shared automatically.",
+  "challengeCardDownload": "Download card"
 }

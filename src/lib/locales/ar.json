@@ -695,5 +695,14 @@
   "capsulePostedOn": "كُتبت في",
   "capsuleOpenedOn": "فُتحت في",
   "capsuleOpensOn": "تُفتح في",
-  "noOpenedCapsules": "لم تُفتح أي كبسولة عامة بعد."
+  "noOpenedCapsules": "لم تُفتح أي كبسولة عامة بعد.",
+  "challenge2050Title": "تحدي 2050",
+  "challenge2050Question": "ماذا ستقول لعالم عام 2050؟",
+  "challenge2050Description": "اختم رسالة عامة اليوم. ستفتح في 1 يناير 2050 (UTC).",
+  "challenge2050Start": "اكتب إلى 2050",
+  "challengeCardTitle": "بطاقتك للمشاركة",
+  "challengeCardSealed": "ختمت رسالة للمستقبل.",
+  "challengeCardPrompt": "ماذا ستقول أنت للمستقبل؟",
+  "challengeCardPrivacy": "تظهر سنة الفتح فقط، دون رسالتك أو هويتك. لا تتم مشاركة أي شيء تلقائيًا.",
+  "challengeCardDownload": "تنزيل البطاقة"
 }

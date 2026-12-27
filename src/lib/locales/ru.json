@@ -695,5 +695,14 @@
   "capsulePostedOn": "Написано",
   "capsuleOpenedOn": "Открыто",
   "capsuleOpensOn": "Откроется",
-  "noOpenedCapsules": "Пока не открылась ни одна публичная капсула."
+  "noOpenedCapsules": "Пока не открылась ни одна публичная капсула.",
+  "challenge2050Title": "Вызов 2050",
+  "challenge2050Question": "Что бы вы сказали миру 2050 года?",
+  "challenge2050Description": "Запечатайте публичное послание сегодня. Оно откроется 1 января 2050 года (UTC).",
+  "challenge2050Start": "Написать в 2050 год",
+  "challengeCardTitle": "Ваша карточка для публикации",
+  "challengeCardSealed": "Я запечатал послание для будущего.",
+  "challengeCardPrompt": "Что бы вы сказали будущему?",
+  "challengeCardPrivacy": "Показан только год открытия. Текст и личные данные отсутствуют. Автоматической публикации нет.",
+  "challengeCardDownload": "Скачать карточку"
 }

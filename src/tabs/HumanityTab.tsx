@@ -10,6 +10,7 @@ import HumanityWorldMap from '@/components/HumanityWorldMap';
 import {voiceCountryLabel} from '@/lib/voiceMapCountries';
 import UnlockYearPicker from '@/components/UnlockYearPicker';
 import VoiceTranslation from '@/components/VoiceTranslation';
+import { Challenge2050, CapsuleShareCard, CHALLENGE_YEAR, challengeAvailable, challengeRequested } from '@/components/Challenge2050';
 
 const EMOTIONS = ['hope', 'love', 'wisdom', 'peace', 'warning', 'memory'];
 const AUDIENCES = ['future', 'descendants', 'humanity', 'whoever'];
@@ -76,7 +77,8 @@ export default function HumanityTab() {
   const [hCountryCode, setHCountryCode] = useState('');
   const [hAudience, setHAudience] = useState('future');
   const [hMsg, setHMsg] = useState('');
-  const [hUnlockYr, setHUnlockYr] = useState('');
+  const [hUnlockYr, setHUnlockYr] = useState(()=>challengeAvailable()&&challengeRequested()?String(CHALLENGE_YEAR):'');
+  const [shareYear,setShareYear]=useState<number|null>(null);
   const [showProfile, setShowProfile] = useState(false);
   const [formError, setFormError] = useState('');
   const [editingVoiceId, setEditingVoiceId] = useState('');
@@ -335,6 +337,8 @@ export default function HumanityTab() {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) return setFormError(data.error || t('publishError', lang));
 
+    const confirmedYear = Number(data.message?.unlock_year);
+    setShareYear(Number.isInteger(confirmedYear)&&confirmedYear>currentYear&&confirmedYear===Number(hUnlockYr)?confirmedYear:null);
     setShowSubmitAnim(true);
     const visibleNow = !hUnlockYr || Number(hUnlockYr) <= currentYear;
     setHMsg(''); setHName(''); setHCountryCode(''); setHUnlockYr(''); setFormError('');
@@ -367,6 +371,7 @@ export default function HumanityTab() {
           <button type="button" className="humanity-capsule-count opened" aria-pressed={openedOnly} onClick={()=>selectCapsules(!openedOnly)}><LockKeyholeOpen size={18} aria-hidden="true"/><strong>{capsuleCounts.opened===null?'—':new Intl.NumberFormat(lang).format(capsuleCounts.opened)}</strong><span>{t('openedCapsulesCount',lang)}</span><ArrowDown size={14} aria-hidden="true"/></button>
         </div>}
       </header>
+      {challengeAvailable(currentYear)&&<Challenge2050 lang={lang} disabled={sampleMode} onStart={()=>{setHUnlockYr(String(CHALLENGE_YEAR));jump(composer.current)}}/>}
       {sampleMode && <p className="voice-sample">{t('sampleVoicesNotice', lang)}</p>}
 
       <div className="humanity-columns">
@@ -395,6 +400,7 @@ export default function HumanityTab() {
         {formError && <div role="alert" style={{ color: 'var(--danger)', fontSize: '.85rem', marginBottom: '.5rem' }}>{formError}</div>}
         <button className="btn-primary" onClick={() => void submit()} disabled={sampleMode}>{sampleMode ? t('databaseSetupRequired', lang) : t('sealVoice', lang)}</button>
         <div style={{ color: 'var(--text-muted)', textAlign: 'center', fontSize: '.75rem', marginTop: '.45rem' }}>{t('aiReview', lang)}</div>
+        {shareYear!==null&&<CapsuleShareCard lang={lang} year={shareYear} onClose={()=>setShareYear(null)}/>}
       </section>
 
       <div className="humanity-explore">

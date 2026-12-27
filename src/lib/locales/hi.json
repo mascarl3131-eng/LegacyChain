@@ -695,5 +695,14 @@
   "capsulePostedOn": "लिखने की तारीख",
   "capsuleOpenedOn": "खोलने की तारीख",
   "capsuleOpensOn": "खुलने की तारीख",
-  "noOpenedCapsules": "अभी कोई सार्वजनिक कैप्सूल नहीं खुला है।"
+  "noOpenedCapsules": "अभी कोई सार्वजनिक कैप्सूल नहीं खुला है।",
+  "challenge2050Title": "2050 की चुनौती",
+  "challenge2050Question": "आप 2050 की दुनिया से क्या कहना चाहेंगे?",
+  "challenge2050Description": "आज एक सार्वजनिक संदेश सील करें। यह 1 जनवरी 2050 (UTC) को खुलेगा।",
+  "challenge2050Start": "2050 को लिखें",
+  "challengeCardTitle": "साझा करने के लिए आपका कार्ड",
+  "challengeCardSealed": "मैंने भविष्य के लिए एक संदेश सील किया है।",
+  "challengeCardPrompt": "आप भविष्य से क्या कहना चाहेंगे?",
+  "challengeCardPrivacy": "केवल खुलने का वर्ष दिखता है। संदेश और पहचान शामिल नहीं हैं। कुछ भी अपने आप साझा नहीं होता।",
+  "challengeCardDownload": "कार्ड डाउनलोड करें"
 }

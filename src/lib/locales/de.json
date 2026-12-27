@@ -695,5 +695,14 @@
   "capsulePostedOn": "Geschrieben am",
   "capsuleOpenedOn": "Geöffnet am",
   "capsuleOpensOn": "Öffnet am",
-  "noOpenedCapsules": "Noch keine öffentliche Zeitkapsel wurde geöffnet."
+  "noOpenedCapsules": "Noch keine öffentliche Zeitkapsel wurde geöffnet.",
+  "challenge2050Title": "Die 2050-Challenge",
+  "challenge2050Question": "Was würdest du der Welt im Jahr 2050 sagen?",
+  "challenge2050Description": "Versiegle heute eine öffentliche Nachricht. Sie öffnet sich am 1. Januar 2050 (UTC).",
+  "challenge2050Start": "An 2050 schreiben",
+  "challengeCardTitle": "Deine Karte zum Teilen",
+  "challengeCardSealed": "Ich habe eine Nachricht für die Zukunft versiegelt.",
+  "challengeCardPrompt": "Was würdest du der Zukunft sagen?",
+  "challengeCardPrivacy": "Nur das Öffnungsjahr wird angezeigt. Nachricht und Identität fehlen. Nichts wird automatisch geteilt.",
+  "challengeCardDownload": "Karte herunterladen"
 }

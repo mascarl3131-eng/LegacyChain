@@ -695,5 +695,14 @@
   "capsulePostedOn": "Écrite le",
   "capsuleOpenedOn": "Ouverte le",
   "capsuleOpensOn": "S’ouvrira le",
-  "noOpenedCapsules": "Aucune capsule publique ne s’est encore ouverte."
+  "noOpenedCapsules": "Aucune capsule publique ne s’est encore ouverte.",
+  "challenge2050Title": "Le défi 2050",
+  "challenge2050Question": "Que dirais-tu au monde de 2050 ?",
+  "challenge2050Description": "Scelle un message public aujourd’hui. Il s’ouvrira le 1er janvier 2050 (UTC).",
+  "challenge2050Start": "Écrire à 2050",
+  "challengeCardTitle": "Ta carte à partager",
+  "challengeCardSealed": "J’ai scellé un message pour le futur.",
+  "challengeCardPrompt": "Et toi, que dirais-tu au futur ?",
+  "challengeCardPrivacy": "Seule l’année d’ouverture apparaît. Ni ton message ni ton identité. Rien n’est partagé automatiquement.",
+  "challengeCardDownload": "Télécharger la carte"
 }

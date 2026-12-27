@@ -695,5 +695,14 @@
   "capsulePostedOn": "撰写日期",
   "capsuleOpenedOn": "开启日期",
   "capsuleOpensOn": "预定开启日期",
-  "noOpenedCapsules": "尚无公开时间胶囊开启。"
+  "noOpenedCapsules": "尚无公开时间胶囊开启。",
+  "challenge2050Title": "2050 挑战",
+  "challenge2050Question": "你想对 2050 年的世界说什么？",
+  "challenge2050Description": "今天封存一条公开留言，将于 2050 年 1 月 1 日（UTC）开启。",
+  "challenge2050Start": "写给 2050",
+  "challengeCardTitle": "你的分享卡片",
+  "challengeCardSealed": "我封存了一条写给未来的留言。",
+  "challengeCardPrompt": "你想对未来说什么？",
+  "challengeCardPrivacy": "只显示开启年份，不包含留言内容或身份信息。不会自动分享。",
+  "challengeCardDownload": "下载卡片"
 }

@@ -4,6 +4,7 @@ import { useStore } from '@/lib/store';
 import { LANGS, t, type LangCode } from '@/lib/i18n';
 import GetAppButton from '@/components/GetAppButton';
 import ShareAppDialog from '@/components/ShareAppDialog';
+import { Challenge2050, challengeAvailable, setChallengeRequested } from '@/components/Challenge2050';
 import './landing.css';
 
 const features = [
@@ -101,6 +102,7 @@ export default function LandingPage() {
         </div>
         <CapsulePreview lang={lang}/>
       </section>
+      {challengeAvailable()&&<Challenge2050 lang={lang} onStart={()=>{setChallengeRequested();login(name.trim() || 'Marie Dupont',false)}}/>}
       <div className="preferences">
         {(['heritage','paper'] as const).map(id => <button key={id} aria-pressed={theme===id} onClick={() => setTheme(id)}>
           {id==='heritage' ? 'Heritage' : lang==='fr' ? 'Papier' : 'Paper'}

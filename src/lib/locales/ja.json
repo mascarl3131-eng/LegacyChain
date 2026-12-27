@@ -695,5 +695,14 @@
   "capsulePostedOn": "作成日",
   "capsuleOpenedOn": "開封日",
   "capsuleOpensOn": "開封予定日",
-  "noOpenedCapsules": "公開カプセルはまだ開封されていません。"
+  "noOpenedCapsules": "公開カプセルはまだ開封されていません。",
+  "challenge2050Title": "2050年チャレンジ",
+  "challenge2050Question": "2050年の世界に何を伝えますか？",
+  "challenge2050Description": "今、公開メッセージを封印しましょう。2050年1月1日（UTC）に開封されます。",
+  "challenge2050Start": "2050年に書く",
+  "challengeCardTitle": "シェア用カード",
+  "challengeCardSealed": "未来へのメッセージを封印しました。",
+  "challengeCardPrompt": "あなたは未来に何を伝えますか？",
+  "challengeCardPrivacy": "開封年のみが表示され、メッセージや身元は含まれません。自動共有はされません。",
+  "challengeCardDownload": "カードをダウンロード"
 }

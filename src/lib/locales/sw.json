@@ -695,5 +695,14 @@
   "capsulePostedOn": "Iliandikwa",
   "capsuleOpenedOn": "Ilifunguliwa",
   "capsuleOpensOn": "Itafunguliwa",
-  "noOpenedCapsules": "Hakuna kapsuli ya umma iliyofunguliwa bado."
+  "noOpenedCapsules": "Hakuna kapsuli ya umma iliyofunguliwa bado.",
+  "challenge2050Title": "Changamoto ya 2050",
+  "challenge2050Question": "Ungeuambia nini ulimwengu wa 2050?",
+  "challenge2050Description": "Funga ujumbe wa umma leo. Utafunguliwa tarehe 1 Januari 2050 (UTC).",
+  "challenge2050Start": "Andikia mwaka 2050",
+  "challengeCardTitle": "Kadi yako ya kushiriki",
+  "challengeCardSealed": "Nimefunga ujumbe kwa ajili ya siku zijazo.",
+  "challengeCardPrompt": "Wewe ungeambia nini siku zijazo?",
+  "challengeCardPrivacy": "Mwaka wa kufunguliwa pekee unaonekana. Ujumbe na utambulisho wako havijajumuishwa. Hakuna kinachoshirikiwa kiotomatiki.",
+  "challengeCardDownload": "Pakua kadi"
 }
