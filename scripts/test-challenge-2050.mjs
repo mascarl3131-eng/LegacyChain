@@ -8,7 +8,7 @@ const origin='http://127.0.0.1:4297',out=join(homedir(),'LegacyChain-QA','challe
 mkdirSync(out,{recursive:true});
 const server=await preview({preview:{host:'127.0.0.1',port:4297,strictPort:true}});
 try{
- for(const c of [{engine:chromium,name:'desktop-heritage',device:{viewport:{width:1440,height:900}},theme:'heritage',lang:'fr'},{engine:webkit,name:'iphone-paper',device:devices['iPhone 15'],theme:'paper',lang:'fr'},{engine:chromium,name:'mobile-arabic',device:devices['Pixel 7'],theme:'heritage',lang:'ar'}]){
+ for(const c of [{engine:chromium,name:'desktop-heritage-en',device:{viewport:{width:1440,height:900}},theme:'heritage',lang:'en'},{engine:webkit,name:'iphone-paper',device:devices['iPhone 15'],theme:'paper',lang:'fr'},{engine:chromium,name:'mobile-arabic',device:devices['Pixel 7'],theme:'heritage',lang:'ar'}]){
  const d=JSON.parse(readFileSync('src/lib/locales/'+c.lang+'.json','utf8'));
  const browser=await c.engine.launch();
  try {
