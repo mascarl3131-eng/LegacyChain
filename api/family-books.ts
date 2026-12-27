@@ -1,5 +1,6 @@
 import type { ApiRequest, ApiResponse } from './_lib/http.js';
 import muralHandler from './_lib/family-mural.js';
+import artworkHandler from './_lib/family-artworks.js';
 import { getAdminSupabase, getAuthenticatedUser, lifetimeProduct } from './_lib/server.js';
 
 type FamilyBookRow = {
@@ -29,6 +30,7 @@ function validBookData(value: unknown): value is Record<string, string> {
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   // One exact operation, reusing the existing Vercel function budget.
   if (params(req).get('resource') === 'mural') return muralHandler(req,res);
+  if (params(req).get('resource') === 'artworks') return artworkHandler(req,res);
   res.setHeader('Cache-Control', 'private, no-store');
   const user = await getAuthenticatedUser(req);
   if (!user) return res.status(401).json({ error: 'Authentication required' });

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
 import {randomUUID} from 'node:crypto';
-registerHooks({resolve(specifier,ctx,next){return next(specifier.replace(/(\/(?:_lib\/)?(?:server|family-mural))\.js$/,'$1.ts'),ctx)}});
+registerHooks({resolve(specifier,ctx,next){return next(specifier.replace(/(\/(?:_lib\/)?(?:server|family-mural|family-artworks))\.js$/,'$1.ts'),ctx)}});
 Object.assign(process.env,{SUPABASE_URL:'https://db.invalid',SUPABASE_ANON_KEY:'fixture',SUPABASE_SERVICE_ROLE_KEY:'fixture'});
 const {default:handler}=await import('../api/family-books.ts');
 const {validMuralPng}=await import('../api/_lib/family-mural.ts');

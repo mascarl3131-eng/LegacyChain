@@ -1,0 +1,147 @@
+/* An editorial drawing workspace, separate from the ordinary message feed. */
+.mural-studio-page {--studio-accent:#eac789;--studio-panel:#132238;--studio-mat:#1c2b3a;--studio-line:#34465a;--studio-text:#f4eee2;--studio-muted:#b9c6d4; min-width:0; display:grid; gap:1rem}
+:root[data-theme=paper] .mural-studio-page {--studio-accent:#285c53;--studio-panel:#fffdfa;--studio-mat:#e4dfd2;--studio-line:#c9cbbb;--studio-text:#24352f;--studio-muted:#596b62}
+.mural-subnav{display:flex;gap:.55rem;align-items:center;border-bottom:1px solid var(--studio-line);padding-bottom:.65rem}
+.mural-studio-page button,.mural-studio-page input,.mural-studio-page label {box-sizing:border-box}
+.mural-studio-button{border:1px solid var(--studio-line);color:var(--studio-text);background:var(--studio-panel);border-radius:9px;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:.45rem;padding:.5rem .72rem;line-height:1.3;font-size:.82rem;font-weight:600;cursor:pointer;text-align:center;overflow-wrap:anywhere;font-family:var(--body-font)}
+.mural-studio-button svg{flex-shrink:0;color:var(--studio-accent)}
+.mural-studio-button:hover:not(:disabled){border-color:var(--studio-accent)}
+.mural-studio-button[aria-pressed=true],.mural-studio-button.is-primary{background:var(--studio-accent);color:var(--studio-panel);border-color:var(--studio-accent)}
+.mural-studio-button[aria-pressed=true] svg,.mural-studio-button.is-primary svg{color:inherit}
+.mural-studio-button:disabled{opacity:.42;cursor:not-allowed}
+.mural-studio-page :is(button,input,label):focus-visible,.mural-studio-page label:focus-within{outline:2px solid var(--studio-accent);outline-offset:3px}
+.mural-studio {min-width:0;color:var(--studio-text);border:1px solid var(--studio-line);border-radius:18px;overflow:hidden;box-shadow:0 14px 38px #0002;background:var(--studio-panel)}
+.mural-studio[hidden]{display:none!important}
+.mural-studio-heading{padding:1rem 1.15rem;display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;border-bottom:1px solid var(--studio-line)}
+.mural-studio-heading h2{font:600 clamp(1.65rem,3vw,2.3rem)/1.1 var(--display-font);margin:0 0 .35rem;color:var(--studio-accent)}
+.mural-autosave,.mural-artboard-foot,.gallery-private{display:inline-flex;align-items:center;gap:.45rem;font-size:.75rem;line-height:1.4;color:var(--studio-muted)}
+.mural-autosave svg,.gallery-private svg{color:var(--studio-accent);flex-shrink:0}
+.mural-studio .mural-actions{margin:0;display:flex;gap:.35rem;align-items:center;flex-wrap:wrap}
+.mural-workbench{display:grid;grid-template-columns:minmax(180px,212px) minmax(0,1fr);gap:0;min-width:0}
+.mural-studio .mural-toolbar{display:flex;flex-direction:column;align-items:stretch;gap:.65rem;margin:0;padding:.8rem;background:var(--studio-panel);border:0;border-radius:0;box-shadow:none;border-inline-end:1px solid var(--studio-line)}
+.mural-toolbar-group{display:grid;gap:.5rem;padding-block-end:.7rem;border-bottom:1px solid var(--studio-line)}
+.mural-group-label{font-size:.73rem;font-weight:700;letter-spacing:.06em;color:var(--studio-muted)}
+.mural-tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.38rem}
+.mural-studio .mural-tool{flex-direction:column;white-space:normal;padding:.45rem .3rem;min-height:62px;font-size:.69rem!important}
+.mural-studio .mural-tool[aria-pressed=true]{background:var(--studio-accent)!important;color:var(--studio-panel)!important;border-color:var(--studio-accent)!important}
+.mural-studio .mural-clear svg{color:var(--studio-muted)}
+.mural-studio .mural-palette{display:grid;grid-template-columns:repeat(4,44px);justify-content:start;gap:1px}
+.mural-studio .mural-swatch{width:44px;height:44px;padding:3px;border-width:1px;display:grid;place-items:center;border-radius:50%;background:transparent!important}
+.mural-studio .mural-swatch span{width:28px;height:28px;border:1px solid #919b99;background:var(--mural-swatch)!important;box-shadow:0 1px 3px #0003}
+.mural-studio .mural-swatch[aria-pressed=true]{border:2px solid var(--studio-accent)!important}
+.mural-custom-swatch{width:44px;height:44px;display:grid;place-items:center;border:1px dashed var(--studio-line);color:var(--studio-accent);background:var(--studio-panel);border-radius:50%;position:relative;overflow:hidden;cursor:pointer}
+.mural-custom-swatch input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.mural-sliders label,.mural-text-entry{display:grid;gap:.3rem;color:var(--studio-muted);font-size:.76rem}
+.mural-sliders label span{display:flex;justify-content:space-between;gap:.25rem;align-items:center}
+.mural-sliders b{font-variant-numeric:tabular-nums;color:var(--studio-accent)}
+.mural-sliders input[type=range]{accent-color:var(--studio-accent);width:100%;min-height:36px;cursor:pointer}
+.mural-stroke-preview{min-height:36px;display:grid;place-items:center;border:1px dashed var(--studio-line);border-radius:8px;background:var(--studio-mat)}
+.mural-stroke-preview i{display:block;border-radius:50px;box-shadow:0 1px 2px #0003}
+.mural-text-entry input,.artwork-publish-form input{background:var(--studio-panel);color:var(--studio-text);border:1px solid var(--studio-line);border-radius:8px;padding:.6rem;width:100%;min-height:44px;font-size:1rem}
+.mural-place-hint,.mural-text-entry small{font-size:.75rem;color:var(--studio-muted);line-height:1.5}
+.mural-artboard{display:grid;grid-template-rows:auto 1fr auto;min-width:0;background:var(--studio-mat)}
+.mural-artboard-head{display:flex;align-items:center;justify-content:space-between;padding:.45rem .8rem;gap:.4rem;color:var(--studio-muted);font-size:.78rem;border-bottom:1px solid var(--studio-line)}
+.mural-artboard-head>span{display:flex;align-items:center;gap:.35rem}
+.mural-history{display:flex;gap:.25rem}
+.mural-history button{background:transparent}
+.mural-mat{display:grid;place-items:center;padding:clamp(.55rem,1.7vw,1.25rem);min-width:0}
+.mural-studio .mural-canvas-frame{width:100%;border:1px solid #b7a789;border-radius:3px;box-shadow:0 7px 24px #0003;overflow:hidden;line-height:0;background:#04030a}
+.mural-studio .mural-canvas-frame[data-canvas-tone=paper]{background:#fffcf5}
+.mural-studio .mural-canvas{width:100%;height:auto;display:block;max-width:100%;cursor:crosshair;touch-action:none;image-rendering:auto}
+.mural-artboard-foot{padding:.65rem .8rem;border-top:1px solid var(--studio-line);color:var(--studio-muted);align-items:flex-start}
+.mural-artboard-foot svg{flex-shrink:0;margin-top:2px}
+.mural-expanded{position:fixed;inset:0;z-index:10000;border:0;border-radius:0;overflow:auto;overscroll-behavior:contain;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.mural-expanded .mural-workbench{min-height:calc(100dvh - 92px)}
+.mural-expanded .mural-artboard{min-height:0}
+.mural-expanded .mural-canvas-frame{max-width:min(100%,calc((100dvh - 200px)*1.5));margin:auto}
+.family-artwork-gallery,.gallery-family-only{min-width:0;padding:clamp(.9rem,2vw,1.4rem);border:1px solid var(--studio-line);border-radius:16px;background:var(--studio-panel);display:grid;gap:1rem;color:var(--studio-text)}
+.gallery-family-only{place-items:center;text-align:center;padding:2rem 1.1rem}
+.gallery-family-only>svg{color:var(--studio-accent)}
+.gallery-family-only h3,.gallery-family-only h2,.gallery-heading h2{font:600 1.9rem/1.15 var(--display-font);color:var(--studio-accent);margin:.4rem 0}
+.gallery-family-only p,.gallery-heading p,.gallery-empty p{color:var(--studio-muted);line-height:1.55;margin:0;font-size:.88rem}
+.gallery-heading{display:flex;justify-content:space-between;align-items:center;gap:.75rem}
+.gallery-heading>*{min-width:0}
+.gallery-private{color:var(--studio-accent);font-weight:700}
+.gallery-upload-actions{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.gallery-upload{position:relative;cursor:pointer;overflow:hidden}
+.gallery-upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.gallery-empty{display:grid;justify-items:center;padding:2.4rem .8rem;color:var(--studio-accent);text-align:center;border:1px dashed var(--studio-line);border-radius:12px;gap:.5rem;background:var(--studio-mat)}
+.gallery-error{font-size:.86rem;margin:0;color:var(--studio-text);border-inline-start:3px solid #cc665d;padding-inline-start:.65rem}
+.artwork-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem;min-width:0}
+.artwork-card{border:1px solid var(--studio-line);border-radius:12px;background:var(--studio-panel);overflow:hidden;min-width:0}
+.artwork-image-slot{aspect-ratio:4/3;background:var(--studio-mat);display:grid;place-items:center;min-width:0;overflow:hidden;padding:.55rem}
+.artwork-placeholder{display:grid;justify-items:center;gap:.35rem;text-align:center;color:var(--studio-muted);font-size:.77rem}
+.artwork-preview{border:0;background:transparent;width:100%;height:100%;min-height:0;cursor:zoom-in;display:grid;place-items:center}
+.artwork-preview img{width:100%;height:100%;object-fit:contain;display:block;min-height:0}
+.artwork-caption{padding:.7rem .8rem}
+.artwork-caption h3{font:600 1.23rem/1.3 var(--display-font);color:var(--studio-text);margin:0;overflow-wrap:anywhere}
+.artwork-caption p{font-size:.76rem;color:var(--studio-muted);margin:.25rem 0;overflow-wrap:anywhere}
+.artwork-actions{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-top:.3rem}
+.artwork-actions button{min-height:44px;min-width:44px;display:inline-flex;align-items:center;gap:.4rem;color:var(--studio-muted);background:none;border:1px solid transparent;border-radius:8px;padding:.45rem}
+.artwork-like[aria-pressed=true]{color:#d66d78}
+:root[data-theme=paper] .artwork-like[aria-pressed=true]{color:#a83247}
+.artwork-actions button:hover{border-color:var(--studio-line)}
+.artwork-publish-form{display:grid;gap:.6rem;border:1px solid var(--studio-line);padding:.75rem;border-radius:12px;color:var(--studio-text)}
+.artwork-publish-form>img{display:block;max-width:100%;max-height:250px;object-fit:contain;margin:auto}
+.artwork-publish-form label{display:grid;gap:.3rem;font-size:.86rem}
+.artwork-publish-form p{font-size:.8rem;color:var(--studio-muted);margin:0}
+.artwork-dialog{position:fixed;inset:0;margin:0;border:0;background:#08111aec;color:#fff;width:100%;height:100%;max-width:none;max-height:none;padding:2rem;display:grid;place-items:center}
+.artwork-dialog button{position:absolute;inset-block-start:1rem;inset-inline-end:1rem;min-width:44px;min-height:44px;color:white;background:#192737;border:1px solid #89929c;border-radius:50%}
+.artwork-dialog img{max-width:100%;max-height:85dvh;object-fit:contain}
+@media(max-width:780px){
+ .mural-studio-heading{padding:.85rem}.mural-studio .mural-actions button span{display:none}
+ .mural-workbench{grid-template-columns:1fr}
+ .mural-studio .mural-toolbar{border-inline-end:0;border-bottom:1px solid var(--studio-line);display:grid;gap:.45rem;padding:.65rem}
+ .mural-toolbar-group{padding-block-end:.4rem;gap:.35rem}
+ .mural-tool-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:.23rem}
+ .mural-studio .mural-tool{min-width:0;min-height:50px;font-size:.62rem!important;overflow-wrap:anywhere;gap:.2rem;padding:.3rem .12rem}
+ .mural-studio .mural-tool svg{width:17px;height:17px}
+ .mural-studio .mural-palette{grid-template-columns:repeat(auto-fit,minmax(34px,1fr));gap:0}
+ .mural-studio .mural-swatch,.mural-custom-swatch{min-width:44px;width:44px;height:44px}
+ .mural-studio .mural-palette{display:flex;flex-wrap:wrap}
+ .mural-studio .mural-swatch span{width:25px;height:25px}
+ .mural-sliders{grid-template-columns:1fr 1fr;gap:.65rem}
+ .mural-sliders .mural-stroke-preview{display:none}
+ .mural-mat{padding:.45rem}
+ .mural-expanded .mural-canvas-frame{max-width:100%}
+ .mural-expanded .mural-workbench{min-height:0}
+ .mural-artboard-foot{font-size:.69rem}
+}
+@media(max-width:420px){.artwork-grid{grid-template-columns:1fr}.mural-subnav button{flex:1}.mural-tool-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.mural-studio .mural-tool{flex-direction:row;min-height:44px}.mural-studio-heading h2{font-size:1.55rem}}
+:root[data-theme=paper] .mural-studio-page .mural-studio-button[aria-pressed=true],
+:root[data-theme=paper] .mural-studio-page .mural-studio-button.is-primary,
+:root[data-theme=paper] .mural-studio-page .mural-studio-button[aria-pressed=true] :is(span,svg),
+:root[data-theme=paper] .mural-studio-page .mural-studio-button.is-primary :is(span,svg){color:#fffdfa!important}
+.mural-mat{align-items:start}
+@media(min-width:960px){.app-content-frame:has(.mural-studio-page){max-width:1160px!important}}
+@media(max-width:780px){
+ .mural-studio-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.4rem;padding:.65rem}
+ .mural-studio-heading h2{font-size:1.3rem}
+ .mural-autosave{font-size:.66rem}
+ .mural-autosave svg{width:12px}
+ .mural-tool-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .mural-studio .mural-tool{min-height:44px;flex-direction:row;padding:.35rem .2rem;position:relative}
+ .mural-studio .mural-tool span{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .mural-studio .mural-tool svg{width:21px;height:21px}
+ .mural-studio .mural-palette{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;max-width:100%}
+ .mural-studio .mural-palette>*{flex:0 0 44px}
+ .mural-sliders input[type=range]{min-height:27px}
+ .mural-group-label{font-size:.66rem}
+ .mural-studio .mural-toolbar{gap:.3rem;padding:.45rem .6rem}
+ .mural-toolbar-group{padding-block-end:.3rem;gap:.25rem}
+ .mural-artboard-head{padding:.25rem .6rem}
+ .mural-artboard-foot{padding:.35rem .6rem}
+ .mural-studio-page{gap:.6rem}
+ .mural-subnav{padding-bottom:.4rem}
+}
+
+/* Modal top layer prevents the app header and sidebar covering the canvas. */
+.mural-studio-page dialog.mural-studio{position:relative;inset:auto;padding:0;margin:0;width:100%;max-width:none;height:auto;max-height:none}
+.mural-studio-page dialog.mural-expanded{position:fixed;inset:0;width:100%;height:100%;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);margin:0;display:block;overflow:auto}
+.mural-studio::backdrop{background:var(--studio-panel)}
+@media(min-width:1000px){.artwork-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:780px){.mural-workbench .mural-artboard{grid-row:1}.mural-workbench .mural-toolbar{grid-row:2;border-top:1px solid var(--studio-line);border-bottom:0}.mural-expanded .mural-artboard{max-width:100%}.mural-expanded .mural-canvas-frame{max-width:100%}}
+
+@keyframes artwork-heart {0%{transform:scale(.85)}45%{transform:scale(1.24)}100%{transform:scale(1)}}
+.artwork-like[aria-pressed=true] svg{animation:artwork-heart .25s ease-out}
+@media(prefers-reduced-motion:reduce){.artwork-like[aria-pressed=true] svg{animation:none}}

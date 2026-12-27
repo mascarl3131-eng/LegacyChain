@@ -1,16 +1,18 @@
 import { draftStorage, flushDrafts } from '../lib/vault';
 import { useRef, useState, useEffect, useCallback } from 'react';
-import { Download, Redo2, RotateCcw, Save, Trash2, Undo2 } from 'lucide-react';
+import { Brush, CalendarDays, Check, Download, Eraser, Images, LockKeyhole, Maximize2, Minimize2, Palette, Redo2, Save, Sparkles, Trash2, Type, Undo2 } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { t } from '@/lib/i18n';
-import MessageMedia from '@/components/MessageMedia';
+import FamilyArtworkGallery from '@/components/FamilyArtworkGallery';
 import MuralCloudPanel from '@/components/MuralCloudPanel';
 import '@/components/mural-cloud.css';
+import './mural-studio.css';
 
-type Tool = 'brush' | 'glow' | 'eraser';
+type Tool = 'brush' | 'glow' | 'eraser' | 'text' | 'year';
+const TOOLS=[['brush',Brush,'brush'],['glow',Sparkles,'glow'],['eraser',Eraser,'erase'],['text',Type,'textTool'],['year',CalendarDays,'yearTool']] as const;
 
-const COLORS = ['#00FFD1', '#C084FC', '#FFB347', '#FF6B9D', '#EFF6FF', '#FF2D55'];
-const PAPER_COLORS=['#285C53','#294B72','#835926','#99515D','#695A87','#23302C'];
+const COLORS = ['#EFF6FF','#FFB347','#00FFD1','#C084FC','#FF6B9D','#FF2D55','#5AA897','#81A5D6'];
+const PAPER_COLORS=['#23302C','#285C53','#294B72','#835926','#99515D','#695A87','#B49061','#AF6651'];
 const baseColor=(tone:'heritage'|'paper')=>tone==='paper'?'#FFFCF5':'#04030A';
 
 export default function MuralTab() {
@@ -20,11 +22,22 @@ export default function MuralTab() {
 }
 
 function MuralEditor() {
-  const { lang, premium, theme, user, familyName, msgs, setUpgradeOpen, session, activeFamilyId, showNotif } = useStore();
+  const { lang, premium, theme, familyName, setUpgradeOpen, session, activeFamilyId, showNotif } = useStore();
   const muralKey = 'legacychain-mural-' + JSON.stringify([session?.user.id ?? 'guest', activeFamilyId]);
   const recoveryKey = 'legacychain-mural-recovery-' + JSON.stringify([session?.user.id ?? 'guest',activeFamilyId]);
   const [hasRecovery,setHasRecovery]=useState(()=>!!draftStorage.getItem(recoveryKey));
-  const familyMedia = msgs.filter(message => message.photo || message.audioUrl || message.videoUrl);
+  const [section,setSection]=useState<'studio'|'gallery'>(premium?'studio':'gallery');
+  const [expanded,setExpanded]=useState(false);
+  const [brushSize,setBrushSize]=useState(12);
+  const [opacity,setOpacity]=useState(100);
+  const [text,setText]=useState('');
+  const expandRef=useRef<HTMLButtonElement>(null);
+  const studioRef=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{
+    const dialog=studioRef.current;if(!dialog)return;
+    if(expanded){if(dialog.open)dialog.close();dialog.showModal();expandRef.current?.focus();}
+    else if(dialog.matches(':modal')){dialog.close();dialog.show();expandRef.current?.focus();}
+  },[expanded,premium]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [tool, setTool] = useState<Tool>('brush');
   const [canvasTone,setCanvasTone]=useState<'heritage'|'paper'>(theme);
@@ -40,6 +53,10 @@ function MuralEditor() {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const snapshot = canvas.toDataURL();
+    if(historyRef.current[historyIndexRef.current]===snapshot){
+      if(persist)try{draftStorage.setItem(muralKey,snapshot);}catch{showNotif(lang==='fr'?'Fresque non enregistrée sur cet appareil':'Could not save mural locally','#FFBB66');}
+      return;
+    }
     historyRef.current = historyRef.current.slice(0, historyIndexRef.current + 1);
     historyRef.current.push(snapshot);
     if (historyRef.current.length > 20) historyRef.current.shift();
@@ -60,25 +77,21 @@ function MuralEditor() {
       const parent = canvas.parentElement;
       if (!parent) return;
       if (!canvas.dataset.init) {
-        canvas.width = parent.offsetWidth;
-        canvas.height = Math.max(260, Math.round(canvas.getBoundingClientRect().height));
+        canvas.width = 1440;
+        canvas.height = 960;
         ctx.fillStyle = baseColor(theme);
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        if(theme==='heritage') for (let i = 0; i < 80; i++) {
-          ctx.beginPath();
-          ctx.arc(Math.random() * canvas.width, Math.random() * canvas.height, Math.random() * 0.8 + 0.2, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(239,246,255,${Math.random() * 0.3 + 0.05})`;
-          ctx.fill();
-        }
         canvas.dataset.init = '1';
         const stored = draftStorage.getItem(muralKey);
         if (stored) {
           const image = new Image();
           image.onload = () => { if(!canvas.isConnected)return; canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;canvas.style.height='auto';ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-            const pixel=ctx.getImageData(0,0,1,1).data;const tone=pixel[0]+pixel[1]+pixel[2]>450?'paper':'heritage';setCanvasTone(tone);setColor(current=>(tone==='paper'?PAPER_COLORS:COLORS).includes(current)?current:(tone==='paper'?PAPER_COLORS[0]:COLORS[0]));saveSnapshot(false); };
+            const pixel=ctx.getImageData(0,0,1,1).data;const tone=pixel[0]+pixel[1]+pixel[2]>450?'paper':'heritage';setCanvasTone(tone);setColor(current=>(tone==='paper'?PAPER_COLORS:COLORS).includes(current)?current:(tone==='paper'?PAPER_COLORS[0]:COLORS[0]));saveSnapshot(false);canvas.dataset.ready='1'; };
+          image.onerror=()=>{if(canvas.isConnected){canvas.dataset.ready='1';saveSnapshot(false);}};
           image.src = stored;
         } else {
           saveSnapshot(false);
+          canvas.dataset.ready='1';
         }
       }
     };
@@ -91,32 +104,48 @@ function MuralEditor() {
       return { x: (cx - r.left) * canvas.width / Math.max(r.width,1), y: (cy - r.top) * canvas.height / Math.max(r.height,1) };
     };
 
-    const start = (e: MouseEvent | TouchEvent) => {
-      e.preventDefault();
-      isDrawing.current = true;
-      const p = getPos(e);
-      lastPos.current = p;
-    };
-    const move = (e: MouseEvent | TouchEvent) => {
-      e.preventDefault();
-      if (!isDrawing.current) return;
-      const p = getPos(e);
-      const { x, y } = lastPos.current;
-
-      if (tool === 'brush') {
-        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(p.x, p.y);
-        ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.stroke();
-      } else if (tool === 'eraser') {
-        ctx.clearRect(p.x - 10, p.y - 10, 20, 20);
-      } else if (tool === 'glow') {
-        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 18);
-        const hex = color.replace('#', '');
-        const rr = parseInt(hex.slice(0, 2), 16), gg = parseInt(hex.slice(2, 4), 16), bb = parseInt(hex.slice(4, 6), 16);
-        g.addColorStop(0, `rgba(${rr},${gg},${bb},.35)`); g.addColorStop(1, 'transparent');
-        ctx.fillStyle = g; ctx.fillRect(p.x - 18, p.y - 18, 36, 36);
+    const stroke=(from:{x:number;y:number},to:{x:number;y:number})=>{
+      ctx.save();
+      ctx.lineCap='round';ctx.lineJoin='round';
+      const size=brushSize*(tool==='eraser'?1.9:1);
+      if(tool==='glow'){
+        const radius=Math.max(5,size*1.55),distance=Math.hypot(to.x-from.x,to.y-from.y);
+        const steps=Math.max(1,Math.ceil(distance/Math.max(radius*.45,1)));
+        ctx.globalAlpha=opacity/100;
+        for(let i=0;i<=steps;i++){
+          const x=from.x+(to.x-from.x)*i/steps,y=from.y+(to.y-from.y)*i/steps;
+          const g=ctx.createRadialGradient(x,y,0,x,y,radius);
+          g.addColorStop(0,color+'9e');g.addColorStop(1,color+'00');
+          ctx.fillStyle=g;ctx.fillRect(x-radius,y-radius,2*radius,2*radius);
+        }
+      }else{
+        ctx.strokeStyle=tool==='eraser'?baseColor(canvasTone):color;
+        ctx.fillStyle=ctx.strokeStyle;ctx.globalAlpha=tool==='eraser'?1:opacity/100;ctx.lineWidth=size;
+        ctx.beginPath();
+        if(from.x===to.x&&from.y===to.y){ctx.arc(to.x,to.y,size/2,0,Math.PI*2);ctx.fill();}
+        else{ctx.moveTo(from.x,from.y);ctx.lineTo(to.x,to.y);ctx.stroke();}
       }
-      lastPos.current = p;
+      ctx.restore();
     };
+    const start = (e: MouseEvent | TouchEvent) => {
+      if('button' in e&&e.button!==0)return;
+      e.preventDefault();if(!canvas.dataset.ready)return;
+      const p=getPos(e);
+      if(tool==='text'||tool==='year'){
+        const value=tool==='year'?String(new Date().getFullYear()):text.trim();
+        if(!value)return;
+        ctx.save();ctx.font=`600 ${Math.max(20,brushSize*3)}px Georgia,serif`;ctx.fillStyle=color;
+        ctx.globalAlpha=opacity/100;ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText(value,p.x,p.y,canvas.width*.85);ctx.restore();
+        saveSnapshot();if(tool==='text')setText('');return;
+      }
+      isDrawing.current=true;lastPos.current=p;stroke(p,p);
+    };
+    const move=(e:MouseEvent|TouchEvent)=>{
+      e.preventDefault();if(!isDrawing.current)return;
+      const p=getPos(e);stroke(lastPos.current,p);lastPos.current=p;
+    };
+
     const end = () => {
       if (isDrawing.current) saveSnapshot();
       isDrawing.current = false;
@@ -141,7 +170,7 @@ function MuralEditor() {
       canvas.removeEventListener('touchend', end);
       canvas.removeEventListener('touchcancel', end);
     };
-  }, [premium, tool, color, muralKey, saveSnapshot, theme]);
+  }, [premium, tool, color, brushSize, opacity, text, canvasTone, muralKey, saveSnapshot, theme]);
 
   const restoreSnapshot = (index: number) => {
     const canvas = canvasRef.current;
@@ -196,32 +225,6 @@ function MuralEditor() {
     const previous=draftStorage.getItem(recoveryKey);
     return previous?importImage(previous):false;
   };
-  const addText = () => {
-    if (!premium) return;
-    const txt = prompt(t('addTextPrompt', lang));
-    if (!txt) return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.font = "bold 18px 'Cinzel',serif";
-    ctx.fillStyle = color;
-    ctx.textAlign = 'center';
-    ctx.fillText(txt, canvas.width / 2, canvas.height / 2);
-    saveSnapshot();
-  };
-
-  const addYear = () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.font = "bold 13px 'DM Mono',monospace";
-    ctx.fillStyle = canvasTone==='paper'?'rgba(40,92,83,.75)':'rgba(0,255,209,0.35)';
-    ctx.fillText(new Date().getFullYear().toString(), Math.random() * (canvas.width - 60) + 30, Math.random() * (canvas.height - 30) + 20);
-    saveSnapshot();
-  };
-
   const exportPng = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -232,6 +235,7 @@ function MuralEditor() {
   };
 
   const clearCanvas = () => {
+    if (!window.confirm(t('muralClearConfirm',lang)))return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -242,72 +246,55 @@ function MuralEditor() {
     saveSnapshot();
   };
 
-  if (!premium) {
-    return (
-      <div>
-        <h2 className="font-display interior-title">{t('navMural', lang)}</h2>
-        <p className="mural-local-note">{t('muralAutosave',lang)}</p>
-        <div className="glass-card" style={{ textAlign: 'center' }}>
-          <p style={{ fontSize: '.83rem', color: 'rgba(255,179,71,0.7)', marginBottom: '0.75rem', lineHeight: 1.65 }}>🎨 {t('muralPremiumDesc', lang)}</p>
-          <button className="btn-amber" style={{ marginTop: 0 }} onClick={() => setUpgradeOpen(true)}>✦ {t('unlockBtn', lang)}</button>
+  return <div className="mural-studio-page">
+    <nav className="mural-subnav" aria-label={t('navMural',lang)}>
+      <button type="button" className="mural-studio-button" aria-pressed={section==='studio'} onClick={()=>setSection('studio')}><Palette size={18}/>{t('muralStudio',lang)}</button>
+      <button type="button" className="mural-studio-button" aria-pressed={section==='gallery'} onClick={()=>{setExpanded(false);setSection('gallery');}}><Images size={18}/>{t('muralGallery',lang)}</button>
+    </nav>
+    {!premium&&section==='studio'&&<section className="gallery-family-only"><Palette size={30}/><h2>{t('muralStudio',lang)}</h2><p>{t('muralPremiumDesc',lang)}</p><button type="button" className="mural-studio-button is-primary" onClick={()=>setUpgradeOpen(true)}><LockKeyhole size={17}/>{t('unlockBtn',lang)}</button></section>}
+    {premium&&<dialog open ref={studioRef} aria-label={t('muralStudio',lang)} className={'mural-studio'+(expanded?' mural-expanded':'')} hidden={section!=='studio'} onCancel={event=>{event.preventDefault();setExpanded(false);}}>
+      <header className="mural-studio-heading">
+        <div><h2 className="font-display">{t('muralStudio',lang)}</h2><span className="mural-autosave"><Check size={15} aria-hidden="true"/>{t('muralAutosave',lang)}</span></div>
+        <div className="mural-actions">
+          <button className="mural-studio-button" type="button" onClick={()=>saveSnapshot()} aria-label={t('saveMural',lang)} title={t('saveMural',lang)}><Save size={18}/><span>{t('saveMural',lang)}</span></button>
+          <button className="mural-studio-button" type="button" onClick={exportPng} aria-label={t('exportPng',lang)} title={t('exportPng',lang)}><Download size={18}/><span>{t('exportPng',lang)}</span></button>
+          <button ref={expandRef} className="mural-studio-button" type="button" onClick={()=>setExpanded(v=>!v)} aria-label={t(expanded?'muralCollapse':'muralExpand',lang)} title={t(expanded?'muralCollapse':'muralExpand',lang)}>{expanded?<Minimize2 size={19}/>:<Maximize2 size={19}/>}</button>
         </div>
-      </div>
-    );
-  }
-
-  return (
-    <div>
-      <h2 className="font-display interior-title">{t('navMural', lang)}</h2>
-      <p className="mural-local-note">{t('muralAutosave',lang)}</p>
-
-      <div className="mural-toolbar">
-        <button className="btn-sec" disabled={historyState.index <= 0} onClick={() => restoreSnapshot(historyIndexRef.current - 1)} aria-label="Undo"><Undo2 size={14} /></button>
-        <button className="btn-sec" disabled={historyState.index >= historyState.count - 1} onClick={() => restoreSnapshot(historyIndexRef.current + 1)} aria-label="Redo"><Redo2 size={14} /></button>
-        {(['brush', 'glow', 'eraser'] as Tool[]).map(tl => (
-          <button key={tl} aria-pressed={tool === tl} className="btn-sec" style={{ fontSize: '.83rem', borderColor: tool === tl ? '#00FFD1' : undefined, color: tool === tl ? '#00FFD1' : undefined }} onClick={() => setTool(tl)}>
-            {tl === 'brush' ? `✏️ ${t('brush', lang)}` : tl === 'glow' ? `✨ ${t('glow', lang)}` : `⬜ ${t('erase', lang)}`}
-          </button>
-        ))}
-        <button className="btn-sec" style={{ fontSize: '.83rem' }} onClick={addText}>T {t('textTool', lang)}</button>
-        <button className="btn-sec" style={{ fontSize: '.83rem' }} onClick={addYear}>📅 {t('yearTool', lang)}</button>
-        <div className="mural-palette">
-          {palette.map(c => (
-            <button type="button" key={c} aria-label={c} aria-pressed={color === c} onClick={() => setColor(c)} className="mural-swatch"><span style={{'--mural-swatch':c} as React.CSSProperties}/></button>
-          ))}
-        </div>
-      </div>
-
-      <div className="mural-canvas-frame" data-canvas-tone={canvasTone}>
-        <canvas ref={canvasRef} className="mural-canvas" aria-label={t('navMural',lang)} />
-      </div>
-
-      <div className="mural-actions">
-        <button className="btn-sec" style={{ flex: 1, fontSize: '.83rem', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: '.3rem' }} onClick={() => saveSnapshot()}><Save size={13} /> {t('saveMural', lang)}</button>
-        <button className="btn-sec" style={{ flex: 1, fontSize: '.83rem', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: '.3rem' }} onClick={exportPng}><Download size={13} /> {t('exportPng', lang)}</button>
-        <button className="btn-sec" style={{ fontSize: '.83rem' }} onClick={clearCanvas} aria-label={t('clear', lang)}><Trash2 size={13} /></button>
-      </div>
-      <div style={{ fontSize: '.83rem', color: 'var(--text-muted)', textAlign: 'center', marginTop: '0.5rem' }}>
-        <RotateCcw size={10} style={{ display: 'inline', marginRight: 4 }} /> {t('muralAutosave', lang)} · {t('signed', lang)} : {user?.first} · {new Date().getFullYear()}
-      </div>
-
-      <MuralCloudPanel snapshot={currentSnapshot} importImage={importImage} restoreLocal={restoreLocal} hasRecovery={hasRecovery}/>
-
-      <section className="glass-card" style={{ marginTop: '1rem' }}>
-        <div style={{ color: '#00FFD1', fontSize: '.83rem', letterSpacing: '.12em', marginBottom: '.3rem' }}>{t('familyMediaGallery', lang)}</div>
-        <p style={{ color: 'var(--text-muted)', fontSize: '.83rem', lineHeight: 1.6, margin: '0 0 .8rem' }}>{t('familyMediaGalleryDesc', lang)}</p>
-        {familyMedia.length ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: '.65rem' }}>
-            {familyMedia.map(message => (
-              <article key={message.id} style={{ padding: '.65rem', borderRadius: 10, background: 'rgba(0,255,209,.025)', border: '1px solid rgba(0,255,209,.12)' }}>
-                <div style={{ color: 'var(--text-muted)', fontSize: '.83rem' }}>{message.a} · {message.y}</div>
-                <MessageMedia message={message} lang={lang} />
-              </article>
-            ))}
+      </header>
+      <div className="mural-workbench">
+        <div className="mural-toolbar" aria-label={t('muralTools',lang)}>
+          <div className="mural-toolbar-group">
+            <span className="mural-group-label">{t('muralTools',lang)} · {t(TOOLS.find(entry=>entry[0]===tool)?.[2]||'brush',lang)}</span>
+            <div className="mural-tool-grid">
+              {TOOLS.map(([tl,Icon,key])=><button type="button" key={tl} className="mural-studio-button mural-tool" aria-pressed={tool===tl} onClick={()=>setTool(tl)}><Icon size={19} aria-hidden="true"/><span>{t(key,lang)}</span></button>)}
+              <button className="mural-studio-button mural-tool mural-clear" type="button" onClick={clearCanvas} aria-label={t('clear',lang)} title={t('clear',lang)}><Trash2 size={18}/><span>{t('clear',lang)}</span></button>
+            </div>
           </div>
-        ) : (
-          <div style={{ textAlign: 'center', padding: '1rem', color: 'var(--text-muted)', fontSize: '.83rem', border: '1px dashed rgba(0,255,209,.14)', borderRadius: 9 }}>{t('noFamilyMedia', lang)}</div>
-        )}
-      </section>
-    </div>
-  );
+          <div className="mural-toolbar-group">
+            <span className="mural-group-label">{t('muralColors',lang)}</span>
+            <div className="mural-palette">{palette.map(c=><button type="button" key={c} aria-label={c} aria-pressed={color===c} onClick={()=>setColor(c)} className="mural-swatch"><span style={{'--mural-swatch':c} as React.CSSProperties}/></button>)}
+              <label className="mural-custom-swatch" title={t('muralCustomColor',lang)} style={{'--mural-current':color} as React.CSSProperties}><Palette size={18}/><input type="color" aria-label={t('muralCustomColor',lang)} value={color} onChange={e=>setColor(e.target.value.toUpperCase())}/></label>
+            </div>
+          </div>
+          <div className="mural-toolbar-group mural-sliders">
+            <label><span>{t('muralThickness',lang)} <b>{brushSize}</b></span><input type="range" min={2} max={64} step={1} value={brushSize} onChange={e=>setBrushSize(Number(e.target.value))}/></label>
+            <label><span>{t('muralOpacity',lang)} <b>{opacity}%</b></span><input type="range" min={10} max={100} step={5} value={opacity} onChange={e=>setOpacity(Number(e.target.value))}/></label>
+            <div className="mural-stroke-preview" aria-hidden="true"><i style={{width:Math.min(78,brushSize),height:Math.min(30,brushSize),background:color,opacity:opacity/100}}/></div>
+          </div>
+          {tool==='text'&&<label className="mural-text-entry">{t('addTextPrompt',lang)}<input type="text" value={text} maxLength={120} onChange={e=>setText(e.target.value)}/><small>{t('muralPlaceText',lang)}</small></label>}
+          {tool==='year'&&<small className="mural-place-hint">{t('muralPlaceText',lang)}</small>}
+        </div>
+        <div className="mural-artboard">
+          <div className="mural-artboard-head">
+            <span><Palette size={14}/>{t('navMural',lang)}</span>
+            <div className="mural-history"><button type="button" className="mural-studio-button" disabled={historyState.index<=0} onClick={()=>restoreSnapshot(historyIndexRef.current-1)} aria-label={t('muralUndo',lang)}><Undo2 size={20}/></button><button type="button" className="mural-studio-button" disabled={historyState.index>=historyState.count-1} onClick={()=>restoreSnapshot(historyIndexRef.current+1)} aria-label={t('muralRedo',lang)}><Redo2 size={20}/></button></div>
+          </div>
+          <div className="mural-mat"><div className="mural-canvas-frame" data-canvas-tone={canvasTone}><canvas ref={canvasRef} className="mural-canvas" aria-label={t('navMural',lang)}/></div></div>
+          <div className="mural-artboard-foot"><LockKeyhole size={15} aria-hidden="true"/><span>{t('muralCloudPrivate',lang)}</span></div>
+        </div>
+      </div>
+    </dialog>}
+    {section==='gallery'&&<FamilyArtworkGallery snapshot={currentSnapshot}/>}
+    {premium&&<div hidden={section!=='gallery'}><MuralCloudPanel snapshot={currentSnapshot} importImage={importImage} restoreLocal={restoreLocal} hasRecovery={hasRecovery}/></div>}
+  </div>;
 }

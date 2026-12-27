@@ -28,6 +28,7 @@ async function device(cfg,id,familyId,theme='paper'){
     if(u.pathname==='/auth/v1/user')return r.fulfill({json:fixture.user});
     if(u.origin!==origin)return r.abort();
     if(u.pathname==='/api/families')return r.fulfill({json:{families:[{family:{id:familyId,name:'Fixture Family'},role:'owner'}]}});
+    if(u.pathname==='/api/family-books'&&u.searchParams.get('resource')==='artworks')return r.fulfill({json:{artworks:[],hasMore:false}});
     if(u.pathname==='/api/family-books'&&u.searchParams.get('resource')==='mural'){
       assert.equal(req.headers().authorization,'Bearer '+fixture.access_token);
       const previous=shared.get(familyId)??null;
@@ -53,24 +54,26 @@ async function device(cfg,id,familyId,theme='paper'){
   await p.locator('.app-scroll-region').getByRole('button',{name:/Family Mural/i}).click();
   const canvas=p.locator('.mural-canvas');await canvas.waitFor();
   await canvas.evaluate(el=>new Promise(resolve=>{if(el.dataset.init)return resolve();const o=new MutationObserver(()=>{if(el.dataset.init){o.disconnect();resolve()}});o.observe(el,{attributes:true})}));
+  await p.getByRole('button',{name:'Family art gallery',exact:true}).click();
   const panel=p.locator('.mural-cloud');
   await panel.getByRole('button',{name:'Share my mural'}).waitFor();
   await p.waitForFunction(()=>!document.querySelector('.mural-cloud-actions button')?.disabled);
   return {ctx,p,canvas,panel,errors};
 }
-async function draw(d){await d.canvas.evaluate(el=>{
+async function gallery(d){const tab=d.p.getByRole('button',{name:'Family art gallery',exact:true});if(await tab.getAttribute('aria-pressed')!=='true')await tab.click();}
+async function draw(d){const tab=d.p.getByRole('button',{name:'Painting studio',exact:true});if(await tab.getAttribute('aria-pressed')!=='true')await tab.click();await d.canvas.evaluate(el=>{
   const r=el.getBoundingClientRect(), e=(type,x,y)=>el.dispatchEvent(new MouseEvent(type,{clientX:r.left+x*r.width,clientY:r.top+y*r.height,bubbles:true,cancelable:true}));
   e('mousedown',.15,.2);e('mousemove',.7,.7);e('mouseup',.7,.7);
 });}
 const snapshot=d=>d.canvas.evaluate(el=>el.toDataURL());
-const status=(d,pattern)=>d.panel.getByRole('status').filter({hasText:pattern}).waitFor();
+const status=async(d,pattern)=>{await gallery(d);await d.panel.getByRole('status').filter({hasText:pattern}).waitFor();};
 try{
   browser=await chromium.launch();
   const a=await device({viewport:{width:1440,height:900}},randomUUID(),family,'heritage');
   await status(a,'No shared version yet.');
   await draw(a);const drawingA=await snapshot(a);
   assert.equal(writes,0,'Drawing and local autosave must never publish');
-  await a.panel.getByRole('button',{name:'Share my mural'}).click();
+  await gallery(a);await a.panel.getByRole('button',{name:'Share my mural'}).click();
   await status(a,'Shared version');
   assert.equal(shared.get(family).png,drawingA);assert.equal(writes,1);
   const b=await device(devices['Pixel 7'],randomUUID(),family,'paper');
@@ -87,11 +90,11 @@ try{
   await b.panel.getByRole('button',{name:'Restore previous drawing'}).click();
   await b.p.waitForFunction(png=>document.querySelector('.mural-canvas').toDataURL()===png,drawingA);
   await draw(b);const drawingB=await snapshot(b);
-  await b.panel.getByRole('button',{name:'Share my mural'}).click();
+  await gallery(b);await b.panel.getByRole('button',{name:'Share my mural'}).click();
   await status(b,'Shared version');
   assert.equal(shared.get(family).png,drawingB);assert.equal(writes,2);
   await draw(a);const privateA=await snapshot(a);
-  await a.panel.getByRole('button',{name:'Share my mural'}).click();
+  await gallery(a);await a.panel.getByRole('button',{name:'Share my mural'}).click();
   await status(a,'Another member changed the mural.');
   assert.equal(await snapshot(a),privateA);assert.equal(writes,2);
   assert.equal(await a.panel.locator('img').getAttribute('src'),drawingB);
