@@ -287,6 +287,7 @@
   "familyJoinedSuccess": "Hai aderito in sicurezza allo spazio familiare.",
   "familyJoinedWhatsAppSuccess": "Invito WhatsApp accettato. Benvenuto nello spazio familiare.",
   "familyCloudError": "L’archivio cloud familiare non è ancora disponibile.",
+  "familySessionError": "Non è stato possibile verificare la sessione. Accedi di nuovo se il problema persiste.",
   "savingCloud": "SALVATAGGIO SICURO…",
   "mediaTooLarge": "Questo file è troppo grande (massimo 15 MB).",
   "navChal": "Sfide",

@@ -7,7 +7,7 @@ import { preview } from 'vite';
 // Supabase substitute. No session, vault, cache or files pass between profiles.
 registerHooks({
   resolve(specifier, context, next) {
-    if (specifier.includes('/_lib/')) specifier = specifier.replace(/\.js$/, '.ts');
+    if (specifier.includes('/_lib/') || specifier === './server.js' || specifier === './family-mural.js' || specifier === './family-artworks.js') specifier = specifier.replace(/\.js$/, '.ts');
     return next(specifier, context);
   },
 });

@@ -287,6 +287,7 @@
   "familyJoinedSuccess": "家族スペースに安全に参加しました。",
   "familyJoinedWhatsAppSuccess": "WhatsApp招待を承認しました。家族スペースへようこそ。",
   "familyCloudError": "家族クラウド保存はまだ利用できません。",
+  "familySessionError": "ログインセッションを確認できませんでした。問題が続く場合は、再度ログインしてください。",
   "savingCloud": "安全に保存中…",
   "mediaTooLarge": "ファイルが大きすぎます（最大15MB）。",
   "navChal": "チャレンジ",

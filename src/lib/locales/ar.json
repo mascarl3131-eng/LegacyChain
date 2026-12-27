@@ -287,6 +287,7 @@
   "familyJoinedSuccess": "انضممت إلى مساحة العائلة بأمان.",
   "familyJoinedWhatsAppSuccess": "تم قبول دعوة WhatsApp. مرحباً بك في مساحة العائلة.",
   "familyCloudError": "التخزين السحابي للعائلة غير متاح بعد.",
+  "familySessionError": "تعذر التحقق من جلسة تسجيل الدخول. سجّل الدخول مجددًا إذا استمرت المشكلة.",
   "savingCloud": "جارٍ الحفظ بأمان…",
   "mediaTooLarge": "هذا الملف كبير جداً (15 ميغابايت كحد أقصى).",
   "navChal": "التحديات",

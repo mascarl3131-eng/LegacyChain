@@ -3,6 +3,7 @@ import { draftStorage } from './vault';
 import React, { createContext, useContext, useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useOnline } from './connectivity';
 import { sessionKey, supabase } from './supabase';
+import { readFamilyCloud, recoverSession } from './sessionRecovery';
 import type { Session, User as SupabaseUser } from '@supabase/supabase-js';
 import type { LangCode } from './i18n';
 import { t, getPreferredLanguage, isLanguageReady, loadLanguage } from './i18n';
@@ -202,7 +203,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const syncUserFromSupabase = useCallback((sbUser: SupabaseUser) => {
     // Enter on Humanity once per account session, not on every token refresh.
-    if (navigationAccount.current !== sbUser.id) {
+    const accountChanged = navigationAccount.current !== sbUser.id;
+    if (accountChanged) {
       navigationAccount.current = sbUser.id;
       setTab('humanity');
     }
@@ -216,7 +218,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       avatar: sbUser.user_metadata?.avatar_url,
       fb: sbUser.app_metadata?.provider === 'facebook',
     });
-    setFamilyName(pts[pts.length - 1] || 'Doe');
+    if (accountChanged) setFamilyName(pts[pts.length - 1] || 'Doe');
   }, []);
 
   const loadPremium = useCallback(async (userId: string, email?: string | null, background = false) => {
@@ -255,6 +257,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   // Sync Supabase session
   useEffect(() => {
     let active = true;
+    let authEventSeen = false;
+    let premiumTimer: number | undefined;
     const sessionTimeout = window.setTimeout(() => {
       if (active) {
         console.warn('Supabase session timed out; continuing without a session.');
@@ -264,7 +268,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
     supabase.auth.getSession()
       .then(({ data: { session }, error }) => {
-        if (!active) return;
+        if (!active || authEventSeen) return;
         if (error) {
           console.error('Unable to restore Supabase session:', error.message);
           return;
@@ -288,11 +292,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      authEventSeen = true;
+      window.clearTimeout(premiumTimer);
+      window.clearTimeout(sessionTimeout);
+      setLoading(false);
       if (!session) navigationAccount.current = null;
       setSession(session);
       if (session?.user) {
         syncUserFromSupabase(session.user);
-        void loadPremium(session.user.id, confirmedEmail(session.user));
+        // Never start another Supabase request inside its auth callback lock.
+        premiumTimer = window.setTimeout(() => {
+          if (active) void loadPremium(session.user.id, confirmedEmail(session.user));
+        }, 0);
       } else {
         ++premiumRead.current;
         setPremiumLoading(false);
@@ -305,9 +317,29 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
       window.clearTimeout(sessionTimeout);
+      window.clearTimeout(premiumTimer);
       subscription.unsubscribe();
     };
   }, [loadPremium, syncUserFromSupabase]);
+
+  // Mobile browsers can pause the SDK's foreground refresh timer. On resume
+  // or reconnect, refresh a session nearing expiry without reloading the UI.
+  useEffect(() => {
+    if (!session) return;
+    const resume = () => {
+      if (document.hidden || !navigator.onLine || !session.expires_at) return;
+      if (session.expires_at * 1000 <= Date.now() + 60_000) void recoverSession(session);
+    };
+    window.addEventListener('focus', resume);
+    window.addEventListener('online', resume);
+    document.addEventListener('visibilitychange', resume);
+    resume();
+    return () => {
+      window.removeEventListener('focus', resume);
+      window.removeEventListener('online', resume);
+      document.removeEventListener('visibilitychange', resume);
+    };
+  }, [session]);
 
   useEffect(() => {
     setVerified(null);
@@ -316,10 +348,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     let timer: number | undefined;
     async function verify(current: Session) {
       try {
-        const response = await fetch('/api/families', {
-          headers: { Authorization: 'Bearer ' + current.access_token },
-          signal: controller.signal, cache: 'no-store',
-        });
+        const response = await readFamilyCloud('/api/families', current, { signal: controller.signal });
+        if (response.status === 401) {
+          if (!controller.signal.aborted) timer = window.setTimeout(() => void verify(current), 30_000);
+          return;
+        }
         if (!response.ok) throw new Error();
         const data = await response.json();
         if (!Array.isArray(data.families)) throw new Error();

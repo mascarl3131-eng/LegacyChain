@@ -287,6 +287,7 @@
   "familyJoinedSuccess": "你已安全加入家庭空间。",
   "familyJoinedWhatsAppSuccess": "WhatsApp 邀请已接受。欢迎加入家庭空间。",
   "familyCloudError": "家庭云存储暂不可用。",
+  "familySessionError": "无法验证你的登录会话。如果问题仍然存在，请重新登录。",
   "savingCloud": "正在安全保存…",
   "mediaTooLarge": "文件过大（最大15 MB）。",
   "navChal": "挑战",

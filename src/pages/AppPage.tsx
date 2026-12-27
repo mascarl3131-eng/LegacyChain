@@ -1,6 +1,7 @@
 import { useOnline } from '../lib/connectivity';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useStore } from '@/lib/store';
+import { readFamilyCloud, recoverSession } from '@/lib/sessionRecovery';
 import { t } from '@/lib/i18n';
 import { getDemoMsgs, getDemoHumanity } from '@/lib/data';
 import AppNav from '@/components/AppNav';
@@ -49,10 +50,15 @@ export default function AppPage() {
   useEffect(() => {
     if (page !== 'app' || !session || !online) return;
     let active = true;
+    const controller = new AbortController();
+    let lastNotice = 0;
+    let retryAfter = 0;
+    let authRejected = false;
     const headers = { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' };
 
     const loadCloudFamily = async () => {
-      const familiesResponse = await fetch('/api/families', { headers });
+      const familiesResponse = await readFamilyCloud('/api/families', session, { signal: controller.signal });
+      authRejected = familiesResponse.status === 401;
       const familiesData = await familiesResponse.json().catch(() => ({}));
       if (!active || !navigator.onLine) return;
       if (!familiesResponse.ok || !Array.isArray(familiesData.families)) throw new Error(familiesData.error || 'Family loading failed');
@@ -67,6 +73,11 @@ export default function AppPage() {
           body: JSON.stringify({ action: 'create', name: familyName || user?.last || 'My family' }),
         });
         const created = await createResponse.json().catch(() => ({}));
+        if (createResponse.status === 401) {
+          authRejected = true;
+          // Do not automatically replay a family creation.
+          await recoverSession(session);
+        }
         if (!createResponse.ok) throw new Error(created.error || 'Family creation failed');
         familyId = created.family.id;
       }
@@ -74,27 +85,39 @@ export default function AppPage() {
       setActiveFamilyId(familyId);
       if (familyId !== activeFamilyId) return;
 
-      const messagesResponse = await fetch(`/api/family-messages?familyId=${encodeURIComponent(familyId)}`, { headers });
+      const messagesResponse = await readFamilyCloud(`/api/family-messages?familyId=${encodeURIComponent(familyId)}`, session, { signal: controller.signal });
+      authRejected = messagesResponse.status === 401;
       const messagesData = await messagesResponse.json().catch(() => ({}));
       if (!messagesResponse.ok) throw new Error(messagesData.error || 'Message loading failed');
-      if (active) setMsgs(messagesData.messages || []);
+      if (active) {
+        setMsgs(messagesData.messages || []);
+        lastNotice = 0;
+        retryAfter = 0;
+      }
     };
 
     let busy = false;
     const runLoad = async () => {
-      if (busy || !navigator.onLine) return;
+      if (busy || !navigator.onLine || Date.now() < retryAfter) return;
       busy = true;
+      authRejected = false;
       try { await loadCloudFamily(); }
       catch (error) {
-      if (!active || !navigator.onLine) return;
-      console.error('Family cloud loading:', error);
-      if (active) showNotif(t('familyCloudError', lang), '#FF6B6B');
+        if (!active || !navigator.onLine) return;
+        if (authRejected) retryAfter = Date.now() + 30_000;
+        // Avoid repeating the same notification every five seconds.
+        if (Date.now() - lastNotice >= 60_000) {
+          lastNotice = Date.now();
+          console.warn('Family synchronization:', authRejected ? 'Authentication required' : 'Temporarily unavailable');
+          showNotif(t(authRejected ? 'familySessionError' : 'familyCloudError', lang), '#FF6B6B');
+        }
       } finally { busy = false; }
     };
     void runLoad();
     const timer = window.setInterval(() => void runLoad(), 5000);
     return () => {
       active = false;
+      controller.abort();
       window.clearInterval(timer);
     };
   }, [activeFamilyId, familyName, lang, online, page, session, setActiveFamilyId, setMsgs, showNotif, user?.last]);
