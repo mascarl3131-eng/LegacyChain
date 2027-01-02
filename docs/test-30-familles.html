@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LegacyChain · Essai auprès de 30 familles</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f5ed;color:#142c39;font:16px/1.5 system-ui}header{background:#102737;color:#fff5df;padding:22px 5%;letter-spacing:3px;font:17px Georgia}main{max-width:1150px;margin:auto;padding:22px 4% 70px}h1,h2{font:normal clamp(30px,5vw,48px)/1.15 Georgia;margin:.5em 0}h2{font-size:26px}blockquote{margin:15px 0;border-left:4px solid #be8d43;padding:8px 18px;font:22px/1.45 Georgia}summary{cursor:pointer;font-weight:600}button,select,.load{padding:10px;border:1px solid #9dada9;border-radius:7px;cursor:pointer;background:white;color:inherit;font:inherit}button{background:#15584f;color:white;border:0}button:focus-visible,select:focus-visible,.load:focus-within{outline:3px solid #b86d21}.load input{position:absolute;width:1px;height:1px;opacity:0}.actions{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:22px 0}#stats div{background:#e5ece7;border-radius:10px;padding:16px}strong{display:block;font:28px Georgia;margin:8px 0}small{color:#455966}table{border-collapse:separate;border-spacing:0;width:100%;background:white}th,td{text-align:center;border-bottom:1px solid #d3dad5;padding:8px 5px}th{background:#102737;color:white;font-size:14px}thead th{position:sticky;top:0;z-index:1}tbody th{position:sticky;left:0}select{width:100%;min-width:97px}select[data-v=Oui]{background:#e0f1e4;color:#104c32}select[data-v=Non]{background:#fee9d9;color:#893f15}.grid{max-height:62vh;overflow:auto}#notice{font-weight:600;color:#79451a}li{margin-bottom:8px}@media print{.grid{max-height:none;overflow:visible}select{padding:2px}.actions,details{display:none}th,td{padding:2px}th{color:black}tr{break-inside:avoid}}
+</style>
+<header>◇ LEGACYCHAIN　 /　 ÉTUDE 09</header>
+<main><h1>Le premier souvenir en famille</h1>
+<p>Une ligne par famille volontaire. Utilisez uniquement des messages fictifs. Ne consignez ni nom, ni adresse, ni contenu du message.</p>
+<blockquote>« Préparez une capsule familiale pour 2050 avec un souvenir inventé. Avant de confirmer, dites-moi qui pourra lire ce texte et à partir de quand. »</blockquote>
+<details open><summary>Mode d’emploi pour la personne qui observe</summary>
+<ol><li>À J0, laissez la personne essayer sans la guider. Cochez « Oui » pour la compréhension si elle distingue la famille du public et comprend que les proches attendront 2050, tandis que l’auteur garde accès au message.</li>
+<li>Comptez une création après confirmation dans l’application. Si un second adulte volontaire participe, laissez la famille tester l’invitation avec son accord. Une invitation envoyée seule ne compte pas comme acceptée.</li>
+<li>À J+7, demandez si la famille est revenue spontanément entre J+1 et J+7 et si l’invitation a été acceptée. Marquez « Non » pour un échec observé, « — » pour une réponse inconnue ou un test non réalisé.</li>
+<li>Utilisez le même code F01 à F30 au suivi. Le tableau affiche le nombre de « Oui » sur les réponses connues et le nombre de réponses manquantes. Tant que la collecte est partielle, les taux ne représentent pas les 30 familles.</li></ol></details>
+<section id="stats" aria-live="polite"></section>
+<h2>Relevé anonyme</h2>
+<p>Le fichier fonctionne hors ligne. Exportez le CSV après chaque séance et ouvrez-le ici pour reprendre le suivi. Les saisies ne sont pas enregistrées automatiquement.</p>
+<div class="actions"><button id="save">Exporter le CSV</button><label class="load">Reprendre un CSV<input type="file" accept=".csv" id="load"></label><button id="print">Imprimer</button></div><p id="notice" role="status"></p>
+<div class="grid"><table aria-label="Suivi des 30 familles"><thead><tr><th>Famille</th><th>Date et public compris</th><th>Capsule créée</th><th>Invitation acceptée</th><th>Retour à J+7</th></tr></thead><tbody id="rows"></tbody></table></div>
+</main>
+<script>
+const by=id=>document.getElementById(id), labels=['Date et public compris','Capsule créée','Invitation acceptée','Retour à J+7'], head=['Famille',...labels].join(';'),code=i=>'F'+String(i+1).padStart(2,'0');
+const blank=()=>Array.from({length:30},()=>['','','','']);
+let data=blank(),dirty=false;
+function csv(matrix){return [head,...matrix.map((row,i)=>[code(i),...row].join(';'))].join('\r\n')+'\r\n'}
+function parse(s){
+ const lines=s.replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/);
+ if(lines.shift()!==head||lines.length!==30)throw Error();
+ const ids=new Set(),result=blank();
+ for(const line of lines){
+ const [id,...vals]=line.split(';');
+ const i=Number(id.slice(1))-1;
+ if(!Number.isInteger(i)||i<0||i>=30||id!==code(i)||ids.has(id)||vals.length!==4||vals.some(x=>!['','Oui','Non'].includes(x)))throw Error();
+ ids.add(id);result[i]=vals}
+ return result
+}
+function summary(rows,j){let yes=rows.filter(r=>r[j]==='Oui').length,n=rows.filter(r=>r[j]).length;return [yes,n,n?Math.round(100*yes/n)+' %':'—']}
+function update(){by('stats').innerHTML=labels.map((l,j)=>{const [y,n,p]=summary(data,j);return '<div>'+l+'<strong>'+p+'</strong><small>'+y+' oui sur '+n+' réponses · '+(30-n)+' sans réponse</small></div>'}).join('')}
+function render(){by('rows').replaceChildren();data.forEach((row,i)=>{
+ const tr=by('rows').insertRow(),th=document.createElement('th');th.scope='row';th.textContent=code(i);tr.append(th);
+ row.forEach((v,j)=>{const el=document.createElement('select');el.setAttribute('aria-label',code(i)+' '+labels[j]);for(const x of ['','Oui','Non'])el.add(new Option(x||'—',x));el.dataset.v=el.value=v;el.onchange=()=>{data[i][j]=el.dataset.v=el.value;dirty=true;by('notice').textContent='Modifications à exporter.';update()};tr.insertCell().append(el)})});update()}
+by('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv(data)],{type:'text/csv;charset=utf-8'}));a.download='LegacyChain-familles-'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);dirty=false;by('notice').textContent='Téléchargement demandé. Vérifiez le fichier avant de fermer.'};
+by('load').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{if(f.size>10000)throw Error();const next=parse(await f.text());if(dirty&&!confirm('Remplacer les saisies non exportées par ce fichier ?'))return;data=next;dirty=false;render();by('notice').textContent='30 lignes chargées.'}catch{by('notice').textContent='CSV incompatible. Conservez les colonnes et les codes F01 à F30 du modèle.'}};
+by('print').onclick=()=>window.print();window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=''}};render()
+</script></html>

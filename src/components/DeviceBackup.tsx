@@ -141,6 +141,9 @@ export default function DeviceBackup({ userId, familyId }: { userId: string; fam
             <input type="file" name="backup" data-testid="backup-file" required disabled={busy} style={control} />
           </label>
         </> : <>
+          <p role="note" style={{lineHeight:1.5}}><strong>{fr ? 'Sauvegarde locale uniquement.' : 'Local backup only.'}</strong>{' '}
+            {fr ? 'Ce fichier ne contient pas les capsules déjà envoyées. Pour le restaurer, il faut le même compte, la même famille et le mot de passe du fichier.'
+              : 'This file excludes submitted capsules. Restoring it requires the same account, family and file password.'}</p>
           <p>{fr ? 'Le fichier chiffré contient les brouillons locaux de message et de livre, les médias du brouillon, le mur, les origines, l’atlas privé, les défis et le pacte.'
             : 'The encrypted file covers local message and book drafts, draft attachments, the wall, origins, private atlas, challenges and pact.'}</p>
           <p style={{ color: 'var(--menu-active)' }}>{fr

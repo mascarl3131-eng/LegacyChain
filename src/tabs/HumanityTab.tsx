@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, BookOpen, Check, ChevronLeft, ChevronRight, Edit2, Feather, Flag, Globe2, Heart, LockKeyhole, LockKeyholeOpen, MoreHorizontal, Search, Trash2, X } from 'lucide-react';
-import VoiceLandscape from '@/components/VoiceLandscape';
 import './voices-v2.css';
 import { useStore } from '@/lib/store';
 import { t, loadLanguage } from '@/lib/i18n';
-import { BANNED_WORDS, getDemoHumanity, demoCountryCodes } from '@/lib/data';
+import { getDemoHumanity, demoCountryCodes } from '@/lib/data';
+import { isBanned } from '@/lib/messageFilter.mjs';
 import { getCountryOptions } from '@/lib/countries';
 import HumanityWorldMap from '@/components/HumanityWorldMap';
 import {voiceCountryLabel} from '@/lib/voiceMapCountries';
@@ -324,7 +324,7 @@ export default function HumanityTab() {
     const selectedCountry = countryOptions.find(item => item.code === hCountryCode);
     setFormError('');
     if (!text || !selectedCountry) return setFormError(t('completeRequired', lang));
-    if (BANNED_WORDS.some(word => text.toLowerCase().includes(word))) return setFormError(t('modBanned', lang));
+    if (isBanned(text)) return setFormError(t('modBanned', lang));
     const response = await fetch('/api/humanity-messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}) },
@@ -354,17 +354,12 @@ export default function HumanityTab() {
   return (
     <div className="humanity-workspace">
       <header className="humanity-heading">
-        <VoiceLandscape/>
         <h1 className="font-display">{t('hvTitle', lang)}</h1>
         <p>{t('hvSub', lang)}</p>
         <div className="voice-overview">
           <button type="button" className="voice-read-link" onClick={()=>jump(feed.current)}>
             <BookOpen size={17} aria-hidden="true"/>{t('read',lang)}<ArrowDown size={15} aria-hidden="true"/>
           </button>
-          <div className="humanity-stats">
-            <span>{total} {t('recentVoices', lang)}</span>
-            <span>{facetCountries.length} {t('countries', lang)}</span>
-          </div>
         </div>
         {!sampleMode && <div className="humanity-capsule-overview">
           <div className="humanity-capsule-count" aria-label={t('sealedCapsulesCount',lang)}><LockKeyhole size={18} aria-hidden="true"/><strong>{capsuleCounts.sealed===null?'—':new Intl.NumberFormat(lang).format(capsuleCounts.sealed)}</strong><span>{t('sealedCapsulesCount',lang)}</span></div>
@@ -377,7 +372,25 @@ export default function HumanityTab() {
       <div className="humanity-columns">
       <section className="glass-card humanity-compose" ref={composer} tabIndex={-1} aria-label={t('leaveVoice',lang)}>
         <h2 className="humanity-compose-title"><Feather aria-hidden="true" size={21}/>{t('leaveVoice', lang)}</h2>
-        <div className="voice-public-note"><Globe2 size={17} aria-hidden="true"/><span id="voice-visibility">{t('publicVoice',lang)}</span></div>
+        <div className="voice-public-note">
+          <Globe2 size={17} aria-hidden="true" style={{ flexShrink: 0 }}/>
+          <span id="voice-visibility" role="status" aria-atomic="true">
+            {lang === 'fr' ? 'Message public dans le monde entier' : t('publicVoice', lang)}
+            {Number(hUnlockYr) > currentYear && (
+              <strong style={{ display: 'block' }}>
+                {lang === 'fr' ? 'Ouverture le' : t('capsuleOpensOn', lang)}{' '}
+                <time dateTime={`${hUnlockYr}-01-01T00:00:00Z`}>
+                  {dateFormat.format(new Date(Date.UTC(Number(hUnlockYr), 0, 1)))} (UTC)
+                </time>
+              </strong>
+            )}
+            {(lang === 'fr' || lang === 'en') && (
+              <span style={{ display: 'block', color: 'var(--text-muted)' }}>
+                {lang === 'fr' ? 'Personne ne recevra ce message en privé.' : 'This message won’t be sent to anyone privately.'}
+              </span>
+            )}
+          </span>
+        </div>
         <select aria-label={t('selectCountry',lang)} className="form-select" value={hCountryCode} onChange={event => setHCountryCode(event.target.value)} style={{ marginBottom: '.55rem' }}>
           <option value="">{t('selectCountry', lang)}</option>
           {countryOptions.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
@@ -398,7 +411,10 @@ export default function HumanityTab() {
         </div>
         {session && <label style={{ display: 'flex', alignItems: 'center', gap: '.45rem', color: 'var(--text-muted)', fontSize: '.82rem', marginBottom: '.6rem' }}><input type="checkbox" checked={showProfile} onChange={event => setShowProfile(event.target.checked)} /> {t('showPublicProfile', lang)} ({user?.first})</label>}
         {formError && <div role="alert" style={{ color: 'var(--danger)', fontSize: '.85rem', marginBottom: '.5rem' }}>{formError}</div>}
-        <button className="btn-primary" onClick={() => void submit()} disabled={sampleMode}>{sampleMode ? t('databaseSetupRequired', lang) : t('sealVoice', lang)}</button>
+        <button className="btn-primary" aria-describedby="voice-visibility" onClick={() => void submit()} disabled={sampleMode}>
+          {sampleMode ? t('databaseSetupRequired', lang) : t('sealVoice', lang)}
+          {!sampleMode && Number(hUnlockYr) > currentYear && <span aria-hidden="true"> · {hUnlockYr}</span>}
+        </button>
         <div style={{ color: 'var(--text-muted)', textAlign: 'center', fontSize: '.75rem', marginTop: '.45rem' }}>{t('aiReview', lang)}</div>
         {shareYear!==null&&<CapsuleShareCard lang={lang} year={shareYear} onClose={()=>setShareYear(null)}/>}
       </section>

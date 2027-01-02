@@ -40,7 +40,20 @@ try{
    assert.equal(await composer.getByRole('button',{name:d.noTimeLock,exact:true}).count(),0);
    assert.equal(await year.getAttribute('aria-required'),'true');
    assert.equal(await year.locator('option').nth(1).getAttribute('value'),'2027','UTC year not local calendar year');
-   await composer.getByLabel(d.yourMsg,{exact:true}).fill('Synthetic future capsule.');
+   const field = composer.getByLabel(d.yourMsg,{exact:true});
+   if (['fr','en'].includes(test.lang)) {
+     const ideas = composer.locator('details').filter({hasText:/première phrase|first line/});
+     await ideas.locator('summary').click();
+     const first = ideas.getByRole('button').first();
+     const stem = await first.innerText();
+     await first.click();
+     assert.equal((await field.inputValue()).trim(),stem.trim());
+     assert.equal(await ideas.count(),0);
+   }
+   await field.fill('Synthetic future capsule.');
+   await page.locator('.family-album-create-actions').getByRole('button',{name:d.sealMsg,exact:true}).click();
+   assert.equal(await composer.getByLabel(d.msgType,{exact:true}).inputValue(),'capsule');
+   assert.equal(await field.inputValue(),'Synthetic future capsule.');
    await composer.getByRole('button',{name:d.sealBtn,exact:true}).click();
    await composer.locator('.unlock-date-note').getByText(d.capsuleChooseYear,{exact:true}).waitFor();
    assert.equal(await page.locator('.family-memory-card').count(),4);

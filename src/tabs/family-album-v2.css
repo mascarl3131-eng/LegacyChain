@@ -77,7 +77,15 @@
 @media(max-width:620px){.capsule-cover{gap:.7rem;padding:.75rem}.capsule-envelope{width:95px;max-width:30%}.capsule-cover-copy strong{font-size:1rem}}
 
 /* Capsule composition: date first, optional creativity tools, honest draft state. */
-.family-album-create-actions{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center}
+.family-album-create-actions {
+  flex: 1 1 32rem;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.family-album-create-actions .family-album-compose {width:100%;min-height:48px;overflow-wrap:anywhere}
+.family-album-create-actions .family-album-subtitle {margin-block-start:.45rem}
 .family-compose-editor{scroll-margin-block-start:85px}
 .family-compose-heading{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;margin-block-end:1rem}
 .family-compose-heading h3{margin:0;font-family:var(--display-font);font-size:clamp(1.25rem,2.8vw,1.8rem);font-weight:600;line-height:1.3;color:var(--text)}
@@ -94,4 +102,7 @@
 .capsule-media-toggle>span>svg{color:var(--menu-active);flex:none}
 .capsule-media-toggle[aria-expanded=true]>svg{transform:rotate(180deg)}
 .capsule-media-toggle:disabled{cursor:default;opacity:1}
-@media(max-width:620px){.family-album-create-actions{width:100%;display:grid;grid-template-columns:1fr}.family-album-create-actions>.family-album-compose{width:100%}.family-compose-editor{scroll-margin-block-start:75px}}
+@media(max-width:620px){
+  .family-album-create-actions{grid-template-columns:minmax(0,1fr);flex-basis:auto}
+  .family-compose-editor{scroll-margin-block-start:75px}
+}

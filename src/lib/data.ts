@@ -64,7 +64,6 @@ export interface BookChapter {
   fields: BookField[];
 }
 
-export const BANNED_WORDS = ['hate', 'kill', 'murder', 'racist', 'fuck', 'shit', 'bitch', 'terrorist'];
 
 export const TICKER_MSGS = [
   { f: '🇸🇳', t: 'Senegal · 2025 — "I hope you have solved hunger."' },

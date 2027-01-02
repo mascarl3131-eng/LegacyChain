@@ -5,7 +5,7 @@ import { useOnline } from '@/lib/connectivity';
 import { useMessageDraft } from '@/lib/messageSync';
 import { t } from '@/lib/i18n';
 import { extension, type Kind, MAX_MEDIA_BYTES } from '@/lib/messageMediaDraft';
-import { BANNED_WORDS } from '@/lib/data';
+import { isBanned } from '@/lib/messageFilter.mjs';
 import UnlockYearPicker from '@/components/UnlockYearPicker';
 import MessageMedia from '@/components/MessageMedia';
 import CapsuleCover from '@/components/CapsuleCover';
@@ -32,6 +32,7 @@ export default function ChainTab() {
     useMessageDraft(isRecording || isVideoRecording || startingCapture);
   const { msgType, msgText, babyName, babyDob, capName, capDate, unlockYr, emo } = draft;
   const fr = lang === 'fr';
+  const messageField = useRef<HTMLTextAreaElement>(null);
   const offline = !!session && !online;
   const storageWarning = fr ? 'Impossible de sauvegarder ce brouillon sur cet appareil.' : 'Could not save this draft on this device.';
   const [modWarn, setModWarn] = useState('');
@@ -145,7 +146,6 @@ export default function ChainTab() {
     };
   }, [isVideoRecording]);
 
-  const isBanned = (txt: string) => BANNED_WORDS.some((w: string) => txt.toLowerCase().includes(w));
 
   const handleSubmit = () => {
     const txt = msgText.trim();
@@ -394,6 +394,31 @@ export default function ChainTab() {
     showNotif(t('messageUpdated', lang), '#00FFD1');
   };
 
+  const messageHint = fr
+    ? 'Message individuel. Partagez un souvenir avec votre famille maintenant ou choisissez une année d’ouverture.'
+    : 'Individual message. Share a memory with your family now or choose an opening year.';
+  const capsuleHint = fr
+    ? 'Vous écrivez le message. La famille pourra le lire à partir de l’année choisie. Une date future est obligatoire.'
+    : 'You write the message. Your family can read it from the year you choose. A future year is required.';
+  const composeDisabled = pending || saving || savingMedia || mediaFailed || isRecording || isVideoRecording || startingCapture;
+
+  function openComposer(type: 'standard' | 'capsule') {
+    const hasContent = msgText.trim() || capName.trim() || babyName || babyDob || capDate || unlockYr ||
+      draft.photo || draft.audio || draft.video;
+    if (type !== msgType && hasContent) {
+      showNotif(fr ? 'Brouillon conservé. Pour changer de format, choisis le type de message.'
+        : 'Draft preserved. Select the message type to change its format.', '#FFB347');
+    } else if (type !== msgType) {
+      edit({ msgType: type });
+      setModWarn('');
+    }
+    requestAnimationFrame(() => {
+      const editor = document.getElementById('family-compose');
+      editor?.scrollIntoView({ block: 'start' });
+      editor?.querySelector('select')?.focus({ preventScroll: true });
+    });
+  }
+
   return (
     <div>
       <header className="family-album-header">
@@ -403,14 +428,20 @@ export default function ChainTab() {
           <p className="family-album-subtitle">{t('albumSubtitle',lang)}</p>
         </div>
         <div className="family-album-create-actions">
-          <button type="button" className="family-premium-action family-album-compose" disabled={pending || saving || savingMedia || mediaFailed || isRecording || isVideoRecording || startingCapture} onClick={() => {
-            edit({msgType:'capsule'});
-            requestAnimationFrame(()=>{const editor=document.getElementById('family-compose');editor?.scrollIntoView({block:'start'});editor?.querySelector<HTMLElement>('select')?.focus({preventScroll:true});});
-          }}><LockKeyhole aria-hidden="true" size={18}/>{t('capsuleCreate',lang)}</button>
-          <button type="button" className="btn-sec family-album-compose" onClick={() => {
-            const editor=document.getElementById('family-compose');
-            editor?.scrollIntoView({block:'start'});editor?.querySelector<HTMLElement>('select')?.focus({preventScroll:true});
-          }}><Plus aria-hidden="true" size={19}/>{t('sealMsg',lang)}</button>
+          <div>
+            <button type="button" className="btn-sec family-album-compose" disabled={composeDisabled}
+              aria-describedby="family-message-hint" onClick={() => openComposer('standard')}>
+              <Plus aria-hidden="true" size={19}/>{t('sealMsg',lang)}
+            </button>
+            <p id="family-message-hint" className="family-album-subtitle" lang={fr ? 'fr' : 'en'}>{messageHint}</p>
+          </div>
+          <div>
+            <button type="button" className="family-premium-action family-album-compose" disabled={composeDisabled}
+              aria-describedby="family-capsule-hint" onClick={() => openComposer('capsule')}>
+              <LockKeyhole aria-hidden="true" size={18}/>{t('capsuleCreate',lang)}
+            </button>
+            <p id="family-capsule-hint" className="family-album-subtitle" lang={fr ? 'fr' : 'en'}>{capsuleHint}</p>
+          </div>
         </div>
       </header>
       <div className="family-album-toolbar">
@@ -532,7 +563,19 @@ export default function ChainTab() {
 
         <div style={{ marginBottom: '0.85rem' }}>
           <label style={{ display: 'block', fontSize: '.78rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '0.32rem' }}>{t('yourMsg', lang)}</label>
-          <textarea aria-label={t('yourMsg',lang)} className="form-textarea" value={msgText} onChange={e => edit({ msgText: e.target.value })} maxLength={charMax} rows={4} />
+          {(fr || lang==='en') && !msgText && <details style={{marginBottom:'.6rem'}}>
+            <summary style={{cursor:'pointer',padding:'.65rem 0'}}>{fr ? 'Besoin d’une première phrase ?' : 'Need a first line?'}</summary>
+            {(fr ? ['Le jour de tes 18 ans, je voudrais que tu saches…','Une chose que mamie faisait toujours…','Dans dix ans, j’espère que nous…']
+              : ['On your 18th birthday, I want you to know…','One thing Grandma always did…','Ten years from now, I hope we…']).map(line =>
+              <button className="btn-sec" type="button" key={line} style={{display:'block',whiteSpace:'normal',textAlign:'start',marginBlock:'.4rem',minHeight:44}}
+                onClick={() => {
+                  const field = messageField.current;
+                  if (msgText || !(field instanceof HTMLTextAreaElement) || field.value) return;
+                  edit({msgText:line+' '});
+                  field.focus();
+                }}>{line}</button>)}
+          </details>}
+          <textarea ref={messageField} aria-label={t('yourMsg',lang)} className="form-textarea" value={msgText} onChange={e => edit({ msgText: e.target.value })} maxLength={charMax} rows={4} />
           <div style={{ textAlign: 'right', fontSize: '.78rem', color: capsuleChars>charMax?'var(--danger)':'var(--text-muted)', marginTop: '0.2rem' }}>
             {capsuleChars}/{charMax}
           </div>

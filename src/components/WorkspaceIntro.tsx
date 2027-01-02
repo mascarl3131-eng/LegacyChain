@@ -25,10 +25,12 @@ export default function WorkspaceIntro(){
       <div className="workspace-intro-copy">
         <span className="workspace-eyebrow">LEGACYCHAIN</span>
         <h2>{t('welcome',lang)}{user?.first ? ', '+user.first : ''}</h2>
-        <p>{t(session ? 'landingSub' : 'guestModeDesc',lang)}</p>
+        <p>{session && lang === 'fr' ? 'Quel souvenir aimerais-tu transmettre à ta famille ?'
+          : session && lang === 'en' ? 'Which memory would you like to pass on to your family?'
+          : t(session ? 'landingSub' : 'guestModeDesc',lang)}</p>
       </div>
       <div className="workspace-intro-actions">
-        {(session ? actions.slice(0,2) : actions).map(({id,label,desc,icon:Icon}) => <button key={id} type="button" onClick={() => {dismiss();setTab(id);}}>
+        {(session ? actions.slice(0,2) : actions).map(({id,label,desc,icon:Icon}) => <button key={id} type="button" style={id==='chain' ? {borderColor:'var(--menu-active)', borderWidth:2} : undefined} onClick={() => {dismiss();setTab(id);}}>
           <Icon aria-hidden="true" size={21} strokeWidth={1.65}/>
           <div title={t(desc,lang)}><strong>{t(label,lang)}</strong><small>{t(desc,lang)}</small></div>
           <ArrowUpRight aria-hidden="true" size={15}/>

@@ -31,7 +31,7 @@ function CapsulePreview({lang}: {lang: LangCode}) {
       <div className="capsule-envelope"><span className="envelope-flap"/><span className="envelope-seal">{sealed ? <LockKeyhole size={25} strokeWidth={1.8}/> : <LockKeyholeOpen size={25} strokeWidth={1.8}/>}</span></div>
     </div>
     <div className="capsule-date"><small>{t('unlockYr',lang)}</small><strong>{year}</strong></div>
-    <p className="capsule-example-message" aria-live="polite">{t(sealed ? 'landingSampleSealed' : 'landingSampleMessage',lang)}</p>
+    <p className="capsule-example-message" aria-live="polite">{!sealed && lang==='fr' ? 'Tu avais six ans. Pour la première fois, tu as lâché ma main et traversé la piscine tout seul.' : !sealed && lang==='en' ? 'You were six. For the first time, you let go of my hand and swam across the pool on your own.' : t(sealed ? 'landingSampleSealed' : 'landingSampleMessage',lang)}</p>
     <button type="button" onClick={()=>setSealed(value=>!value)}>{sealed ? <Mail size={17} aria-hidden="true"/> : <LockKeyhole size={17} aria-hidden="true"/>}{t(sealed?'landingSampleReset':'landingSampleSeal',lang)}</button>
     <p className="capsule-sample-note">{t('landingSampleNotice',lang)}</p>
   </section>;
@@ -86,8 +86,8 @@ export default function LandingPage() {
       <section className="prologue">
         <div>
           <small className="capsule-kicker">{t('landingCapsuleKicker',lang)}</small>
-          <h1>{t('landingCapsuleHeading',lang)}</h1>
-          <p className="capsule-intro">{t('landingCapsuleIntro',lang)}</p>
+          <h1>{lang==='fr' ? 'Que veux-tu raconter à tes enfants dans dix ans ?' : lang==='en' ? 'What will you want your children to know in ten years?' : t('landingCapsuleHeading',lang)}</h1>
+          <p className="capsule-intro">{lang==='fr' ? 'Écris un souvenir aujourd’hui. Choisis l’année où ta famille pourra le lire dans LegacyChain.' : lang==='en' ? 'Write down a memory today. Choose the year your family can read it in LegacyChain.' : t('landingCapsuleIntro',lang)}</p>
           <div className="entry">
             <button type="button" className="primary-access" onClick={() => login(name.trim() || 'Marie Dupont', false)}>{t('guestLogin',lang)}</button>
             <p className="landing-demo-hint">{t('landingDemoHint',lang)}</p>
@@ -103,6 +103,11 @@ export default function LandingPage() {
         <CapsulePreview lang={lang}/>
       </section>
       {challengeAvailable()&&<Challenge2050 lang={lang} onStart={()=>{setChallengeRequested();login(name.trim() || 'Marie Dupont',false)}}/>}
+      {(lang==='fr'||lang==='en') && <details style={{maxWidth:'44rem', margin:'1rem auto', lineHeight:1.6, color:'var(--text)'}}>
+        <summary style={{cursor:'pointer',padding:'.8rem 0'}}>{lang==='fr' ? 'Qui pourra lire ma capsule ?' : 'Who can read my capsule?'}</summary>
+        <p>{lang==='fr' ? 'Une capsule familiale reste dans ta famille. Le défi 2050 est public. Le message apparaît dans le fil mondial à partir du 1er janvier 2050 UTC, sans envoi individuel.' : 'Family capsules stay in your family. The 2050 challenge is public. Messages appear in the global feed from 1 January 2050 UTC. There is no individual delivery.'}</p>
+        <p>{lang==='fr' ? 'Garde une copie personnelle de tes textes et médias avant de les envoyer. La sauvegarde locale ne contient pas les capsules déjà envoyées.' : 'Keep a personal copy of your words and media before submitting. The local backup excludes submitted capsules.'}</p>
+      </details>}
       <div className="preferences">
         {(['heritage','paper'] as const).map(id => <button key={id} aria-pressed={theme===id} onClick={() => setTheme(id)}>
           {id==='heritage' ? 'Heritage' : lang==='fr' ? 'Papier' : 'Paper'}

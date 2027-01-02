@@ -1,3 +1,5 @@
+import { BENIGN_PATTERN } from '../../src/lib/messageFilter.mjs';
+
 type ModerationResult = {
   allowed: boolean;
   action: 'publish' | 'review' | 'reject';
@@ -48,15 +50,15 @@ function compact(input: string) {
 
 export function moderateText(raw: string): ModerationResult {
   const text = normalize(raw);
-  const squeezed = compact(raw);
+  const fragments = raw.normalize('NFC').split(BENIGN_PATTERN);
 
   if (!text.trim()) return { allowed: false, action: 'reject', reason: 'empty' };
-  if (DIRECT_PATTERNS.some(pattern => pattern.test(text)) || OBFUSCATED_PATTERNS.some(pattern => pattern.test(raw))) {
+  if (DIRECT_PATTERNS.some(pattern => pattern.test(text)) ||
+      fragments.some(fragment => OBFUSCATED_PATTERNS.some(pattern => pattern.test(fragment)))) {
     return { allowed: false, action: 'reject', reason: 'blocked-content' };
   }
 
-  const compactBlocked = ['kill', 'murder', 'terrorist', 'nazi', 'porn', 'rape', 'viol', 'porno'];
-  if (compactBlocked.some(term => squeezed.includes(term))) {
+  if (fragments.some(fragment => /kill|hate|murder|terrorist|nazi|porn|rape|viol/.test(compact(fragment)))) {
     return { allowed: false, action: 'reject', reason: 'obfuscated-content' };
   }
 
