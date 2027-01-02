@@ -37,7 +37,7 @@ function offlineShell() {
     writeBundle({ dir }, bundle) {
       const files = [
         'manifest.webmanifest', 'legacychain-icon.svg', 'legacychain-icon-192.png', 'legacychain-icon-512.png', 'legacychain-maskable-512.png',
-        ...Object.keys(bundle).filter(name => /^assets\/[^/?#]+\.(js|css|woff2?|png|svg|webp)$/.test(name)),
+        ...Object.keys(bundle).filter(name => /^assets\/[^/?#]+\.(js|css|woff2?|png|jpg|svg|webp)$/.test(name)),
       ].sort()
       const assets = files.map(name => {
         const digest = createHash('sha256').update(readFileSync(path.join(dir, name))).digest('base64')

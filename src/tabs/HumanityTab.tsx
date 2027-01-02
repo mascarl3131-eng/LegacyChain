@@ -12,6 +12,9 @@ import UnlockYearPicker from '@/components/UnlockYearPicker';
 import VoiceTranslation from '@/components/VoiceTranslation';
 import { Challenge2050, CapsuleShareCard, CHALLENGE_YEAR, challengeAvailable, challengeRequested } from '@/components/Challenge2050';
 
+import { takeWorldEntry } from '@/lib/worldEntry';
+import { worldCopy } from '@/lib/worldCopy';
+
 const EMOTIONS = ['hope', 'love', 'wisdom', 'peace', 'warning', 'memory'];
 const AUDIENCES = ['future', 'descendants', 'humanity', 'whoever'];
 const AUDIENCE_KEYS: Record<string, string> = {
@@ -65,11 +68,19 @@ export default function HumanityTab() {
   const [page, setPage] = useState(1);
   const pendingLikes = useRef(new Set<string>());
   const composer = useRef<HTMLElement>(null);
+  const explore = useRef<HTMLDivElement>(null);
   const feed = useRef<HTMLDivElement>(null);
   const jump = (element: HTMLElement | null) => {
     element?.focus({preventScroll:true});
     element?.scrollIntoView({block:'start'});
   };
+  useEffect(() => {
+    const frame = requestAnimationFrame(()=>{
+      const target=takeWorldEntry();
+      if(target) jump(target==='explore'?explore.current:composer.current);
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[]);
   const [busyLikes, setBusyLikes] = useState<Record<string, boolean>>({});
   const [burst, setBurst] = useState<string | null>(null);
   const sampleLikes = useRef(new Set<string>());
@@ -410,6 +421,7 @@ export default function HumanityTab() {
           <div style={{ color: 'var(--text-muted)', fontSize: '.83rem', lineHeight: 1.55 }}>{t('featureHumanityDesc', lang)}</div>
         </div>
         {session && <label style={{ display: 'flex', alignItems: 'center', gap: '.45rem', color: 'var(--text-muted)', fontSize: '.82rem', marginBottom: '.6rem' }}><input type="checkbox" checked={showProfile} onChange={event => setShowProfile(event.target.checked)} /> {t('showPublicProfile', lang)} ({user?.first})</label>}
+        {!session && !sampleMode && <p style={{fontSize:'.875rem',lineHeight:1.45,marginBottom:'.6rem'}}>{worldCopy[lang].safety}</p>}
         {formError && <div role="alert" style={{ color: 'var(--danger)', fontSize: '.85rem', marginBottom: '.5rem' }}>{formError}</div>}
         <button className="btn-primary" aria-describedby="voice-visibility" onClick={() => void submit()} disabled={sampleMode}>
           {sampleMode ? t('databaseSetupRequired', lang) : t('sealVoice', lang)}
@@ -419,7 +431,7 @@ export default function HumanityTab() {
         {shareYear!==null&&<CapsuleShareCard lang={lang} year={shareYear} onClose={()=>setShareYear(null)}/>}
       </section>
 
-      <div className="humanity-explore">
+      <div className="humanity-explore" ref={explore} tabIndex={-1}>
       <HumanityWorldMap counts={facetCountryCounts} selectedCountry={country} lang={lang} sampleMode={sampleMode}
         onSelect={value => { setViewMode(value ? 'country' : 'all'); setYear(''); selectCountry(value); }} />
 
